@@ -263,7 +263,6 @@
   /* ---------- Pick a pile + share card ---------- */
   var pileRow = $("pile-row"), pileStatus = $("pile-status"), shuffleBtn = $("shuffle-btn");
   var piles = [], pilesReady = false, pilePicked = false, lastDraw = null;
-  var MOON_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M68 12a38 38 0 1 0 20 52A44 44 0 0 1 68 12z"/></svg>';
   var PILE_NAMES = ["Left pile", "Middle pile", "Right pile"];
 
   function renderPiles() {
@@ -275,7 +274,7 @@
       btn.disabled = true;
       btn.setAttribute("aria-label", PILE_NAMES[i] + ", face down");
       btn.innerHTML =
-        '<span class="side back">' + MOON_SVG + '<span class="pile-label">' + PILE_NAMES[i] + "</span></span>" +
+        '<span class="side back"><span class="pile-label">' + PILE_NAMES[i] + "</span></span>" +
         '<span class="side front"><span class="glyph">' + cardGlyph(draw.card) + "</span>" +
         '<span class="front-name">' + escapeHtml(draw.card.name) + "</span>" +
         '<span class="front-orient">' + (draw.reversed ? "Reversed" : "Upright") + "</span></span>";
