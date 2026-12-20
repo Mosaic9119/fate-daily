@@ -3,96 +3,126 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fate Daily — Tarot & Astrology Readings for 2027</title>
-<meta name="description" content="Free daily tarot card, zodiac sign calculator, and a 2027 year-ahead tarot + astrology reading. For entertainment only.">
+<title>Fate Daily — Tarot &amp; Astrology Readings for 2027</title>
+<meta name="description" content="Pick a pile, check compatibility, and get your 2027 tarot + astrology preview. Free, no account. For entertainment only.">
 <link rel="stylesheet" href="styles.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔮</text></svg>">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230d0a1a'/%3E%3Cpath d='M68 18a34 34 0 1 0 14 46A40 40 0 0 1 68 18z' fill='%23f5c451'/%3E%3C/svg%3E">
 </head>
 <body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="glow glow-a" aria-hidden="true"></div>
+<div class="glow glow-b" aria-hidden="true"></div>
+
 <header class="topbar">
-  <a class="logo" href="#top">🔮 Fate Daily</a>
+  <a class="logo" href="#top">
+    <svg class="logo-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M68 12a38 38 0 1 0 20 52A44 44 0 0 1 68 12z" fill="currentColor"/></svg>
+    Fate&nbsp;Daily
+  </a>
   <nav>
-    <a href="#daily">Daily Card</a>
-    <a href="#free">Free Pull</a>
-    <a href="#zodiac">Zodiac</a>
-    <a href="#year2027">2027 Reading</a>
-    <a href="#pricing" class="nav-cta">Go Premium</a>
+    <a href="#daily">Today</a>
+    <a href="#free">Pick a Pile</a>
+    <a href="#compat">Compatibility</a>
+    <a href="#year2027">2027 Quiz</a>
+    <a href="#pricing" class="nav-cta">Premium</a>
   </nav>
 </header>
 
 <main id="top">
-  <!-- LANDING -->
+  <!-- HERO -->
   <section class="hero">
-    <p class="eyebrow">✦ New Year readings now open ✦</p>
-    <h1>What does 2027<br>have in store for you?</h1>
-    <p class="sub">Pull a free tarot card, find your zodiac sign, and get a year-ahead reading for love, money, or career — in under a minute.</p>
-    <div class="hero-cta">
-      <a class="btn btn-gold" href="#free">Pull my free card</a>
-      <a class="btn btn-ghost" href="#year2027">My 2027 reading →</a>
+    <p class="eyebrow reveal">New Year readings now open</p>
+    <h1 class="reveal">What does 2027<br>have in store for you?</h1>
+    <p class="sub reveal">No account. No fluff. Pick a pile, check the two of you, take the 60-second quiz — get a reading worth screenshotting.</p>
+    <div class="hero-cta reveal">
+      <a class="btn btn-gold" href="#free">Pick a pile</a>
+      <a class="btn btn-ghost" href="#year2027">Take the 2027 quiz</a>
     </div>
-    <p class="tiny">Free to start · No account needed · Entertainment only</p>
-    <div class="hero-cards" aria-hidden="true">
-      <div class="mini-card tilt-l">🌙<span>The Moon</span></div>
-      <div class="mini-card">⭐<span>The Star</span></div>
-      <div class="mini-card tilt-r">☀️<span>The Sun</span></div>
+    <p class="tiny reveal">Free to start &middot; Entertainment only</p>
+    <div class="hero-fan" aria-hidden="true">
+      <div class="fan-card fan-l"><svg viewBox="0 0 100 100"><path d="M68 12a38 38 0 1 0 20 52A44 44 0 0 1 68 12z"/></svg><span>The Moon</span></div>
+      <div class="fan-card fan-c"><svg viewBox="0 0 100 100"><path d="M50 4l9 34 35 3-28 21 9 34-25-21-25 21 9-34L6 41l35-3z"/></svg><span>The Star</span></div>
+      <div class="fan-card fan-r"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="20"/><g stroke-width="6" stroke-linecap="round"><path d="M50 6v14M50 80v14M6 50h14M80 50h14M19 19l10 10M71 71l10 10M81 19L71 29M29 71L19 81"/></g></svg><span>The Sun</span></div>
     </div>
   </section>
 
-  <!-- DAILY CARD -->
-  <section id="daily" class="panel">
-    <h2>☀️ Your Daily Card</h2>
+  <!-- DAILY -->
+  <section id="daily" class="panel reveal">
+    <div class="panel-head">
+      <h2>Today</h2>
+      <p class="streak" id="streak" hidden></p>
+    </div>
     <p class="muted" id="daily-date"></p>
+    <p class="blunt" id="daily-line"></p>
     <div id="daily-result" class="result" aria-live="polite"></div>
-    <p class="tiny">Same card all day — come back tomorrow for a new one.</p>
+    <p class="tiny">Same card all day. Come back tomorrow — streaks count.</p>
   </section>
 
-  <!-- FREE 1-CARD PULL -->
-  <section id="free" class="panel">
-    <h2>🃏 Free 1-Card Pull</h2>
-    <p class="muted">Take a breath, think of a question, then pull. Drawn at random from the full 78-card deck, upright or reversed.</p>
-    <button id="pull-btn" class="btn btn-gold" type="button">Shuffle &amp; pull a card</button>
+  <!-- PICK A PILE -->
+  <section id="free" class="panel reveal">
+    <p class="eyebrow">Free &middot; Full 78-card deck</p>
+    <h2>Pick a pile</h2>
+    <p class="muted">Think of the question you keep avoiding. Shuffle, then tap the pile that pulls at you.</p>
+    <div class="pile-row" id="pile-row" role="group" aria-label="Three face-down tarot piles"></div>
+    <p class="pile-status" id="pile-status" aria-live="polite">Tap shuffle when you are ready.</p>
+    <button id="shuffle-btn" class="btn btn-gold btn-wide" type="button">Shuffle the deck</button>
     <div id="pull-result" class="result" aria-live="polite"></div>
+    <div id="share-wrap" class="share-wrap" hidden>
+      <img id="share-preview" alt="Your shareable Fate Daily result card">
+      <div class="share-actions">
+        <button id="share-btn" class="btn btn-gold" type="button">Share result</button>
+        <button id="download-btn" class="btn btn-ghost" type="button">Download image</button>
+      </div>
+    </div>
   </section>
 
-  <!-- ZODIAC CALCULATOR -->
-  <section id="zodiac" class="panel">
-    <h2>♈ Zodiac Sign Calculator</h2>
-    <p class="muted">Enter your birth date to find your Sun sign.</p>
-    <form id="zodiac-form">
-      <label for="zodiac-date">Birth date</label>
-      <input type="date" id="zodiac-date" required>
-      <button class="btn btn-gold" type="submit">Find my sign</button>
+  <!-- COMPATIBILITY -->
+  <section id="compat" class="panel reveal">
+    <p class="eyebrow">Free &middot; No signup</p>
+    <h2>Compatibility check</h2>
+    <p class="muted">Two birth dates. One score. No sugar-coating.</p>
+    <form id="compat-form">
+      <div class="two-col">
+        <div>
+          <label for="compat-a">Your birth date</label>
+          <input type="date" id="compat-a" required>
+        </div>
+        <div>
+          <label for="compat-b">Their birth date</label>
+          <input type="date" id="compat-b" required>
+        </div>
+      </div>
+      <button class="btn btn-gold btn-wide" type="submit">Check us</button>
+    </form>
+    <div id="compat-result" class="result" aria-live="polite"></div>
+  </section>
+
+  <!-- ZODIAC -->
+  <section id="zodiac" class="panel reveal">
+    <h2>Your sign, straight</h2>
+    <form id="zodiac-form" class="inline-form">
+      <div class="grow">
+        <label for="zodiac-date">Birth date</label>
+        <input type="date" id="zodiac-date" required>
+      </div>
+      <button class="btn btn-ghost" type="submit">Find my sign</button>
     </form>
     <div id="zodiac-result" class="result" aria-live="polite"></div>
   </section>
 
-  <!-- 2027 YEAR-AHEAD -->
-  <section id="year2027" class="panel highlight">
-    <p class="eyebrow">✦ 2027 year-ahead ✦</p>
-    <h2>Your 2027 Reading</h2>
-    <p class="muted">Tell us who it's for and what you want to focus on. You'll get a free preview card — the full 12-month reading is Premium.</p>
-    <form id="year-form">
-      <label for="year-name">Your name</label>
-      <input type="text" id="year-name" placeholder="e.g. Alex" autocomplete="name" required maxlength="40">
-      <label for="year-date">Birth date</label>
-      <input type="date" id="year-date" required>
-      <fieldset>
-        <legend>Focus area</legend>
-        <div class="focus-row">
-          <label class="chip"><input type="radio" name="focus" value="love" checked> 💞 Love</label>
-          <label class="chip"><input type="radio" name="focus" value="money"> 💰 Money</label>
-          <label class="chip"><input type="radio" name="focus" value="career"> 💼 Career</label>
-        </div>
-      </fieldset>
-      <button class="btn btn-gold" type="submit">Reveal my 2027 preview</button>
-    </form>
+  <!-- 2027 QUIZ FUNNEL -->
+  <section id="year2027" class="panel highlight reveal">
+    <p class="eyebrow">2027 year-ahead &middot; 60 seconds</p>
+    <h2>Your 2027 reading</h2>
+    <div class="quiz-progress" aria-hidden="true"><div id="quiz-bar"></div></div>
+    <p class="tiny" id="quiz-step-label"></p>
+    <div id="quiz-body"></div>
     <div id="year-result" class="result" aria-live="polite"></div>
   </section>
 
-  <!-- PAYWALL / PRICING -->
-  <section id="pricing" class="panel">
-    <h2>✨ Fate Daily Premium</h2>
-    <p class="muted">Full 12-month 2027 reading, unlimited pulls, daily horoscope, love-compatibility and money/career spreads.</p>
+  <!-- PRICING -->
+  <section id="pricing" class="panel reveal">
+    <h2>Fate Daily Premium</h2>
+    <p class="muted">Full 12-month 2027 reading, unlimited piles, daily line + horoscope, compatibility deep-dives, money and career spreads.</p>
     <div class="plans">
       <div class="plan featured">
         <p class="badge">Best value — save 58%</p>
@@ -112,17 +142,18 @@
     <p class="tiny">Checkout is not live yet in this preview build — no payment is taken and no card details are collected here.</p>
   </section>
 
-  <section class="panel disclaimer">
+  <section class="panel disclaimer reveal">
     <h2>Disclaimer</h2>
     <p>Fate Daily readings are for <strong>entertainment purposes only</strong>. Tarot and astrology are not science, and nothing here is a guaranteed prediction or professional advice. This app does not provide medical, mental-health, financial, legal, or relationship advice. Please make important life decisions based on your own judgment and, where needed, a qualified professional. Must be 18+ to purchase a subscription when checkout goes live.</p>
   </section>
 </main>
 
 <footer>
-  <p>🔮 Fate Daily · Tarot &amp; astrology for entertainment only</p>
-  <p class="tiny">Not medical, financial, or professional advice. No outcome is guaranteed.</p>
+  <p class="footer-logo">Fate Daily</p>
+  <p class="tiny">Tarot &amp; astrology for entertainment only. Not medical, financial, or professional advice. No outcome is guaranteed.</p>
 </footer>
 
+<canvas id="share-canvas" width="1080" height="1350" hidden></canvas>
 <script src="deck.js"></script>
 <script src="app.js"></script>
 </body>
