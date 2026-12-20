@@ -274,10 +274,12 @@
       btn.disabled = true;
       btn.setAttribute("aria-label", PILE_NAMES[i] + ", face down");
       btn.innerHTML =
+        '<span class="pile-inner">' +
         '<span class="side back"><span class="pile-label">' + PILE_NAMES[i] + "</span></span>" +
         '<span class="side front"><span class="glyph">' + cardGlyph(draw.card) + "</span>" +
         '<span class="front-name">' + escapeHtml(draw.card.name) + "</span>" +
-        '<span class="front-orient">' + (draw.reversed ? "Reversed" : "Upright") + "</span></span>";
+        '<span class="front-orient">' + (draw.reversed ? "Reversed" : "Upright") + "</span></span>" +
+        "</span>";
       btn.addEventListener("click", function () { pickPile(i); });
       pileRow.appendChild(btn);
     });
