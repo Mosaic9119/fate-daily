@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fate Daily — Tarot & Astrology Readings for 2027</title>
+<meta name="description" content="Free daily tarot card, zodiac sign calculator, and a 2027 year-ahead tarot + astrology reading. For entertainment only.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔮</text></svg>">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="#top">🔮 Fate Daily</a>
+  <nav>
+    <a href="#daily">Daily Card</a>
+    <a href="#free">Free Pull</a>
+    <a href="#zodiac">Zodiac</a>
+    <a href="#year2027">2027 Reading</a>
+    <a href="#pricing" class="nav-cta">Go Premium</a>
+  </nav>
+</header>
+
+<main id="top">
+  <!-- LANDING -->
+  <section class="hero">
+    <p class="eyebrow">✦ New Year readings now open ✦</p>
+    <h1>What does 2027<br>have in store for you?</h1>
+    <p class="sub">Pull a free tarot card, find your zodiac sign, and get a year-ahead reading for love, money, or career — in under a minute.</p>
+    <div class="hero-cta">
+      <a class="btn btn-gold" href="#free">Pull my free card</a>
+      <a class="btn btn-ghost" href="#year2027">My 2027 reading →</a>
+    </div>
+    <p class="tiny">Free to start · No account needed · Entertainment only</p>
+    <div class="hero-cards" aria-hidden="true">
+      <div class="mini-card tilt-l">🌙<span>The Moon</span></div>
+      <div class="mini-card">⭐<span>The Star</span></div>
+      <div class="mini-card tilt-r">☀️<span>The Sun</span></div>
+    </div>
+  </section>
+
+  <!-- DAILY CARD -->
+  <section id="daily" class="panel">
+    <h2>☀️ Your Daily Card</h2>
+    <p class="muted" id="daily-date"></p>
+    <div id="daily-result" class="result" aria-live="polite"></div>
+    <p class="tiny">Same card all day — come back tomorrow for a new one.</p>
+  </section>
+
+  <!-- FREE 1-CARD PULL -->
+  <section id="free" class="panel">
+    <h2>🃏 Free 1-Card Pull</h2>
+    <p class="muted">Take a breath, think of a question, then pull. Drawn at random from the full 78-card deck, upright or reversed.</p>
+    <button id="pull-btn" class="btn btn-gold" type="button">Shuffle &amp; pull a card</button>
+    <div id="pull-result" class="result" aria-live="polite"></div>
+  </section>
+
+  <!-- ZODIAC CALCULATOR -->
+  <section id="zodiac" class="panel">
+    <h2>♈ Zodiac Sign Calculator</h2>
+    <p class="muted">Enter your birth date to find your Sun sign.</p>
+    <form id="zodiac-form">
+      <label for="zodiac-date">Birth date</label>
+      <input type="date" id="zodiac-date" required>
+      <button class="btn btn-gold" type="submit">Find my sign</button>
+    </form>
+    <div id="zodiac-result" class="result" aria-live="polite"></div>
+  </section>
+
+  <!-- 2027 YEAR-AHEAD -->
+  <section id="year2027" class="panel highlight">
+    <p class="eyebrow">✦ 2027 year-ahead ✦</p>
+    <h2>Your 2027 Reading</h2>
+    <p class="muted">Tell us who it's for and what you want to focus on. You'll get a free preview card — the full 12-month reading is Premium.</p>
+    <form id="year-form">
+      <label for="year-name">Your name</label>
+      <input type="text" id="year-name" placeholder="e.g. Alex" autocomplete="name" required maxlength="40">
+      <label for="year-date">Birth date</label>
+      <input type="date" id="year-date" required>
+      <fieldset>
+        <legend>Focus area</legend>
+        <div class="focus-row">
+          <label class="chip"><input type="radio" name="focus" value="love" checked> 💞 Love</label>
+          <label class="chip"><input type="radio" name="focus" value="money"> 💰 Money</label>
+          <label class="chip"><input type="radio" name="focus" value="career"> 💼 Career</label>
+        </div>
+      </fieldset>
+      <button class="btn btn-gold" type="submit">Reveal my 2027 preview</button>
+    </form>
+    <div id="year-result" class="result" aria-live="polite"></div>
+  </section>
+
+  <!-- PAYWALL / PRICING -->
+  <section id="pricing" class="panel">
+    <h2>✨ Fate Daily Premium</h2>
+    <p class="muted">Full 12-month 2027 reading, unlimited pulls, daily horoscope, love-compatibility and money/career spreads.</p>
+    <div class="plans">
+      <div class="plan featured">
+        <p class="badge">Best value — save 58%</p>
+        <h3>Annual</h3>
+        <p class="price">$49.99<span>/year</span></p>
+        <p class="muted">Just $4.17/month, billed once a year.</p>
+        <button class="btn btn-gold" type="button" data-plan="annual">Start Annual</button>
+      </div>
+      <div class="plan">
+        <h3>Monthly</h3>
+        <p class="price">$9.99<span>/month</span></p>
+        <p class="muted">Flexible, cancel anytime.</p>
+        <button class="btn btn-ghost" type="button" data-plan="monthly">Start Monthly</button>
+      </div>
+    </div>
+    <div id="paywall-note" class="result" aria-live="polite"></div>
+    <p class="tiny">Checkout is not live yet in this preview build — no payment is taken and no card details are collected here.</p>
+  </section>
+
+  <section class="panel disclaimer">
+    <h2>Disclaimer</h2>
+    <p>Fate Daily readings are for <strong>entertainment purposes only</strong>. Tarot and astrology are not science, and nothing here is a guaranteed prediction or professional advice. This app does not provide medical, mental-health, financial, legal, or relationship advice. Please make important life decisions based on your own judgment and, where needed, a qualified professional. Must be 18+ to purchase a subscription when checkout goes live.</p>
+  </section>
+</main>
+
+<footer>
+  <p>🔮 Fate Daily · Tarot &amp; astrology for entertainment only</p>
+  <p class="tiny">Not medical, financial, or professional advice. No outcome is guaranteed.</p>
+</footer>
+
+<script src="deck.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
