@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Fate Daily — Tarot &amp; Astrology Readings for 2027</title>
-<meta name="description" content="Pick a pile, check compatibility, and get your 2027 tarot + astrology preview. Free, no account. For entertainment only.">
+<meta name="description" content="Pick a pile, check compatibility, and get your 2027 tarot + astrology preview. Free, no account.">
 <meta property="og:title" content="Fate Daily — Tarot &amp; Astrology Readings for 2027">
-<meta property="og:description" content="Pick a pile, check compatibility, get your 2027 preview. Free, no account. Entertainment only.">
+<meta property="og:description" content="Pick a pile, check compatibility, get your 2027 preview. Free, no account.">
 <meta property="og:image" content="hero.webp">
 <link rel="preload" as="image" href="hero.webp" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Cinzel:wght@500;600;700;800&family=Cinzel+Decorative:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=IM+Fell+English:ital@0;1&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230d0a1a'/%3E%3Cpath d='M68 18a34 34 0 1 0 14 46A40 40 0 0 1 68 18z' fill='%23f5c451'/%3E%3C/svg%3E">
 </head>
@@ -28,6 +28,10 @@
   <nav>
     <a href="#daily">Today</a>
     <a href="#free">Pick a Pile</a>
+    <a href="#chart">Birth Chart</a>
+    <a href="#greats">Ancient Greats</a>
+    <a href="#tarot-greats">Tarot Masters</a>
+    <a href="#compare">You + Them</a>
     <a href="#compat">Compatibility</a>
     <a href="#year2027">2027 Quiz</a>
     <a href="#pricing" class="nav-cta">Premium</a>
@@ -47,7 +51,7 @@
         <a class="btn btn-gold" href="#free">Pick a pile</a>
         <a class="btn btn-ghost" href="#year2027">Take the 2027 quiz</a>
       </div>
-      <p class="tiny reveal">Free to start &middot; Entertainment only</p>
+      <p class="tiny reveal">Free to start</p>
       <img class="cards-fan reveal" src="cards-fan.webp" width="900" height="1125" loading="lazy" decoding="async" alt="Three ornate tarot cards: The Moon, The Star, and The Sun">
     </div>
   </section>
@@ -62,6 +66,16 @@
     <p class="blunt" id="daily-line"></p>
     <div id="daily-result" class="result" aria-live="polite"></div>
     <p class="tiny">Same card all day. Come back tomorrow — streaks count.</p>
+    <div class="tone-toggle" role="group" aria-label="Reading tone">
+      <span class="tone-label">Voice</span>
+      <button type="button" class="btn btn-ghost tone-btn" data-tone="warm" aria-pressed="true">Warm majesty</button>
+      <button type="button" class="btn btn-ghost tone-btn" data-tone="honest" aria-pressed="false">Honest, never cruel</button>
+    </div>
+    <p class="tiny" id="norepeat-status" aria-live="polite"></p>
+    <details class="why-box">
+      <summary>Why this reading? Show the working</summary>
+      <ul id="why-breakdown" class="why-list"></ul>
+    </details>
   </section>
 
   <!-- PICK A PILE -->
@@ -80,6 +94,226 @@
         <button id="download-btn" class="btn btn-ghost" type="button">Download image</button>
       </div>
     </div>
+  </section>
+
+  <!-- NATAL CHART: real computed astrology -->
+  <section id="chart" class="panel reveal">
+    <p class="eyebrow">Real astrology &middot; Computed, not canned</p>
+    <h2>Your birth chart</h2>
+    <p class="muted">The actual sky at the moment you were born — Sun, Moon, and planets calculated from orbital mechanics, your Rising sign from sidereal time at your birthplace, whole-sign houses, aspects, and today's transits against your chart. Nothing leaves this page.</p>
+    <form id="chart-form">
+      <div class="two-col">
+        <div>
+          <label for="chart-date">Birth date</label>
+          <input type="date" id="chart-date" required>
+        </div>
+        <div>
+          <label for="chart-time">Birth time</label>
+          <input type="time" id="chart-time">
+          <label class="check-label" for="chart-unknown-time">
+            <input type="checkbox" id="chart-unknown-time"> I don't know my birth time
+          </label>
+        </div>
+      </div>
+      <label for="chart-city">Birthplace</label>
+      <select id="chart-city"></select>
+      <div id="chart-custom" hidden>
+        <div class="two-col">
+          <div>
+            <label for="chart-lat">Latitude</label>
+            <input type="number" id="chart-lat" step="0.0001" min="-90" max="90" placeholder="46.8772">
+          </div>
+          <div>
+            <label for="chart-lon">Longitude (west is negative)</label>
+            <input type="number" id="chart-lon" step="0.0001" min="-180" max="180" placeholder="-96.7898">
+          </div>
+        </div>
+        <label for="chart-offset">UTC offset at birth (hours, e.g. -6 for CST, -5 for CDT)</label>
+        <input type="number" id="chart-offset" step="0.25" min="-14" max="14" placeholder="-6">
+      </div>
+      <button class="btn btn-gold btn-wide" type="submit">Cast my chart</button>
+    </form>
+    <div id="chart-result" class="result" aria-live="polite"></div>
+  </section>
+
+  <!-- ANCIENT GREATS: six masters interpret one chart on one day -->
+  <section id="greats" class="panel highlight reveal">
+    <p class="eyebrow">The ancient greats &middot; Six masters &middot; One chart</p>
+    <h2>How would the masters read your day?</h2>
+    <p class="muted">Ptolemy, Vettius Valens, Dorotheus, Manilius, Abu Ma'shar and William Lilly — side by side, each interpreting your birth chart on one specific day by his own doctrine: sect and temperament, lots and profections, triplicities and elections, the poetic cosmos, planetary cycles, horary judgment. Where they agree, and where they split, is the reading.</p>
+    <form id="greats-form">
+      <div class="two-col">
+        <div>
+          <label for="greats-name">Name</label>
+          <input type="text" id="greats-name" placeholder="You" autocomplete="off">
+        </div>
+        <div>
+          <label for="greats-day">Day to read</label>
+          <input type="date" id="greats-day" required>
+        </div>
+      </div>
+      <div class="two-col">
+        <div>
+          <label for="greats-date">Birth date</label>
+          <input type="date" id="greats-date" required>
+        </div>
+        <div>
+          <label for="greats-time">Birth time</label>
+          <input type="time" id="greats-time">
+          <label class="check-label" for="greats-unknown">
+            <input type="checkbox" id="greats-unknown"> I don't know my birth time
+          </label>
+        </div>
+      </div>
+      <label for="greats-city">Birthplace</label>
+      <select id="greats-city"></select>
+      <div id="greats-custom" hidden>
+        <div class="two-col">
+          <div>
+            <label for="greats-lat">Latitude</label>
+            <input type="number" id="greats-lat" step="0.0001" min="-90" max="90" placeholder="46.8772">
+          </div>
+          <div>
+            <label for="greats-lon">Longitude (west is negative)</label>
+            <input type="number" id="greats-lon" step="0.0001" min="-180" max="180" placeholder="-96.7898">
+          </div>
+        </div>
+        <label for="greats-offset">UTC offset at birth (hours)</label>
+        <input type="number" id="greats-offset" step="0.25" min="-14" max="14" placeholder="-6">
+      </div>
+      <button class="btn btn-gold btn-wide" type="submit">Ask the six masters</button>
+    </form>
+    <div id="greats-result" class="result" aria-live="polite"></div>
+  </section>
+
+  <!-- TAROT GREATS: eight masters interpret one card -->
+  <section id="tarot-greats" class="panel highlight reveal">
+    <p class="eyebrow">The tarot greats &middot; Eight masters &middot; One card</p>
+    <h2>How would the tarot masters read your card?</h2>
+    <p class="muted">Etteilla the fortune-teller, Lévi and Papus the occultists, Waite and Pamela Colman Smith who made the modern deck, Crowley and Harris of the Thoth, Jodorowsky the healer, Pollack the storyteller — side by side on the same card. Same card, eight readings. Where they agree, and where they split, is the reading.</p>
+    <form id="tg-form">
+      <div class="two-col">
+        <div>
+          <label for="tg-person">Name (optional)</label>
+          <input type="text" id="tg-person" placeholder="You" autocomplete="off">
+        </div>
+        <div>
+          <label for="tg-day">Day</label>
+          <input type="date" id="tg-day">
+        </div>
+      </div>
+      <label for="tg-question">Your question (optional)</label>
+      <input type="text" id="tg-question" placeholder="What should I know about this?" autocomplete="off">
+      <div class="two-col">
+        <div>
+          <label for="tg-card">Card</label>
+          <select id="tg-card"></select>
+        </div>
+        <div>
+          <label for="tg-orientation">Orientation</label>
+          <select id="tg-orientation">
+            <option value="upright" selected>Upright</option>
+            <option value="reversed">Reversed</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-wide" type="button" id="tg-pull">Pull my card for this day</button>
+      <button class="btn btn-gold btn-wide" type="submit">Ask the eight masters</button>
+    </form>
+    <div id="tg-result" class="result" aria-live="polite"></div>
+  </section>
+
+  <!-- YOU + THEM: synastry comparison, detailed day by day -->
+  <section id="compare" class="panel highlight reveal">
+    <p class="eyebrow">Synastry &middot; Every specific day &middot; Every specific person</p>
+    <h2>You + Them, day by day</h2>
+    <p class="muted">Not a generic horoscope. Two real birth charts, compared planet by planet — love, communication, money, harmony, tension — then detailed for every specific day: that day's sky checked against both of your charts, with a score and reading for the two of you. Today, tomorrow, every day.</p>
+    <form id="compare-form">
+      <fieldset class="cmp-profile">
+        <legend>Person one</legend>
+        <label for="cmp-a-name">Name</label>
+        <input type="text" id="cmp-a-name" placeholder="You" autocomplete="off">
+        <div class="two-col">
+          <div>
+            <label for="cmp-a-date">Birth date</label>
+            <input type="date" id="cmp-a-date" required>
+          </div>
+          <div>
+            <label for="cmp-a-time">Birth time</label>
+            <input type="time" id="cmp-a-time">
+            <label class="check-label" for="cmp-a-unknown">
+              <input type="checkbox" id="cmp-a-unknown"> Birth time unknown
+            </label>
+          </div>
+        </div>
+        <label for="cmp-a-city">Birthplace</label>
+        <select id="cmp-a-city"></select>
+        <div id="cmp-a-custom" hidden>
+          <div class="two-col">
+            <div>
+              <label for="cmp-a-lat">Latitude</label>
+              <input type="number" id="cmp-a-lat" step="0.0001" min="-90" max="90" placeholder="46.8772">
+            </div>
+            <div>
+              <label for="cmp-a-lon">Longitude (west is negative)</label>
+              <input type="number" id="cmp-a-lon" step="0.0001" min="-180" max="180" placeholder="-96.7898">
+            </div>
+          </div>
+          <label for="cmp-a-offset">UTC offset at birth (hours)</label>
+          <input type="number" id="cmp-a-offset" step="0.25" min="-14" max="14" placeholder="-6">
+        </div>
+      </fieldset>
+      <fieldset class="cmp-profile">
+        <legend>Person two</legend>
+        <label for="cmp-b-name">Name</label>
+        <input type="text" id="cmp-b-name" placeholder="Them" autocomplete="off">
+        <div class="two-col">
+          <div>
+            <label for="cmp-b-date">Birth date</label>
+            <input type="date" id="cmp-b-date" required>
+          </div>
+          <div>
+            <label for="cmp-b-time">Birth time</label>
+            <input type="time" id="cmp-b-time">
+            <label class="check-label" for="cmp-b-unknown">
+              <input type="checkbox" id="cmp-b-unknown"> Birth time unknown
+            </label>
+          </div>
+        </div>
+        <label for="cmp-b-city">Birthplace</label>
+        <select id="cmp-b-city"></select>
+        <div id="cmp-b-custom" hidden>
+          <div class="two-col">
+            <div>
+              <label for="cmp-b-lat">Latitude</label>
+              <input type="number" id="cmp-b-lat" step="0.0001" min="-90" max="90" placeholder="46.8772">
+            </div>
+            <div>
+              <label for="cmp-b-lon">Longitude (west is negative)</label>
+              <input type="number" id="cmp-b-lon" step="0.0001" min="-180" max="180" placeholder="-96.7898">
+            </div>
+          </div>
+          <label for="cmp-b-offset">UTC offset at birth (hours)</label>
+          <input type="number" id="cmp-b-offset" step="0.25" min="-14" max="14" placeholder="-6">
+        </div>
+      </fieldset>
+      <div class="two-col">
+        <div>
+          <label for="cmp-start">Start date</label>
+          <input type="date" id="cmp-start">
+        </div>
+        <div>
+          <label for="cmp-days">Days to detail</label>
+          <select id="cmp-days">
+            <option value="7" selected>Next 7 days</option>
+            <option value="14">Next 14 days</option>
+            <option value="30">Next 30 days</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-gold btn-wide" type="submit">Compare us, day by day</button>
+    </form>
+    <div id="compare-result" class="result" aria-live="polite"></div>
   </section>
 
   <!-- COMPATIBILITY -->
@@ -126,10 +360,43 @@
     <div id="year-result" class="result" aria-live="polite"></div>
   </section>
 
+  <!-- THE PROMISE: built against everything users hate elsewhere -->
+  <section id="promise" class="panel highlight reveal">
+    <p class="eyebrow">The Fate Daily promise</p>
+    <h2>Never repeated. Never cruel. Never hidden.</h2>
+    <div class="promise-grid">
+      <div class="promise-card">
+        <h3>No repeats</h3>
+        <p>Your daily line is checked against your last 30 days before it is shown. If it would repeat, it is replaced. The ledger lives on your device, and the status is printed under today's reading.</p>
+      </div>
+      <div class="promise-card">
+        <h3>Warm majesty, or honest</h3>
+        <p>Choose your voice: warm majesty by default, or honest and direct. Neither voice mocks you, threatens you, or tells you to end a relationship. Guidance always comes with a next step.</p>
+      </div>
+      <div class="promise-card">
+        <h3>Show the working</h3>
+        <p>Every daily reading can open its working: the date, the card, the Sun and Moon computed for today, the Moon phase, and the no-repeat check. No mystery meat, no vague slop.</p>
+      </div>
+      <div class="promise-card">
+        <h3>Your chart stays yours</h3>
+        <p>Birth dates, times, and places are calculated in your browser and never sent to a server. There is no account, no friend list to harvest, and nothing to sell. Close the page and the data is gone, apart from your streak, tone, and no-repeat ledger stored on this device.</p>
+      </div>
+      <div class="promise-card">
+        <h3>Free means free</h3>
+        <p>The daily card, pick-a-pile, birth chart, ancient greats, and compatibility are free without an account. What is free today stays free. Premium only adds depth; it never takes the free reading hostage.</p>
+      </div>
+      <div class="promise-card">
+        <h3>One clear price</h3>
+        <p>Two plans, printed in full below. No question packs, no per-report tolls, no surprise add-ons. When checkout opens, the price you see is the price you pay, and cancelling will be one tap from this page.</p>
+      </div>
+    </div>
+  </section>
+
   <!-- PRICING -->
   <section id="pricing" class="panel reveal">
     <h2>Fate Daily Premium</h2>
     <p class="muted">Full 12-month 2027 reading, unlimited piles, daily line + horoscope, compatibility deep-dives, money and career spreads.</p>
+    <p class="muted">Transparent pricing: Annual is $49.99 billed once a year (about $4.17 a month). Monthly is $9.99 billed each month. That is the whole menu — no credits, no question packs, no per-report charges. Checkout is not live yet, so nothing can be charged today.</p>
     <div class="plans">
       <div class="plan featured">
         <p class="badge">Best value — save 58%</p>
@@ -163,5 +430,14 @@
 <canvas id="share-canvas" width="1080" height="1350" hidden></canvas>
 <script src="deck.js"></script>
 <script src="app.js"></script>
+<script src="astro.js"></script>
+<script src="chart.js"></script>
+<script src="synastry.js"></script>
+<script src="compare.js"></script>
+<script src="greats.js"></script>
+<script src="greats-ui.js"></script>
+<script src="tarot-greats.js"></script>
+<script src="tarot-greats-ui.js"></script>
+<script src="war.js"></script>
 </body>
 </html>

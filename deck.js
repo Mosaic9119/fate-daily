@@ -704,3 +704,4 @@ const TAROT_DECK = [
  }
 ];
 if (typeof module !== 'undefined') module.exports = TAROT_DECK;
+if (typeof window !== "undefined") window.TAROT_DECK = TAROT_DECK;

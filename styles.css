@@ -371,3 +371,132 @@ h2,.plan h3,.quiz-reveal h3{font-family:var(--display);letter-spacing:.06em;text
 .reading-card .card-blunt{font-size:1.35rem}
 .hero .sub{font-size:1.35rem;line-height:1.45}
 .tarot-face .card-name,.pile .front .front-name{font-family:var(--display);letter-spacing:.05em;text-transform:uppercase}
+
+/* Ancient majestic calligraphy headings */
+:root{--display:"Cinzel Decorative","Cinzel",Georgia,serif;--quote:"IM Fell English","Cormorant Garamond",Georgia,serif}
+.hero h1{font-family:var(--display);font-weight:700;letter-spacing:.01em}
+h2,.logo,.footer-logo{font-family:var(--display)}
+.blunt,.reading-card .card-blunt,.hero .sub{font-family:var(--quote);font-style:normal}
+select,input[type="time"],input[type="number"]{
+  width:100%;padding:13px 14px;border-radius:12px;border:1px solid rgba(245,196,81,.38);
+  background:rgba(12,8,30,.68);color:var(--text);font-size:1rem;color-scheme:dark;font-family:inherit;
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08);
+}
+select:focus,input[type="time"]:focus,input[type="number"]:focus{outline:2px solid var(--accent);outline-offset:1px}
+input[type="time"]:disabled{opacity:.45}
+.check-label{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--muted);margin-top:10px;cursor:pointer}
+.check-label input{width:18px;height:18px;accent-color:var(--gold)}
+
+/* Natal chart */
+.chart-card{text-align:left}
+.chart-wheel{display:block;width:min(430px,92vw);height:auto;margin:18px auto}
+.wheel-ring{fill:rgba(16,10,40,.55);stroke:rgba(245,196,81,.75);stroke-width:1.4}
+.wheel-ring.faint{fill:none;stroke:rgba(245,196,81,.28)}
+.wheel-spoke{stroke:rgba(245,196,81,.42);stroke-width:1}
+.wheel-sign{fill:var(--gold);font-size:21px;text-anchor:middle}
+.wheel-house{fill:var(--muted);font-size:11px;text-anchor:middle;font-family:"Jost",sans-serif}
+.wheel-planet{fill:#fff3d6;font-size:20px;text-anchor:middle;text-shadow:0 0 8px rgba(245,196,81,.8)}
+.wheel-angle{stroke:var(--gold);stroke-width:2.2}
+.wheel-angle-label{fill:var(--gold);font-size:12px;font-weight:700;text-anchor:middle;font-family:"Jost",sans-serif;letter-spacing:.12em}
+.wheel-center{fill:rgba(245,196,81,.65);font-family:var(--display);font-size:17px;letter-spacing:.3em;text-anchor:middle}
+.chart-subhead{font-family:var(--display);color:var(--gold2);letter-spacing:.06em;text-transform:uppercase;font-size:1.05rem;margin:24px 0 8px}
+.chart-table-wrap{overflow-x:auto;margin-top:16px;border:1px solid rgba(245,196,81,.34);border-radius:14px}
+.chart-table{width:100%;border-collapse:collapse;font-size:.95rem;min-width:520px}
+.chart-table th{font-family:var(--display);color:var(--gold);text-align:left;padding:10px 12px;letter-spacing:.05em;text-transform:uppercase;font-size:.78rem;border-bottom:1px solid rgba(245,196,81,.4);background:rgba(245,196,81,.06)}
+.chart-table td{padding:9px 12px;border-bottom:1px solid rgba(155,123,255,.18);vertical-align:top}
+.chart-table tr:last-child td{border-bottom:0}
+.planet-glyph{color:var(--gold);font-size:1.1rem}
+.retro{color:var(--accent);font-weight:700;font-size:.8rem}
+.aspect-list{margin:6px 0;padding-left:20px;color:var(--muted)}
+.aspect-list strong{color:var(--text)}
+.aspect-list li{margin:4px 0}
+
+/* You + Them comparison */
+.cmp-profile{
+  border:1px solid rgba(245,196,81,.38);border-radius:16px;padding:6px 18px 20px;margin:18px 0;
+  background:linear-gradient(165deg,rgba(52,34,104,.42),rgba(16,10,40,.5));
+}
+.cmp-profile legend{
+  font-family:var(--display);color:var(--gold2);letter-spacing:.08em;text-transform:uppercase;
+  font-size:.95rem;padding:0 10px;
+}
+.cmp-bars{margin:16px 0}
+.cmp-bar-row{display:flex;align-items:center;gap:12px;margin:8px 0}
+.cmp-bar-label{flex:0 0 128px;font-family:var(--display);font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gold2)}
+.cmp-track{flex:1;margin:0}
+.cmp-track .score-fill{display:block}
+.cmp-bar-score{flex:0 0 34px;text-align:right;color:var(--gold);font-family:var(--display)}
+.cmp-bars-small .cmp-bar-label{flex-basis:86px;font-size:.72rem}
+.cmp-day{
+  border:1px solid rgba(245,196,81,.32);border-radius:14px;padding:14px 18px;margin:10px 0;
+  background:linear-gradient(165deg,rgba(46,30,96,.5),rgba(14,9,36,.62));
+}
+.cmp-day summary{
+  cursor:pointer;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;list-style:none;
+}
+.cmp-day summary::-webkit-details-marker{display:none}
+.cmp-day-name{font-family:var(--display);color:var(--gold2);letter-spacing:.05em;text-transform:uppercase}
+.cmp-day-score{font-family:var(--display);font-size:1.7rem;color:var(--gold);line-height:1}
+.cmp-day-verdict{color:var(--muted);font-family:var(--quote);font-size:1.08rem}
+.cmp-day[open]{border-color:rgba(245,196,81,.62);box-shadow:0 0 28px rgba(245,196,81,.14)}
+@media(max-width:520px){.cmp-bar-label{flex-basis:96px}}
+
+/* Ancient Greats */
+.greats-grid{display:grid;gap:16px;margin-top:18px}
+@media(min-width:640px){.greats-grid{grid-template-columns:1fr 1fr}}
+.greats-card{
+  border:1px solid rgba(245,196,81,.42);border-radius:16px;padding:20px;
+  background:
+    radial-gradient(320px 200px at 10% 0%,rgba(245,196,81,.14),transparent 58%),
+    linear-gradient(165deg,rgba(52,34,104,.62),rgba(16,10,40,.78));
+  box-shadow:inset 0 0 0 4px rgba(11,8,23,.4),inset 0 0 0 5px rgba(245,196,81,.24),0 18px 40px rgba(0,0,0,.45);
+}
+.greats-card h4{
+  font-family:var(--display);font-size:1.35rem;margin:.1em 0 .2em;letter-spacing:.04em;
+  background:linear-gradient(175deg,#fff6da,var(--gold2) 55%,var(--gold));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.greats-method{font-family:var(--quote);color:var(--gold2);font-size:1.02rem;margin:.2em 0 10px}
+.greats-card p{color:var(--muted)}
+.greats-tone-track{flex:1}
+.greats-factors{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.greats-factors span{
+  font-size:.76rem;letter-spacing:.04em;color:var(--gold2);
+  border:1px solid rgba(245,196,81,.45);border-radius:999px;padding:4px 11px;
+  background:rgba(245,196,81,.07);
+}
+
+/* War-plan quick wins: tone toggle, why box, promise grid */
+.tone-toggle{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 4px}
+.tone-label{font-family:var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--gold2);font-size:.82rem}
+.tone-btn{padding:8px 16px;font-size:.9rem}
+.tone-btn.tone-active{border-color:var(--gold);color:var(--gold2);box-shadow:0 0 18px rgba(245,196,81,.25)}
+.why-box{margin-top:12px;border:1px solid rgba(245,196,81,.32);border-radius:14px;padding:12px 18px;background:linear-gradient(165deg,rgba(46,30,96,.42),rgba(14,9,36,.55))}
+.why-box summary{cursor:pointer;font-family:var(--display);color:var(--gold2);letter-spacing:.05em}
+.why-list{color:var(--muted);padding-left:20px;margin:10px 0 4px}
+.why-list li{margin:6px 0}
+.promise-grid{display:grid;gap:16px;margin-top:18px}
+@media(min-width:640px){.promise-grid{grid-template-columns:1fr 1fr}}
+.promise-card{border:1px solid rgba(245,196,81,.42);border-radius:16px;padding:20px;background:radial-gradient(320px 200px at 10% 0%,rgba(245,196,81,.14),transparent 58%),linear-gradient(165deg,rgba(52,34,104,.62),rgba(16,10,40,.78));box-shadow:inset 0 0 0 4px rgba(11,8,23,.4),inset 0 0 0 5px rgba(245,196,81,.24)}
+.promise-card h3{font-family:var(--display);color:var(--gold2);margin:.1em 0 .4em;letter-spacing:.04em}
+.promise-card p{color:var(--muted);margin:0}
+
+/* Tarot Greats: eight masters, one card (reuses greats grid/cards) */
+#tarot-greats h2{font-family:var(--display)}
+.tg-grid{grid-template-columns:1fr}
+@media(min-width:900px){.tg-grid{grid-template-columns:1fr 1fr}}
+.tg-card h4{font-family:var(--display)}
+#tg-pull{margin-top:18px}
+#tg-form .btn-gold{margin-top:12px}
+
+/* Pirata One ancient blackletter — main headings & logo only; body/labels stay readable */
+:root{--blackletter:"Pirata One","Cinzel Decorative",Georgia,serif}
+.logo,.footer-logo{font-family:var(--blackletter);font-weight:400;letter-spacing:.02em;text-transform:none}
+.logo{font-size:1.55rem}
+.footer-logo{font-size:1.6rem}
+.hero h1,h1{font-family:var(--blackletter);font-weight:400;letter-spacing:.01em;text-transform:none;font-size:clamp(3.4rem,13vw,5.8rem);line-height:1.02}
+h2{font-family:var(--blackletter);font-weight:400;letter-spacing:.015em;text-transform:none;font-size:2.45rem;line-height:1.08}
+.plan h3,.quiz-reveal h3,.promise-card h3{font-family:var(--blackletter);font-weight:400;letter-spacing:.02em;text-transform:none;font-size:1.75rem}
+.greats-card h4,.tg-card h4{font-family:var(--blackletter);font-weight:400;letter-spacing:.02em;font-size:1.8rem}
+.tarot-face .card-name,.pile .front .front-name{font-family:var(--blackletter);font-weight:400;letter-spacing:.02em;text-transform:none}
+.pile .front .front-name{font-size:1.2rem}

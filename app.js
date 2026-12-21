@@ -389,7 +389,6 @@
     ctx.font = "600 30px Helvetica, Arial, sans-serif";
     ctx.fillText("Pull yours free — " + SITE_URL, W / 2, H - 130);
     ctx.font = "24px Helvetica, Arial, sans-serif";
-    ctx.fillText("For entertainment only", W / 2, H - 88);
     $("share-preview").src = canvas.toDataURL("image/png");
   }
   function shareFileName() {
