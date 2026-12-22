@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  var SITE_URL = "mosaic9119.github.io/fate-daily";
+  var SITE_URL = "fatedaily.app";
 
   /* ---------- Data ---------- */
   var ZODIAC = [
@@ -461,7 +461,7 @@
       '<div class="score-track"><div class="score-fill" id="compat-fill"></div></div>' +
       '<p class="card-blunt">' + escapeHtml(result.line) + "</p>" +
       '<p>' + escapeHtml(za.blunt) + " " + escapeHtml(zb.blunt) + "</p>" +
-      '<p class="tiny">Free preview. Premium unlocks the full breakdown: communication, conflict style, and the 2027 forecast for the two of you.</p>' +
+      '<p class="tiny">Free preview. The full breakdown — communication, conflict style, and the year ahead for the two of you — is the intended $4.99 one-off full reading. It is not live yet; the waitlist is by email below.</p>' +
       "</div></div>";
     requestAnimationFrame(function () {
       var fill = $("compat-fill"), num = $("compat-num"), start = null;
@@ -642,8 +642,11 @@
       ", this card sets the tone of the year — the full reading breaks it down month by month.</p>" +
       '<div class="locked"><p class="blur" aria-hidden="true">January opens with a decision you have been postponing, and by spring the pattern around ' +
       focus.label.toLowerCase() + " shifts in a way that surprises even you. The turning point arrives mid-year, when a person from your past reappears with an offer that is not what it first seems…</p>" +
-      "<p><strong>Your full 12-month 2027 " + focus.label + " reading is Premium</strong> — month-by-month cards, key windows, compatibility notes, and your personal theme for the year.</p>" +
-      '<a class="btn btn-gold" href="#pricing">Unlock my full 2027 reading</a></div>' +
+      (window.FateFunnel && window.FateFunnel.archetypeFor
+        ? '<p><strong>Your 2027 archetype: ' + escapeHtml(window.FateFunnel.archetypeFor(z.name.toLowerCase(), a.focus).label) + "</strong> — free, yours to claim and send.</p>"
+        : "") +
+      "<p><strong>Your full 12-month 2027 " + focus.label + " reading is the intended $4.99 one-off</strong> — month-by-month cards, key windows, compatibility notes, and your personal theme for the year. It is not live yet, so nothing can be charged today.</p>" +
+      '<a class="btn btn-gold" href="#pricing">Join the $4.99 waitlist</a></div>' +
       '<div class="quiz-nav"><button type="button" class="link-btn" id="quiz-restart">Retake the quiz</button>' +
       '<a class="link-btn" href="#free" style="text-decoration:none">Pull a free pile instead</a></div>';
     $("quiz-restart").addEventListener("click", function () {
@@ -654,13 +657,6 @@
   }
   renderQuiz();
 
-  /* ---------- Paywall placeholder ---------- */
-  document.querySelectorAll("[data-plan]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var plan = btn.getAttribute("data-plan") === "annual" ? "Annual ($49.99/year)" : "Monthly ($9.99/month)";
-      $("paywall-note").innerHTML =
-        '<p class="notice"><strong>' + plan + " selected.</strong> Checkout is not live yet in this preview — " +
-        "no payment was taken and no card details were asked for. When the owner connects Stripe Payment Links, this button will go to secure Stripe checkout.</p>";
-    });
-  });
+  /* Pricing is handled in funnel.js: $4.99 one-off waitlist by email,
+     not live. No checkout exists in this build. */
 })();

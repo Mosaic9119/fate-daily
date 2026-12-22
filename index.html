@@ -3,16 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fate Daily — Tarot &amp; Astrology Readings for 2027</title>
-<meta name="description" content="Pick a pile, check compatibility, and get your 2027 tarot + astrology preview. Free, no account.">
-<meta property="og:title" content="Fate Daily — Tarot &amp; Astrology Readings for 2027">
-<meta property="og:description" content="Pick a pile, check compatibility, get your 2027 preview. Free, no account.">
+<title>Fate Daily — The Verdict About You Two. Send It to Them.</title>
+<meta name="description" content="Free 60-second relationship and identity verdict, no account. The old masters and the new reading disagree about you two — OLD or NEW? Send it to the one person. Computed chart and fourteen masters below, as depth.">
+<meta property="og:title" content="Fate Daily — The Verdict About You Two">
+<meta property="og:description" content="Free 60-second verdict, no account. OLD vs NEW — which is right about you two? Send it to them.">
 <meta property="og:image" content="hero.webp">
 <link rel="preload" as="image" href="hero.webp" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Cinzel:wght@500;600;700;800&family=Cinzel+Decorative:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=IM+Fell+English:ital@0;1&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d0a1a">
+<script src="native.js"></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230d0a1a'/%3E%3Cpath d='M68 18a34 34 0 1 0 14 46A40 40 0 0 1 68 18z' fill='%23f5c451'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -26,33 +29,33 @@
     Fate&nbsp;Daily
   </a>
   <nav>
+    <a href="#verdict">Free Verdict</a>
     <a href="#daily">Today</a>
-    <a href="#free">Pick a Pile</a>
     <a href="#chart">Birth Chart</a>
-    <a href="#greats">Ancient Greats</a>
+    <a href="#greats">Ancient Masters</a>
     <a href="#tarot-greats">Tarot Masters</a>
     <a href="#compare">You + Them</a>
     <a href="#compat">Compatibility</a>
-    <a href="#year2027">2027 Quiz</a>
-    <a href="#pricing" class="nav-cta">Premium</a>
+    <a href="#pricing" class="nav-cta">$4.99 Reading</a>
   </nav>
 </header>
 
 <main id="top">
   <!-- HERO -->
-  <section class="hero">
+  <section class="hero" id="verdict">
     <div class="hero-bg" aria-hidden="true"></div>
     <div class="hero-overlay" aria-hidden="true"></div>
     <div class="hero-inner">
-      <p class="eyebrow reveal">New Year readings now open</p>
-      <h1 class="reveal">What does 2027<br>have in store for you?</h1>
-      <p class="sub reveal">No account. No fluff. Pick a pile, check the two of you, take the 60-second quiz — get a reading worth screenshotting.</p>
-      <div class="hero-cta reveal">
-        <a class="btn btn-gold" href="#free">Pick a pile</a>
-        <a class="btn btn-ghost" href="#year2027">Take the 2027 quiz</a>
+      <p class="eyebrow reveal">Free &middot; 60 seconds &middot; No account</p>
+      <h1 class="reveal">The verdict about<br>you two.</h1>
+      <p class="sub reveal">Written in the stars, or repeating a pattern? The old masters and the new reading judge the person on your mind — and reach opposite verdicts. Get yours, claim your 2027 archetype, then <strong>send it to the one person</strong> and let them complete their side. <strong>OLD or NEW?</strong></p>
+      <div id="verdict-app" class="verdict-app reveal" aria-live="polite">
+        <noscript>
+          <p class="sub">The verdict needs JavaScript. The depth below still works with it off in part:
+          <a href="#daily">today's card</a>, <a href="#chart">birth chart</a>, <a href="#greats">six ancient masters</a>.</p>
+        </noscript>
       </div>
-      <p class="tiny reveal">Free to start</p>
-      <img class="cards-fan reveal" src="cards-fan.webp" width="900" height="1125" loading="lazy" decoding="async" alt="Three ornate tarot cards: The Moon, The Star, and The Sun">
+      <p class="tiny reveal">No birth date needed for the verdict. Below, as depth only: your computed birth chart, six ancient masters, eight tarot masters, and full synastry — free, and only if you want them.</p>
     </div>
   </section>
 
@@ -335,6 +338,17 @@
       <button class="btn btn-gold btn-wide" type="submit">Check us</button>
     </form>
     <div id="compat-result" class="result" aria-live="polite"></div>
+    <div class="send-them-box">
+      <h3>Send this to them</h3>
+      <p class="muted">A compatibility verdict needs two people. Pick your sign and send the link — they land on the free verdict with your sign already filled in, add theirs, and the masters judge the pair. The link carries only your sign and referral tags, never a birth date.</p>
+      <label for="compat-send-sign">Your sign</label>
+      <select id="compat-send-sign"></select>
+      <div class="share-actions">
+        <button class="btn btn-gold" type="button" id="compat-send-btn" data-event="compat_send">Send to them</button>
+        <button class="btn btn-ghost" type="button" id="compat-send-copy" data-event="compat_copy_link">Copy their link</button>
+      </div>
+      <p class="tiny" id="compat-section-note" aria-live="polite"></p>
+    </div>
   </section>
 
   <!-- ZODIAC -->
@@ -361,7 +375,7 @@
   </section>
 
   <!-- THE PROMISE: built against everything users hate elsewhere -->
-  <section id="promise" class="panel highlight reveal">
+  <section id="promise" class="panel highlight reveal"><span id="trust"></span>
     <p class="eyebrow">The Fate Daily promise</p>
     <h2>Never repeated. Never cruel. Never hidden.</h2>
     <div class="promise-grid">
@@ -379,57 +393,74 @@
       </div>
       <div class="promise-card">
         <h3>Your chart stays yours</h3>
-        <p>Birth dates, times, and places are calculated in your browser and never sent to a server. There is no account, no friend list to harvest, and nothing to sell. Close the page and the data is gone, apart from your streak, tone, and no-repeat ledger stored on this device.</p>
+        <p>Birth dates, times, and places are calculated in your browser and are not sent to a Fate Daily server — this static site has no account system and no database. Stored on this device only: your streak, reading tone, no-repeat ledger, and a local event log (which buttons were tapped, never your birth data). The web version loads fonts from Google Fonts, so Google sees standard request data such as your IP address. Full detail in the <a href="privacy.html">Privacy Policy</a>.</p>
+      </div>
+      <div class="promise-card">
+        <h3>Modern interpretations, labelled</h3>
+        <p>The masters are modern interpretations written for Fate Daily in each tradition — AI-assisted readings in the manner of Ptolemy, Valens, Lilly, Waite, Pollack and the rest. They are not quotations, not the masters' source texts, and no historical figure is speaking here. Where the old and new readings disagree, both are shown; you judge.</p>
+      </div>
+      <div class="promise-card">
+        <h3>Share links show their contents</h3>
+        <p>A verdict link carries only your sign (or pulled card), your question, your OLD/NEW choice, the date, and referral tags in the URL itself — anyone holding the link can read those. Your birth date is never put in a share link. The waitlist is a plain email link: it opens your email app to write to fatedailyapp@gmail.com, stores nothing on this site, and adds you only if you press send.</p>
       </div>
       <div class="promise-card">
         <h3>Free means free</h3>
-        <p>The daily card, pick-a-pile, birth chart, ancient greats, and compatibility are free without an account. What is free today stays free. Premium only adds depth; it never takes the free reading hostage.</p>
+        <p>The verdict, daily card, pick-a-pile, birth chart, ancient masters, tarot masters, and compatibility are free without an account. What is free today stays free. Paid depth, when it exists, only adds; it never takes the free reading hostage.</p>
       </div>
       <div class="promise-card">
-        <h3>One clear price</h3>
-        <p>Two plans, printed in full below. No question packs, no per-report tolls, no surprise add-ons. When checkout opens, the price you see is the price you pay, and cancelling will be one tap from this page.</p>
+        <h3>One small price first</h3>
+        <p>The intended first paid test is a single $4.99 one-off full reading — not a subscription. It is not live yet: there is no checkout on this site today, nothing can be charged, and the waitlist below is email only. A subscription comes later, if at all, only after the one-off earns it, with renewal and cancellation terms printed before any purchase.</p>
       </div>
     </div>
   </section>
 
-  <!-- PRICING -->
+  <!-- PRICING: $4.99 one-off first (not live), subscription later/secondary -->
   <section id="pricing" class="panel reveal">
-    <h2>Fate Daily Premium</h2>
-    <p class="muted">Full 12-month 2027 reading, unlimited piles, daily line + horoscope, compatibility deep-dives, money and career spreads.</p>
-    <p class="muted">Transparent pricing: Annual is $49.99 billed once a year (about $4.17 a month). Monthly is $9.99 billed each month. That is the whole menu — no credits, no question packs, no per-report charges. Checkout is not live yet, so nothing can be charged today.</p>
+    <p class="eyebrow">First paid test &middot; Not live yet</p>
+    <h2>The Full Masters' Reading</h2>
+    <p class="muted">The plan is one small, transparent purchase before any subscription: a <strong>$4.99 one-off</strong> full reading — all six ancient masters and the new reading on your computed chart and your question, the disagreement mapped, and a verdict card worth keeping. One payment, no renewal, nothing to cancel.</p>
+    <p class="notice"><strong>Not live yet.</strong> There is no checkout on this site today, no card details are collected, and nothing can be charged. Revenue so far is $0 and we would rather say so than dress up a placeholder. Join the waitlist by email and you will hear first when it opens — the button opens your own email app to write to fatedailyapp@gmail.com; this site stores nothing, and you are added only if you press send.</p>
     <div class="plans">
       <div class="plan featured">
-        <p class="badge">Best value — save 58%</p>
-        <h3>Annual</h3>
-        <p class="price">$49.99<span>/year</span></p>
-        <p class="muted">Just $4.17/month, billed once a year.</p>
-        <button class="btn btn-gold" type="button" data-plan="annual">Start Annual</button>
+        <p class="badge">Intended first test — waitlist open</p>
+        <h3>Full Masters' Reading</h3>
+        <p class="price">$4.99<span> one-off</span></p>
+        <p class="muted">Single reading. No subscription, no auto-renewal, nothing to cancel. Price is the intended test price; final price and terms will be printed before any checkout exists.</p>
+        <a class="btn btn-gold" href="mailto:fatedailyapp@gmail.com?subject=Fate%20Daily%20waitlist%3A%20%244.99%20Full%20Masters%27%20Reading" data-waitlist-interest="full-reading" data-event="waitlist_mailto_open">Join the $4.99 waitlist by email</a>
       </div>
       <div class="plan">
-        <h3>Monthly</h3>
-        <p class="price">$9.99<span>/month</span></p>
-        <p class="muted">Flexible, cancel anytime.</p>
-        <button class="btn btn-ghost" type="button" data-plan="monthly">Start Monthly</button>
+        <p class="badge">Later, if the one-off earns it</p>
+        <h3>Subscription</h3>
+        <p class="muted">A subscription is secondary and not live. If it ever opens, the terms will be printed here first: exact price, billing period, renewal date behaviour, and how to cancel — in the store subscription settings for app purchases, with no trial traps and no charge without a checkout you can see. Until then there is nothing to subscribe to and nothing to cancel.</p>
+        <p class="tiny">Previously floated prices ($49.99/year, $9.99/month) are not on sale and were never charged to anyone.</p>
       </div>
     </div>
     <div id="paywall-note" class="result" aria-live="polite"></div>
-    <p class="tiny">Checkout is not live yet in this preview build — no payment is taken and no card details are collected here.</p>
+    <div id="store-actions" hidden>
+      <button class="btn btn-ghost" type="button" id="restore-purchases">Restore Purchases</button>
+    </div>
+    <p class="tiny" id="checkout-note">Checkout is not live yet — no payment is taken and no card details are collected here.</p>
+    <p class="tiny"><a href="terms.html">Terms of Use</a> · <a href="privacy.html">Privacy Policy</a> · <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a></p>
   </section>
 
   <section class="panel disclaimer reveal">
     <h2>Disclaimer</h2>
-    <p>Fate Daily readings are for <strong>entertainment purposes only</strong>. Tarot and astrology are not science, and nothing here is a guaranteed prediction or professional advice. This app does not provide medical, mental-health, financial, legal, or relationship advice. Please make important life decisions based on your own judgment and, where needed, a qualified professional. Must be 18+ to purchase a subscription when checkout goes live.</p>
+    <p>Fate Daily readings are for <strong>entertainment purposes only</strong>. Tarot and astrology are not science, and nothing here is a guaranteed prediction or professional advice. This app does not provide medical, mental-health, financial, legal, or relationship advice. Please make important life decisions based on your own judgment and, where needed, a qualified professional. Must be 18+ for paid features when checkout goes live; payments are not live today.</p>
   </section>
 </main>
 
 <footer>
   <p class="footer-logo">Fate Daily</p>
   <p class="tiny">Tarot &amp; astrology for entertainment only. Not medical, financial, or professional advice. No outcome is guaranteed.</p>
+  <p class="tiny"><a href="https://www.tiktok.com/@fatedaily8" rel="noopener">TikTok @fatedaily8</a> · <a href="https://www.instagram.com/fatedailyofficial" rel="noopener">Instagram @fatedailyofficial</a></p>
+  <p class="tiny"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Use</a> · <a href="delete-data.html">Delete my data</a> · <a href="mailto:fatedailyapp@gmail.com">Contact</a></p>
 </footer>
 
 <canvas id="share-canvas" width="1080" height="1350" hidden></canvas>
+<canvas id="verdict-canvas" width="1080" height="1350" hidden></canvas>
 <script src="deck.js"></script>
 <script src="app.js"></script>
+<script src="funnel.js"></script>
 <script src="astro.js"></script>
 <script src="chart.js"></script>
 <script src="synastry.js"></script>
