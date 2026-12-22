@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delete my data — Fate Daily</title><meta name="description" content="Delete my data for Fate Daily tarot and astrology app.">
+<link rel="stylesheet" href="styles.css"></head><body><main id="top">
+<section class="panel" style="margin-top:32px"><p class="eyebrow">Fate Daily</p><h2>Delete my data</h2>
+<p class="tiny">Last updated: December 21, 2026</p>
+<p>Fate Daily has no user accounts and holds no server copy of your birth chart, name, or questions.</p>
+<h3>Erase on-device data</h3><p>Tap below to erase your streak, tone choice, and no-repeat history stored by this browser or app web view, then confirm. Deleting the app also removes this data.</p>
+<button class="btn btn-gold" type="button" id="erase">Delete my on-device data</button>
+<p id="erase-note" aria-live="polite"></p>
+<script>document.getElementById('erase').addEventListener('click',function(){{try{{localStorage.clear();sessionStorage.clear();}}catch(e){{}}document.getElementById('erase-note').textContent='On-device Fate Daily data erased.';}});</script>
+<h3>Subscriptions</h3><p>Deleting data does not cancel a subscription. Cancel in App Store or Google Play subscription settings.</p>
+<p>Questions: <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a></p>
+<p><a href="index.html">Back to Fate Daily</a> · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Use</a> · <a href="delete-data.html">Delete my data</a></p>
+</section></main><footer><p class="footer-logo">Fate Daily</p>
+<p class="tiny">Tarot &amp; astrology for entertainment only. Not medical, financial, or professional advice. No outcome is guaranteed.</p></footer></body></html>
