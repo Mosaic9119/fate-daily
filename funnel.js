@@ -1,4 +1,4 @@
-/* Fate Daily — masters-disagree funnel.
+/* Fate Daily — doctrine-comparison funnel.
  *
  * One job above the fold: a free 60-second verdict, no account.
  * Entry is a person/question first, then a sign (or a pulled card).
@@ -16,7 +16,8 @@
  *   localStorage. No event is sent anywhere; there is no analytics backend
  *   on this static site, so we cannot see these events. A future analytics
  *   tool can listen for the CustomEvent without changing the funnel.
- * - Share links encode only sign/card, focus, choice, and date in the URL.
+ * - Share links encode only sign/card, focus, and date in the URL. There
+ *   is no side to pick: interpretations are compared, not debated.
  *   Anyone with the link can read those values. No birth date is put in a
  *   share link.
  */
@@ -67,16 +68,18 @@
   var OLD_ASTROLOGERS = ["Vettius Valens", "William Lilly", "Ptolemy", "Dorotheus of Sidon", "Abu Ma'shar", "Manilius"];
   var OLD_TAROT = ["Etteilla", "Arthur Edward Waite", "Papus", "Eliphas Levi"];
 
-  /* Verdict pairs. Each pair must genuinely disagree: the old reading treats
+  /* Interpretation pairs, compared side by side. The old doctrine treats
    * the pattern as given by nature/fate and counsels timing or endurance;
-   * the new reading treats the same pattern as learned and changeable.
+   * modern doctrine treats the same pattern as learned and changeable.
+   * The point is the difference in doctrine and method — viewers are not
+   * asked to pick a side or declare a winner.
    * {sign} {gift} {shadow} {ruler} {element} {subject} are substituted. */
   var PAIRS = {
     person: [
       { oldV: "The silence is the answer. Do not chase a closed door.",
         oldB: "In the old doctrine a significator that turns away has judged the matter. {sign} is ruled by {ruler}; your gift is {gift}, and it is being spent on someone who has stopped answering. Wait for the season to turn. If they return, they return on fate's timing, not yours.",
         newV: "The silence is a pattern, not a verdict. You can break it.",
-        newB: "Modern astrology reads this as attachment, not destiny: {shadow}. The pull you feel says more about the unfinished loop in you than about them. One honest message or one clean decision ends the haunting either way. The choice is yours, which is exactly why it hurts." },
+        newB: "Modern astrology reads this as attachment, not destiny: {shadow}. The pull you feel says more about the unfinished loop in you than about them. One honest message or one clean decision ends the haunting either way. The decision is yours, which is exactly why it hurts." },
       { oldV: "They are not finished with you. The thread holds.",
         oldB: "The old masters would weigh reception: {element} does not release what it has taken in. {sign} keeps faith past reason, and here the chart keeps it with you. Do not force the hour. What is bound by lot returns when its time-lord speaks.",
         newV: "You are not finished with the story. That is different.",
@@ -112,7 +115,7 @@
       { oldV: "Spend on tools and land. Refuse display.",
         oldB: "Lilly would judge it plainly: {element} wealth holds in things that work while you sleep. {sign} loses money proving status and keeps it buying capacity. Every purchase this season must answer: does it earn, shelter, or endure?",
         newV: "Spend on the life, not the proof of the life.",
-        newB: "The new reading agrees on the leak and disagrees on the cure: {shadow} spends to feel like someone. Name the feeling first, buy second. Half your purchases are auditions; retire from the stage and keep the money." }
+        newB: "The modern interpretation agrees on the leak and differs on the cure: {shadow} spends to feel like someone. Name the feeling first, buy second. Half your purchases are auditions; retire from the stage and keep the money." }
     ],
     career: [
       { oldV: "Your station rises by mastery. Serve the craft, not the crowd.",
@@ -149,7 +152,7 @@
       oldB: "The old tarot masters read {card} as a fixed sign over {subject}: what it declares, it declares. Do not soften it with context. Act on the literal warning or promise before the week turns.",
       newV: "The card is a mirror. Interrogate what it stirred.",
       newB: "Modern tarot reads {card} as the part of you that already knows. The charge you felt seeing it over {subject} is the reading. Name the feeling, find where it lives in your week, and change that one thing." },
-    { oldV: "Fate has spoken once. Do not draw again to argue.",
+    { oldV: "Fate has spoken once. Do not draw again to bargain.",
       oldB: "Etteilla's rule was severe: one question, one card, one judgment. {card} over {subject} is the judgment. Drawing again until the answer pleases you is how the old masters said a reading turns to flattery.",
       newV: "Draw the second card. Dialogue beats decree.",
       newB: "The new masters treat a spread as a conversation: {card} is the opening line about {subject}, not the last word. Ask what it needs, what it fears, and what it is protecting. The story moves when you answer back." }
@@ -209,6 +212,49 @@
     return /^\d{4}-\d{2}-\d{2}$/.test(String(s || "")) ? s : todayKey();
   }
 
+  /* Doctrine metadata: what each method looks at, what it treats as fixed,
+   * and why the interpretations differ. This is the comparison itself. */
+  var DOCTRINES = {
+    astroOld: {
+      doctrine: "Fate, lot, and timing",
+      method: "Reads significators, rulers, lots, houses, and seasons. The pattern is treated as allotted by nature; the counsel is timing, endurance, and right action within it."
+    },
+    astroNew: {
+      doctrine: "Pattern and change",
+      method: "Reads attachment, learned behaviour, and psychological pattern. The pattern is treated as revisable; the counsel is awareness and a different action."
+    },
+    tarotOld: {
+      doctrine: "Omen and fixed meaning",
+      method: "Reads the card as a declared sign with a settled meaning. One question, one card, one judgment; context does not soften the omen."
+    },
+    tarotNew: {
+      doctrine: "Mirror and dialogue",
+      method: "Reads the card as a mirror of the querent's inner state. The reaction it stirs is part of the reading, and further cards continue the conversation."
+    },
+    compatOld: {
+      doctrine: "Elements and lot",
+      method: "Judges elemental mixture and allotted sympathy first, the people second. The pairing's nature is treated as written before either person speaks."
+    },
+    compatNew: {
+      doctrine: "Patterns in relationship",
+      method: "Starts with each person's repeating pattern and attachment habits. The pairing is treated as workable material, not a fixed lot."
+    }
+  };
+  function comparisonFor(kind) {
+    if (kind === "card") return {
+      difference: "Fixed omen versus living mirror.",
+      why: "They differ because the doctrines assign meaning differently: the old tarot masters locate meaning in the card itself, as a sign to obey; modern tarot locates meaning in the encounter between card and querent, as a prompt to interrogate."
+    };
+    if (kind === "compat") return {
+      difference: "Allotted mixture versus learned pattern.",
+      why: "They differ because the doctrines start in different places: the old masters weigh the elements and the lot before the people, while modern doctrine starts with each person's habits and asks what can be named and changed."
+    };
+    return {
+      difference: "What is written versus what repeats.",
+      why: "They differ because the doctrines ask different questions of the same sky: the old masters ask what was allotted and when it ripens; modern doctrine asks what pattern is repeating and what would change it. Same chart, different method, different interpretation."
+    };
+  }
+
   /* Deterministic verdict: same sign/card + focus + date always reproduces
    * the same pair, so a shared link shows the recipient the same verdict. */
   function verdictFor(input) {
@@ -225,12 +271,12 @@
       pair = pairs[seed % pairs.length];
       oldMaster = OLD_ASTROLOGERS[seed % OLD_ASTROLOGERS.length];
       subjectLabel = sign.name + " · " + focus.label;
-      headline = "Two masters read " + sign.name + " on " + focus.question + ". They disagree.";
+      headline = "Two doctrines read " + sign.name + " on " + focus.question + ", compared.";
     } else {
       pair = CARD_PAIRS[seed % CARD_PAIRS.length];
       oldMaster = OLD_TAROT[seed % OLD_TAROT.length];
       subjectLabel = (cardName || "Your card") + (reversed ? " reversed" : "") + " · " + focus.label;
-      headline = "Two masters read " + (cardName || "your card") + " on " + focus.question + ". They disagree.";
+      headline = "Two doctrines read " + (cardName || "your card") + " on " + focus.question + ", compared.";
     }
     var ctx = {
       sign: sign ? sign.name : "you",
@@ -252,18 +298,22 @@
       subjectLabel: subjectLabel,
       headline: headline,
       old: {
-        label: "The Old Masters",
+        label: "Old Masters' Doctrine",
         tradition: "in the tradition of " + oldMaster,
+        doctrine: sign ? DOCTRINES.astroOld.doctrine : DOCTRINES.tarotOld.doctrine,
+        method: sign ? DOCTRINES.astroOld.method : DOCTRINES.tarotOld.method,
         verdict: fill(pair.oldV, ctx),
         body: fill(pair.oldB, ctx)
       },
       new: {
-        label: "The New Reading",
+        label: "Modern Doctrine",
         tradition: sign ? "modern psychological astrology" : "modern tarot",
+        doctrine: sign ? DOCTRINES.astroNew.doctrine : DOCTRINES.tarotNew.doctrine,
+        method: sign ? DOCTRINES.astroNew.method : DOCTRINES.tarotNew.method,
         verdict: fill(pair.newV, ctx),
         body: fill(pair.newB, ctx)
       },
-      choicePrompt: "Which master is right about you?",
+      comparison: comparisonFor(sign ? "astro" : "card"),
       archetype: sign ? archetypeFor(sign.id, focus.id, date) : null
     };
   }
@@ -304,24 +354,28 @@
     var seed = hashString([a.id, b.id].sort().join("+") + "|" + validDateKey(date));
     return {
       a: a, b: b, date: validDateKey(date),
-      headline: a.name + " + " + b.name + ": the masters agree on exactly one thing — and it is the problem.",
+      headline: a.name + " + " + b.name + ": two doctrines, compared.",
       old: {
-        label: "The Old Masters",
+        label: "Old Masters' Doctrine",
         tradition: "in the tradition of " + OLD_ASTROLOGERS[seed % OLD_ASTROLOGERS.length],
+        doctrine: DOCTRINES.compatOld.doctrine,
+        method: DOCTRINES.compatOld.method,
         verdict: pair.oldV,
         body: a.name + " brings " + a.gift + "; " + b.name + " brings " + b.gift +
           ". The old doctrine judges the elements first and the people second: " +
           a.element + " with " + b.element + " is written before either of you speaks."
       },
       new: {
-        label: "The New Reading",
+        label: "Modern Doctrine",
         tradition: "modern psychological astrology",
+        doctrine: DOCTRINES.compatNew.doctrine,
+        method: DOCTRINES.compatNew.method,
         verdict: pair.newV,
         body: "The modern reading starts with the patterns: " + a.name + " risks " + a.shadow +
           ", and " + b.name + " risks " + b.shadow +
           ". Name those two out loud and most of this pairing's fights lose their script."
       },
-      choicePrompt: "Which master is right about the two of you?",
+      comparison: comparisonFor("compat"),
       /* Both sides are computed from the two signs; nothing public is
        * gated. The recipient's side simply cannot exist until they add
        * their sign, which is the honest mechanic of the send loop. */
@@ -349,7 +403,6 @@
     if (signById(raw.from)) out.from = raw.from;
     if (FOCUSES.some(function (f) { return f.id === raw.focus; })) out.focus = raw.focus;
     if (raw.flow === "compat" || raw.flow === "verdict") out.flow = raw.flow;
-    if (raw.choice === "old" || raw.choice === "new") out.choice = raw.choice;
     if (/^\d{1,2}$/.test(raw.card || "") && Number(raw.card) < 78) out.card = Number(raw.card);
     if (raw.rev === "1") out.rev = true;
     if (/^\d{4}-\d{2}-\d{2}$/.test(raw.d || "")) out.date = raw.d;
@@ -367,18 +420,17 @@
     return base + (qs ? "?" + qs : "") + "#verdict";
   }
 
-  function verdictShareUrl(base, verdict, choice) {
+  function verdictShareUrl(base, verdict) {
     return buildUrl(base, {
       flow: "verdict",
       sign: verdict.sign || undefined,
       card: verdict.cardName && verdict.cardId != null ? verdict.cardId : undefined,
       rev: verdict.reversed ? "1" : undefined,
       focus: verdict.focus,
-      choice: choice || undefined,
       d: verdict.date,
       utm_source: "fate_daily_share",
       utm_medium: "verdict_card",
-      utm_campaign: "masters_disagree",
+      utm_campaign: "doctrine_comparison",
       ref: "verdict-share"
     });
   }
@@ -390,7 +442,7 @@
       focus: focusId || "person",
       utm_source: "fate_daily_share",
       utm_medium: "compat_send",
-      utm_campaign: "masters_disagree",
+      utm_campaign: "doctrine_comparison",
       ref: "compat-send"
     });
   }
@@ -402,10 +454,10 @@
     opts = opts || {};
     var interest = opts.interest === "full-reading"
       ? "the $4.99 one-off Full Masters' Reading"
-      : "tomorrow's verdict and first word when the $4.99 full reading opens";
+      : "tomorrow's comparison and first word when the $4.99 full reading opens";
     var subject = opts.interest === "full-reading"
       ? "Fate Daily waitlist: $4.99 Full Masters' Reading"
-      : "Fate Daily waitlist: tomorrow's verdict";
+      : "Fate Daily waitlist: tomorrow's comparison";
     var lines = [
       "Add me to the Fate Daily waitlist for " + interest + ".",
       ""
@@ -413,7 +465,6 @@
     if (opts.email) lines.push("My email: " + opts.email);
     if (opts.signName) lines.push("My sign: " + opts.signName);
     if (opts.focusLabel) lines.push("My question: " + opts.focusLabel);
-    if (opts.choice) lines.push("I chose: " + opts.choice.toUpperCase());
     lines.push("", "Sent from fatedaily.app. I understand payments are not live yet and nothing is charged.");
     return "mailto:" + WAITLIST_EMAIL +
       "?subject=" + encodeURIComponent(subject) +
@@ -473,41 +524,38 @@
 
   var state = {
     focus: null, sign: null, cardId: null, cardName: null, reversed: false,
-    date: todayKey(), choice: null, verdict: null, compatFrom: null,
+    date: todayKey(), verdict: null, compatFrom: null,
     params: parseParams(window.location.search)
   };
 
-  function verdictCardHtml(v, choice) {
-    function side(cls, s, key) {
-      return '<article class="verdict-side ' + cls + (choice === key ? " chosen" : "") + '">' +
+  function verdictCardHtml(v) {
+    function side(cls, s) {
+      return '<article class="verdict-side ' + cls + '">' +
         '<p class="verdict-label">' + esc(s.label) + '</p>' +
         '<p class="verdict-tradition">' + esc(s.tradition) + '</p>' +
+        (s.doctrine ? '<p class="verdict-doctrine">' + esc(s.doctrine) + '</p>' : "") +
         '<p class="verdict-line">' + esc(s.verdict) + '</p>' +
-        '<p class="verdict-body">' + esc(s.body) + '</p></article>';
+        '<p class="verdict-body">' + esc(s.body) + '</p>' +
+        (s.method ? '<p class="verdict-method"><span>Method</span> ' + esc(s.method) + '</p>' : "") +
+        '</article>';
     }
-    return '<div class="verdict-pair">' + side("old", v.old, "old") +
-      '<div class="verdict-vs" aria-hidden="true">vs</div>' + side("new", v.new, "new") + "</div>";
+    return '<div class="verdict-pair">' + side("old", v.old) +
+      '<div class="verdict-vs" aria-hidden="true">compared</div>' + side("new", v.new) + "</div>";
   }
 
-  function choiceHtml(v, choice) {
-    if (choice) {
-      return '<p class="verdict-choice-made" aria-live="polite">You chose <strong>' +
-        (choice === "old" ? "OLD" : "NEW") + '</strong>. ' +
-        (choice === "old"
-          ? "Tomorrow the old masters answer for the next sign. Send this card to someone who would choose NEW."
-          : "Tomorrow the new reading answers for the next sign. Send this card to someone who would choose OLD.") +
-        '</p><div class="verdict-actions">' +
-        '<button type="button" class="btn btn-ghost" data-action="change-choice" data-event="verdict_choice_change">Change my choice</button></div>';
-    }
-    return '<p class="verdict-prompt">' + esc(v.choicePrompt) + '</p>' +
-      '<div class="verdict-choice" role="group" aria-label="Choose OLD or NEW">' +
-      '<button type="button" class="btn btn-gold verdict-choice-btn" data-action="choose" data-choice="old" data-event="verdict_choice_old">OLD</button>' +
-      '<button type="button" class="btn btn-ghost verdict-choice-btn" data-action="choose" data-choice="new" data-event="verdict_choice_new">NEW</button></div>';
+  /* The comparison block: highlight the difference in doctrine and why the
+   * interpretations diverge. No side-picking, no winner. */
+  function doctrineHtml(v) {
+    if (!v.comparison) return "";
+    return '<div class="doctrine-box">' +
+      '<p class="verdict-label">Why the interpretations differ</p>' +
+      '<p class="doctrine-difference">' + esc(v.comparison.difference) + '</p>' +
+      '<p class="muted">' + esc(v.comparison.why) + '</p></div>';
   }
 
   function shareActionsHtml() {
     return '<div class="verdict-share">' +
-      '<img id="verdict-preview" alt="Your shareable masters-disagree verdict card">' +
+      '<img id="verdict-preview" alt="Your shareable Fate Daily doctrine-comparison card">' +
       '<div class="share-actions">' +
       '<button type="button" class="btn btn-gold" data-action="share-card" data-event="verdict_share">Share verdict card</button>' +
       '<button type="button" class="btn btn-ghost" data-action="download-card" data-event="verdict_download">Download image</button>' +
@@ -547,8 +595,8 @@
     if (!signId) return "";
     var sign = signById(signId);
     return '<div class="send-them-box"><h3>Send this to them</h3>' +
-      '<p class="muted">Compatibility is the verdict that needs two people. Send a link and ' +
-      'they land here with ' + esc(sign.name) + ' already filled in — they add their sign and the masters judge the pair.</p>' +
+      '<p class="muted">Compatibility is the comparison that needs two people. Send a link and ' +
+      'they land here with ' + esc(sign.name) + ' already filled in — they add their sign and the two doctrines are compared on the pair.</p>' +
       '<div class="share-actions">' +
       '<button type="button" class="btn btn-gold" data-action="send-compat" data-event="compat_send">Send to them</button>' +
       '<button type="button" class="btn btn-ghost" data-action="copy-compat" data-event="compat_copy_link">Copy their link</button>' +
@@ -559,18 +607,18 @@
     if (!v.archetype) return "";
     return '<div class="archetype-box"><p class="verdict-label">Your 2027 archetype · free</p>' +
       '<p class="archetype-label">' + esc(v.archetype.label) + '</p>' +
-      '<p class="muted">' + esc(v.archetype.line) + ' Claim it, send it, argue with it.</p></div>';
+      '<p class="muted">' + esc(v.archetype.line) + ' Claim it, send it, compare it with theirs.</p></div>';
   }
 
-  function renderVerdict(app, v, choice, opts) {
+  function renderVerdict(app, v, opts) {
     opts = opts || {};
-    state.verdict = v; state.choice = choice || null;
+    state.verdict = v;
     app.innerHTML =
       '<p class="eyebrow">Your free verdict · ' + esc(v.subjectLabel) + '</p>' +
       '<h2 class="verdict-headline">' + esc(v.headline) + '</h2>' +
-      verdictCardHtml(v, state.choice) +
+      verdictCardHtml(v) +
+      doctrineHtml(v) +
       archetypeHtml(v) +
-      '<div id="verdict-choice-zone">' + choiceHtml(v, state.choice) + "</div>" +
       shareActionsHtml() +
       sendToThemHtml(v.sign) +
       waitlistHtml("verdict") +
@@ -578,36 +626,36 @@
       '<p class="tiny verdict-trust">Modern interpretations written for Fate Daily in each tradition — ' +
       'not quotations, and not the masters\' source texts. <a href="#trust">How this works</a></p>' +
       '<div class="verdict-actions"><button type="button" class="link-btn" data-action="restart" data-event="verdict_restart">Start again</button></div>';
-    drawVerdictCard(v, state.choice);
+    drawVerdictCard(v);
     bindVerdictActions(app);
     if (!opts.keepUrl) {
       try {
-        window.history.replaceState(null, "", verdictShareUrl(baseUrl(), v, state.choice));
+        window.history.replaceState(null, "", verdictShareUrl(baseUrl(), v));
       } catch (e) { /* file:// or sandboxed; share buttons still build the URL */ }
     }
     track("verdict_viewed", { sign: v.sign, focus: v.focus, card: v.cardName || undefined, shared: !!opts.shared });
     if (!opts.shared) track("verdict_complete", { sign: v.sign, focus: v.focus, archetype: v.archetype ? v.archetype.label : undefined });
   }
 
-  function renderCompatResult(app, pair, choice) {
-    state.compatPair = pair; state.choice = choice || null;
+  function renderCompatResult(app, pair) {
+    state.compatPair = pair;
     var v = {
       sign: pair.b.id, signName: pair.b.name, focus: "person", focusLabel: "Compatibility",
       date: pair.date, subjectLabel: pair.a.name + " + " + pair.b.name,
-      headline: pair.headline, old: pair.old, new: pair.new, choicePrompt: pair.choicePrompt,
+      headline: pair.headline, old: pair.old, new: pair.new, comparison: pair.comparison,
       cardName: null, reversed: false, archetype: pair.archetype, sides: pair.sides
     };
     state.verdict = v;
     app.innerHTML =
       '<p class="eyebrow">Compatibility verdict · ' + esc(v.subjectLabel) + '</p>' +
       '<h2 class="verdict-headline">' + esc(pair.headline) + '</h2>' +
-      verdictCardHtml(v, state.choice) +
+      verdictCardHtml(v) +
       '<div class="compat-sides">' + pair.sides.map(function (side) {
         return '<article class="compat-side"><p class="verdict-label">' + esc(side.who) + ' · ' + esc(side.signName) +
           '</p><p class="verdict-body">' + esc(side.line) + "</p></article>";
       }).join("") + "</div>" +
+      doctrineHtml(v) +
       archetypeHtml(v) +
-      '<div id="verdict-choice-zone">' + choiceHtml(v, state.choice) + "</div>" +
       shareActionsHtml() +
       sendToThemHtml(pair.b.id) +
       waitlistHtml("compat") +
@@ -615,7 +663,7 @@
       '<p class="tiny verdict-trust">Modern interpretations written for Fate Daily in each tradition — ' +
       'not quotations, and not the masters\' source texts. <a href="#trust">How this works</a></p>' +
       '<div class="verdict-actions"><button type="button" class="link-btn" data-action="restart" data-event="verdict_restart">Get my own verdict</button></div>';
-    drawVerdictCard(v, state.choice);
+    drawVerdictCard(v);
     bindVerdictActions(app);
     track("compat_verdict_viewed", { from: pair.a.id, to: pair.b.id });
     track("recipient_complete", { from: pair.a.id, to: pair.b.id });
@@ -627,7 +675,7 @@
     state.compatFrom = fromSignId;
     app.innerHTML =
       '<p class="eyebrow">Someone sent you this</p>' +
-      '<h2 class="verdict-headline">A ' + esc(from.name) + ' wants the masters to judge the two of you.</h2>' +
+      '<h2 class="verdict-headline">A ' + esc(from.name) + ' wants the doctrines compared on the two of you.</h2>' +
       '<p class="sub">Free, 60 seconds, no account. Their side is filled in (' + esc(from.name) +
       '); your side is blank until you add your sign — the pair verdict needs both, and nothing is hidden behind a paywall or account.</p>' +
       '<div class="compat-sides"><article class="compat-side"><p class="verdict-label">Sender · ' + esc(from.name) +
@@ -685,7 +733,7 @@
     return y;
   }
 
-  function drawVerdictCard(v, choice) {
+  function drawVerdictCard(v) {
     var canvas = document.getElementById("verdict-canvas");
     var preview = document.getElementById("verdict-preview");
     if (!canvas) return;
@@ -729,22 +777,26 @@
       ctx.textAlign = "center";
       ctx.fillStyle = accent;
       ctx.font = "700 25px Helvetica, Arial, sans-serif";
-      ctx.fillText(side.label.toUpperCase() + " · " + side.tradition.toUpperCase(), W / 2, top + 48);
+      ctx.fillText(side.label.toUpperCase(), W / 2, top + 44);
+      ctx.fillStyle = "#bdb2e2";
+      ctx.font = "italic 600 26px Georgia, serif";
+      ctx.fillText((side.doctrine || side.tradition), W / 2, top + 82);
       ctx.fillStyle = "#f4f0ff";
       ctx.font = "italic 600 40px Georgia, serif";
-      wrap(ctx, "“" + side.verdict + "”", W / 2, top + 112, bw - 90, 50, 3);
+      wrap(ctx, "“" + side.verdict + "”", W / 2, top + 140, bw - 90, 48, 3);
       return top + bh;
     }
     yy = Math.max(yy + 18, 430);
     yy = box(yy, v.old, "#f5c451");
     ctx.fillStyle = "#f5c451";
     ctx.font = "54px 'Pirata One', Georgia, serif";
-    ctx.fillText("vs", W / 2, yy + 58);
+    ctx.fillText("compared", W / 2, yy + 58);
     yy = box(yy + 82, v.new, "#9b7bff");
 
     ctx.fillStyle = "#f4f0ff";
     ctx.font = "58px 'Pirata One', Georgia, serif";
-    ctx.fillText(choice ? "I chose " + choice.toUpperCase() + ". Which are you?" : "OLD or NEW — which is right about you?", W / 2, yy + 86);
+    ctx.font = "44px 'Pirata One', Georgia, serif";
+    wrap(ctx, v.comparison ? v.comparison.difference : "Two doctrines, compared.", W / 2, yy + 86, W - 190, 52, 2);
     if (v.archetype) {
       ctx.fillStyle = "#ffe29a";
       ctx.font = "600 30px Helvetica, Arial, sans-serif";
@@ -752,7 +804,7 @@
     }
     ctx.fillStyle = "#bdb2e2";
     ctx.font = "600 28px Helvetica, Arial, sans-serif";
-    ctx.fillText("Free verdict, no account — " + SITE_HOST, W / 2, H - 118);
+    ctx.fillText("Free comparison, no account — " + SITE_HOST, W / 2, H - 118);
     ctx.font = "23px Helvetica, Arial, sans-serif";
     ctx.fillText("Modern interpretations in each tradition, not quotations.", W / 2, H - 78);
     if (preview) preview.src = canvas.toDataURL("image/png");
@@ -799,7 +851,7 @@
           state.cardId = null; state.cardName = null;
           track("verdict_sign_picked", { sign: state.sign, focus: state.focus });
           var v = verdictFor({ sign: state.sign, focus: state.focus, date: state.date });
-          renderVerdict(app, v, null);
+          renderVerdict(app, v);
         } else if (action === "pull-card") {
           var deck = window.TAROT_DECK || [];
           if (!deck.length) { note("verdict-share-note", "Deck unavailable; pick your sign instead."); return; }
@@ -811,38 +863,22 @@
           track("verdict_card_pulled", { card: state.cardName, focus: state.focus });
           var cv = verdictFor({ cardName: state.cardName, reversed: state.reversed, focus: state.focus, date: state.date });
           cv.cardId = state.cardId;
-          renderVerdict(app, cv, null);
+          renderVerdict(app, cv);
         } else if (action === "compat-sign") {
           var theirSign = btn.getAttribute("data-sign");
           track("funnel_start", { focus: "person", recipient: true });
           track("compat_sign_picked", { from: state.compatFrom, to: theirSign });
           var pair = compatVerdict(state.compatFrom, theirSign, state.date);
-          if (pair) renderCompatResult(app, pair, null);
-        } else if (action === "choose") {
-          state.choice = btn.getAttribute("data-choice");
-          track("verdict_choice_" + state.choice, { sign: state.verdict.sign, focus: state.verdict.focus });
-          var zone = document.getElementById("verdict-choice-zone");
-          if (zone) { zone.innerHTML = choiceHtml(state.verdict, state.choice); bindVerdictActions(zone); }
-          app.querySelectorAll(".verdict-side").forEach(function (el) { el.classList.remove("chosen"); });
-          var chosen = app.querySelector(".verdict-side." + state.choice);
-          if (chosen) chosen.classList.add("chosen");
-          drawVerdictCard(state.verdict, state.choice);
-          try {
-            window.history.replaceState(null, "", verdictShareUrl(baseUrl(), state.verdict, state.choice));
-          } catch (e) { /* share buttons still build the URL */ }
-        } else if (action === "change-choice") {
-          state.choice = null;
-          var z2 = document.getElementById("verdict-choice-zone");
-          if (z2) { z2.innerHTML = choiceHtml(state.verdict, null); bindVerdictActions(z2); }
-          drawVerdictCard(state.verdict, null);
+          if (pair) renderCompatResult(app, pair);
         } else if (action === "share-card") {
-          var url = verdictShareUrl(baseUrl(), state.verdict, state.choice);
+          var url = verdictShareUrl(baseUrl(), state.verdict);
           var text = state.verdict.headline +
             (state.verdict.archetype ? " My 2027 archetype: " + state.verdict.archetype.label + "." : "") +
-            " OLD: “" + state.verdict.old.verdict + "” NEW: “" +
-            state.verdict.new.verdict + "” Which is right about you?";
-          track("verdict_send", { method: "share", sign: state.verdict.sign, focus: state.verdict.focus, choice: state.choice });
-          track("verdict_share", { sign: state.verdict.sign, focus: state.verdict.focus, choice: state.choice });
+            " Old doctrine: “" + state.verdict.old.verdict + "” Modern doctrine: “" +
+            state.verdict.new.verdict + "” " +
+            (state.verdict.comparison ? state.verdict.comparison.why : "");
+          track("verdict_send", { method: "share", sign: state.verdict.sign, focus: state.verdict.focus });
+          track("verdict_share", { sign: state.verdict.sign, focus: state.verdict.focus });
           var canvas = document.getElementById("verdict-canvas");
           if (canvas && canvas.toBlob && navigator.share) {
             canvas.toBlob(function (blob) {
@@ -863,10 +899,10 @@
         } else if (action === "download-card") {
           downloadCard();
         } else if (action === "copy-link") {
-          var link = verdictShareUrl(baseUrl(), state.verdict, state.choice);
+          var link = verdictShareUrl(baseUrl(), state.verdict);
           track("verdict_send", { method: "copy_link", sign: state.verdict.sign, focus: state.verdict.focus });
           track("verdict_copy_link", { sign: state.verdict.sign, focus: state.verdict.focus });
-          copyText(link, "verdict-share-note", "Verdict link copied. It carries your sign, question, and choice — no birth data.");
+          copyText(link, "verdict-share-note", "Comparison link copied. It carries your sign and question — no birth data.");
         } else if (action === "send-compat" || action === "copy-compat") {
           var fromSign = state.verdict && state.verdict.sign;
           if (!fromSign) return;
@@ -876,7 +912,7 @@
           if (action === "send-compat" && navigator.share) {
             navigator.share({
               title: "Fate Daily compatibility verdict",
-              text: "The masters disagree about us. Add your sign and see the verdict:",
+              text: "Two doctrines, compared on us. Add your sign and see both interpretations:",
               url: compatUrl
             }).catch(function () { copyText(compatUrl, "compat-send-note", "Their link copied — send it to them."); });
           } else {
@@ -893,7 +929,7 @@
           track("optional_birth_details_used", {});
           note("verdict-birth-note", "Filled in below, in your browser only. Open Birth Chart or Six Ancient Masters when ready.");
         } else if (action === "restart") {
-          state.focus = null; state.sign = null; state.cardName = null; state.choice = null;
+          state.focus = null; state.sign = null; state.cardName = null;
           state.verdict = null; state.compatFrom = null;
           try { window.history.replaceState(null, "", baseUrl() + "#verdict"); } catch (e) {}
           renderEntry(app);
@@ -918,7 +954,6 @@
           email: email,
           signName: state.verdict ? state.verdict.signName : null,
           focusLabel: state.verdict ? state.verdict.focusLabel : null,
-          choice: state.choice
         });
       });
     });
@@ -944,7 +979,7 @@
       if (navigator.share) {
         navigator.share({
           title: "Fate Daily compatibility verdict",
-          text: "The masters disagree about us. Add your sign and see the verdict:",
+          text: "Two doctrines, compared on us. Add your sign and see both interpretations:",
           url: url()
         }).catch(function () { copyText(url(), "compat-section-note", "Their link copied — send it to them."); });
       } else {
@@ -970,7 +1005,6 @@
           interest: el.getAttribute("data-waitlist-interest"),
           signName: state.verdict ? state.verdict.signName : null,
           focusLabel: state.verdict ? state.verdict.focusLabel : null,
-          choice: state.choice
         }));
       });
     });
@@ -1006,7 +1040,7 @@
         v = verdictFor({ cardName: card.name, reversed: state.reversed, focus: state.focus, date: state.date });
         v.cardId = p.card;
       }
-      renderVerdict(app, v, p.choice || null, { shared: true, keepUrl: true });
+      renderVerdict(app, v, { shared: true, keepUrl: true });
       return;
     }
     if (p.focus) state.focus = p.focus;

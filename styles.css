@@ -501,7 +501,7 @@ h2{font-family:var(--blackletter);font-weight:400;letter-spacing:.015em;text-tra
 .tarot-face .card-name,.pile .front .front-name{font-family:var(--blackletter);font-weight:400;letter-spacing:.02em;text-transform:none}
 .pile .front .front-name{font-size:1.2rem}
 
-/* Masters-disagree funnel: one job above the fold */
+/* Doctrine-comparison funnel: one job above the fold */
 .verdict-app{
   max-width:680px;margin:30px auto 18px;text-align:left;
   background:linear-gradient(165deg,rgba(52,34,104,.66),rgba(16,10,40,.78));
@@ -538,12 +538,11 @@ h2{font-family:var(--blackletter);font-weight:400;letter-spacing:.015em;text-tra
   transition:box-shadow .25s,border-color .25s,transform .25s;
 }
 .verdict-side.new{border-color:rgba(155,123,255,.65);animation-delay:.16s;background:radial-gradient(320px 200px at 90% 0%,rgba(155,123,255,.24),transparent 58%),linear-gradient(165deg,rgba(52,34,104,.62),rgba(16,10,40,.82))}
-.verdict-side.chosen{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 0 0 1px rgba(245,196,81,.6),0 0 40px rgba(245,196,81,.35),0 22px 44px rgba(0,0,0,.5)}
 @keyframes verdictIn{from{opacity:0;transform:translateY(22px) rotateX(10deg)}to{opacity:1;transform:none}}
 .verdict-vs{
   display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;
   font-family:var(--blackletter);font-size:1.6rem;color:#2a1c00;background:linear-gradient(180deg,#fff0c2,var(--gold));
-  width:52px;height:52px;border-radius:50%;align-items:center;justify-content:center;
+  padding:8px 16px;border-radius:999px;white-space:nowrap;align-items:center;justify-content:center;
   box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 28px rgba(245,196,81,.5);animation:floaty 5s ease-in-out infinite;
 }
 @media(min-width:640px){.verdict-vs{display:flex}}
@@ -559,10 +558,12 @@ h2{font-family:var(--blackletter);font-weight:400;letter-spacing:.015em;text-tra
 .archetype-box{text-align:center}
 .archetype-label{font-family:var(--blackletter);font-size:2.1rem;line-height:1.1;margin:.15em 0;
   background:linear-gradient(175deg,#fff6da,var(--gold2) 55%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
-.verdict-prompt{font-family:var(--blackletter);font-size:1.7rem;text-align:center;margin:22px 0 12px;color:var(--gold2)}
-.verdict-choice{display:flex;gap:14px;justify-content:center}
-.verdict-choice-btn{flex:1;max-width:220px;font-family:var(--blackletter);font-size:1.7rem;letter-spacing:.06em;padding:14px 10px;text-transform:none}
-.verdict-choice-made{text-align:center;font-size:1.05rem;margin:22px 0 6px}
+.verdict-doctrine{font-family:var(--display);color:var(--gold2);letter-spacing:.06em;text-transform:uppercase;font-size:.82rem;margin:0 0 8px}
+.verdict-side.new .verdict-doctrine{color:#c4aaff}
+.verdict-method{margin:14px 0 0;padding-top:12px;border-top:1px solid rgba(245,196,81,.28);color:var(--muted);font-size:.95rem}
+.verdict-method span{display:block;color:var(--gold);font-size:.7rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;margin-bottom:4px}
+.doctrine-box{margin-top:18px;border:1px solid rgba(155,123,255,.55);border-radius:16px;padding:20px;text-align:center;background:radial-gradient(360px 200px at 50% -10%,rgba(155,123,255,.20),transparent 62%),linear-gradient(165deg,rgba(46,30,96,.55),rgba(14,9,36,.7))}
+.doctrine-difference{font-family:var(--blackletter);font-size:1.9rem;line-height:1.15;color:var(--gold2);margin:.25em 0 .4em}
 .verdict-share{margin-top:22px;text-align:center;animation:rise .55s ease both}
 .verdict-share img{width:min(320px,82vw);border-radius:16px;border:1px solid var(--line);box-shadow:0 22px 48px rgba(0,0,0,.55)}
 .waitlist-box h3,.send-them-box h3{font-family:var(--blackletter);font-weight:400;font-size:1.65rem;margin:.1em 0 .35em;color:var(--gold2)}
