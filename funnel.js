@@ -7,9 +7,9 @@
  * Honesty rules baked in:
  * - The masters are modern interpretations written for Fate Daily in each
  *   tradition. They are not quotations and not the masters' source texts.
- * - Payments are not live. The intended first paid test is a $4.99 one-off
- *   full reading; the waitlist is a plain mailto (see below), not a stored
- *   signup. Nothing here fakes a checkout, a signup, or analytics.
+ * - The $4.99 one-off Full Masters\' Reading is live via Stripe Payment
+ *   Link checkout, delivered by email. The daily email signup is a plain
+ *   mailto (see below), not a stored signup. Nothing here fakes analytics.
  * - Measurement is local and inspectable: URL parameters (utm_*, ref),
  *   data-event attributes, a window.FateDailyEvents array, a
  *   "fate-daily:event" CustomEvent, and a capped on-device event log in
@@ -28,6 +28,7 @@
   "use strict";
 
   var WAITLIST_EMAIL = "fatedailyapp@gmail.com";
+  var CHECKOUT_URL = "https://buy.stripe.com/4gMaEX1Pp7O5e2U3f2awo00";
   var SITE_HOST = "fatedaily.app";
 
   var SIGNS = [
@@ -447,25 +448,25 @@
     });
   }
 
-  /* The waitlist is a mailto, labelled as such in the UI. Nothing is stored
+  /* The email signup is a mailto, labelled as such in the UI. Nothing is stored
    * by this site; the visitor's own email app sends the message, and only
    * if they press send. */
   function waitlistMailto(opts) {
     opts = opts || {};
     var interest = opts.interest === "full-reading"
       ? "the $4.99 one-off Full Masters' Reading"
-      : "tomorrow's comparison and first word when the $4.99 full reading opens";
+      : "tomorrow's comparison";
     var subject = opts.interest === "full-reading"
-      ? "Fate Daily waitlist: $4.99 Full Masters' Reading"
-      : "Fate Daily waitlist: tomorrow's comparison";
+      ? "Fate Daily: $4.99 Full Masters' Reading"
+      : "Fate Daily email signup: tomorrow's comparison";
     var lines = [
-      "Add me to the Fate Daily waitlist for " + interest + ".",
+      "Add me to the Fate Daily email list for " + interest + ".",
       ""
     ];
     if (opts.email) lines.push("My email: " + opts.email);
     if (opts.signName) lines.push("My sign: " + opts.signName);
     if (opts.focusLabel) lines.push("My question: " + opts.focusLabel);
-    lines.push("", "Sent from fatedaily.app. I understand payments are not live yet and nothing is charged.");
+    lines.push("", "Sent from fatedaily.app.");
     return "mailto:" + WAITLIST_EMAIL +
       "?subject=" + encodeURIComponent(subject) +
       "&body=" + encodeURIComponent(lines.join("\n"));
@@ -473,7 +474,7 @@
 
   var api = {
     SIGNS: SIGNS, FOCUSES: FOCUSES,
-    WAITLIST_EMAIL: WAITLIST_EMAIL, SITE_HOST: SITE_HOST,
+    WAITLIST_EMAIL: WAITLIST_EMAIL, CHECKOUT_URL: CHECKOUT_URL, SITE_HOST: SITE_HOST,
     hashString: hashString, signById: signById, focusById: focusById,
     todayKey: todayKey, verdictFor: verdictFor, compatVerdict: compatVerdict, archetypeFor: archetypeFor,
     parseParams: parseParams, buildUrl: buildUrl,
@@ -489,8 +490,8 @@
   /* Canonical funnel stages, for whoever reads the local log or a future
    * analytics listener: funnel_landing -> funnel_start -> verdict_complete
    * -> verdict_send -> recipient_complete, plus capture_intent (mailto
-   * opened; not a stored signup) and pay_intent (waitlist click for the
-   * not-live $4.99 reading; not revenue). Every event carries the landing
+   * opened; not a stored signup) and pay_intent (Stripe checkout click for
+   * the live $4.99 reading; not proof of revenue). Every event carries the landing
    * UTM/ref parameters so source survives the whole funnel. */
   function track(name, detail) {
     var merged = {};
@@ -566,10 +567,12 @@
   function waitlistHtml(context) {
     return '<div class="waitlist-box">' +
       '<h3>Tomorrow\'s verdict, by email</h3>' +
-      '<p class="muted">One verdict a day, and first word when the $4.99 one-off full reading opens. ' +
+      '<p class="muted">One verdict a day by email. Want the full depth now? The $4.99 one-off Full Masters\' Reading is live and delivered by email. ' +
       'Honest mechanics: there is no list software behind this yet. The button opens your own email app ' +
       'with a message to ' + WAITLIST_EMAIL + ' — nothing is stored on this site, and you are not added ' +
       'until you press send.</p>' +
+      '<p><a class="btn btn-gold" href="' + CHECKOUT_URL + '" data-event="checkout_click">Get the Full Masters\' Reading — $4.99</a></p>' +
+      '<p class="tiny">One payment, no subscription or auto-renewal. Secure checkout by Stripe; delivered by email.</p>' +
       '<form class="waitlist-form" data-waitlist="' + esc(context) + '">' +
       '<label for="waitlist-email">Your email</label>' +
       '<div class="waitlist-row">' +
@@ -993,19 +996,13 @@
     });
   }
 
-  /* Pricing waitlist buttons: plain mailto links, enhanced with verdict
-   * context when the visitor already has one. Never a fake checkout. */
+  /* Pricing checkout buttons: live Stripe Payment Link, same tab. */
   function initPricingWaitlist() {
-    document.querySelectorAll("[data-waitlist-interest]").forEach(function (el) {
+    document.querySelectorAll("[data-checkout-interest]").forEach(function (el) {
+      el.setAttribute("href", CHECKOUT_URL);
       el.addEventListener("click", function () {
-        track("pay_intent", { interest: el.getAttribute("data-waitlist-interest"), price: "$4.99", live: false });
-        track("capture_intent", { method: "mailto", context: "pricing" });
-        track("waitlist_mailto_open", { context: "pricing", interest: el.getAttribute("data-waitlist-interest") });
-        el.setAttribute("href", waitlistMailto({
-          interest: el.getAttribute("data-waitlist-interest"),
-          signName: state.verdict ? state.verdict.signName : null,
-          focusLabel: state.verdict ? state.verdict.focusLabel : null,
-        }));
+        track("pay_intent", { interest: el.getAttribute("data-checkout-interest"), price: "$4.99", live: true });
+        track("checkout_click", { context: "pricing", interest: el.getAttribute("data-checkout-interest") });
       });
     });
   }

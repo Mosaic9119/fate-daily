@@ -1,4 +1,4 @@
-// Fate Daily — dynamic MVP logic. Entertainment only; no payment processing in this build.
+// Fate Daily — dynamic MVP logic. Entertainment only; paid checkout is via Stripe Payment Link.
 (function () {
   "use strict";
 
@@ -461,7 +461,7 @@
       '<div class="score-track"><div class="score-fill" id="compat-fill"></div></div>' +
       '<p class="card-blunt">' + escapeHtml(result.line) + "</p>" +
       '<p>' + escapeHtml(za.blunt) + " " + escapeHtml(zb.blunt) + "</p>" +
-      '<p class="tiny">Free preview. The full breakdown — communication, conflict style, and the year ahead for the two of you — is the intended $4.99 one-off full reading. It is not live yet; the waitlist is by email below.</p>' +
+      '<p class="tiny">Free preview. The full breakdown — communication, conflict style, and the year ahead for the two of you — is in the $4.99 one-off Full Masters\' Reading, delivered by email. <a href="https://buy.stripe.com/4gMaEX1Pp7O5e2U3f2awo00">Get it via Stripe checkout</a> — one payment, no subscription.</p>' +
       "</div></div>";
     requestAnimationFrame(function () {
       var fill = $("compat-fill"), num = $("compat-num"), start = null;
@@ -645,8 +645,8 @@
       (window.FateFunnel && window.FateFunnel.archetypeFor
         ? '<p><strong>Your 2027 archetype: ' + escapeHtml(window.FateFunnel.archetypeFor(z.name.toLowerCase(), a.focus).label) + "</strong> — free, yours to claim and send.</p>"
         : "") +
-      "<p><strong>Your full 12-month 2027 " + focus.label + " reading is the intended $4.99 one-off</strong> — month-by-month cards, key windows, compatibility notes, and your personal theme for the year. It is not live yet, so nothing can be charged today.</p>" +
-      '<a class="btn btn-gold" href="#pricing">Join the $4.99 waitlist</a></div>' +
+      "<p><strong>Your full 12-month 2027 " + focus.label + " reading is available as the $4.99 one-off Full Masters' Reading</strong> — month-by-month cards, key windows, compatibility notes, and your personal theme for the year, delivered by email. One payment, no subscription or auto-renewal.</p>" +
+      '<a class="btn btn-gold" href="https://buy.stripe.com/4gMaEX1Pp7O5e2U3f2awo00">Get the Full Masters\' Reading — $4.99</a></div>' +
       '<div class="quiz-nav"><button type="button" class="link-btn" id="quiz-restart">Retake the quiz</button>' +
       '<a class="link-btn" href="#free" style="text-decoration:none">Pull a free pile instead</a></div>';
     $("quiz-restart").addEventListener("click", function () {
@@ -657,6 +657,6 @@
   }
   renderQuiz();
 
-  /* Pricing is handled in funnel.js: $4.99 one-off waitlist by email,
-     not live. No checkout exists in this build. */
+  /* Pricing checkout is a live Stripe Payment Link for the $4.99 one-off
+     Full Masters' Reading, delivered by email. */
 })();
