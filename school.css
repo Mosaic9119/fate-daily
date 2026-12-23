@@ -47,3 +47,10 @@
 .progress-wrap{margin:18px 0}
 .progress-bar{height:10px;border-radius:999px;background:rgba(155,123,255,.25);overflow:hidden}
 .progress-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));width:0;transition:width .4s}
+.school-tabs{position:sticky;top:64px;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;margin:18px 0 6px;scrollbar-width:none;background:linear-gradient(180deg,rgba(13,10,26,.92),rgba(13,10,26,.75));backdrop-filter:blur(8px)}
+.school-tabs::-webkit-scrollbar{display:none}
+.school-tabs [role=tab]{flex:1 0 auto;min-height:48px;padding:12px 18px;border-radius:999px;border:1px solid rgba(155,123,255,.45);background:rgba(34,22,72,.65);color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
+.school-tabs [role=tab][aria-selected=true]{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#0d0a1a;border-color:var(--gold)}
+.school-tabs [role=tab]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[role=tabpanel][hidden]{display:none}
+.progress-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(155,123,255,.25)}

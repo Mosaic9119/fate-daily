@@ -669,6 +669,8 @@
       return "<div><dt>" + esc(g[0]) + "</dt><dd>" + esc(g[1]) + "</dd></div>";
     }).join("");
 
+    if (host.dataset.bound) { updateProgress(); return; }
+    host.dataset.bound = "1";
     host.addEventListener("click", function (ev) {
       var t = ev.target;
       if (t.id === "school-checkout-btn") {
@@ -720,14 +722,59 @@
     var fill = document.getElementById("school-progress-fill");
     if (label) label.textContent = n + " of " + total + " free lessons done. Progress saved on this device only.";
     if (fill) fill.style.width = (total ? Math.round(100 * n / total) : 0) + "%";
+    var detail = document.getElementById("school-progress-detail");
+    if (detail) {
+      var h = "<p class=\"muted\">" + n + " of " + total + " free lessons done, " +
+        totalLessons() + " lessons in the full school. Saved on this device only.</p>";
+      MODULES.forEach(function (mod) {
+        var d = mod.lessons.filter(function (l) { return done[l.id]; }).length;
+        h += '<div class="progress-row"><span>' + esc(mod.title) + "</span><b>" +
+          (mod.free ? d + " / " + mod.lessons.length + " done" : "Locked · " + SCHOOL_PRICE) + "</b></div>";
+      });
+      h += '<p><a class="btn btn-gold" href="' + esc(SCHOOL_CHECKOUT_URL) + '">Unlock the full school — ' + SCHOOL_PRICE + "</a></p>";
+      detail.innerHTML = h;
+    }
+  }
+  var TABS = ["modules", "timeline", "glossary", "progress"];
+  function activateTab(name, focus) {
+    if (TABS.indexOf(name) < 0) name = "modules";
+    TABS.forEach(function (t) {
+      var btn = document.getElementById("tab-" + t);
+      var panel = document.getElementById(t);
+      if (btn) { btn.setAttribute("aria-selected", t === name ? "true" : "false"); btn.tabIndex = t === name ? 0 : -1; }
+      if (panel) panel.hidden = t !== name;
+    });
+    if (focus) { var b = document.getElementById("tab-" + name); if (b) b.focus(); }
+    return name;
+  }
+  function initTabs() {
+    var bar = document.querySelector(".school-tabs");
+    if (!bar) return;
+    bar.addEventListener("click", function (ev) {
+      var btn = ev.target.closest ? ev.target.closest("[data-tab]") : null;
+      if (!btn) return;
+      activateTab(btn.getAttribute("data-tab"));
+      try { history.replaceState(null, "", "#" + btn.getAttribute("data-tab")); } catch (e) {}
+    });
+    bar.addEventListener("keydown", function (ev) {
+      if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+      var cur = TABS.indexOf(document.querySelector('.school-tabs [aria-selected="true"]').getAttribute("data-tab"));
+      var next = TABS[(cur + (ev.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+      activateTab(next, true);
+    });
+    window.addEventListener("hashchange", function () {
+      activateTab(location.hash.replace("#", ""));
+    });
+    activateTab(location.hash.replace("#", ""));
   }
 
   var api = { MODULES: MODULES, TIMELINE: TIMELINE, GLOSSARY: GLOSSARY,
               SCHOOL_PRICE: SCHOOL_PRICE, SCHOOL_CHECKOUT_URL: SCHOOL_CHECKOUT_URL,
-              totalLessons: totalLessons, freeLessons: freeLessons };
+              totalLessons: totalLessons, freeLessons: freeLessons, TABS: TABS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document !== "undefined") {
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render);
-    else render();
+    var boot = function () { render(); initTabs(); };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+    else boot();
   }
 })();

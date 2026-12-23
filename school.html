@@ -27,12 +27,12 @@
     <svg class="logo-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M68 12a38 38 0 1 0 20 52A44 44 0 0 1 68 12z" fill="currentColor"/></svg>
     Fate&nbsp;Daily
   </a>
-  <nav>
-    <a href="index.html#verdict">Free Verdict</a>
-    <a href="index.html#chart">Birth Chart</a>
-    <a href="index.html#greats">Ancient Masters</a>
-    <a href="index.html#tarot-greats">Tarot Masters</a>
-    <a href="school.html" class="nav-cta">School</a>
+  <nav aria-label="Fate Daily">
+    <a href="index.html#reading">Reading</a>
+    <a href="index.html#chart">Chart</a>
+    <a href="index.html#tarot">Tarot</a>
+    <a href="school.html" class="nav-cta" aria-current="page">School</a>
+    <a href="index.html#daily">Daily</a>
     <a href="index.html#pricing">$4.99 Reading</a>
   </nav>
 </header>
@@ -49,19 +49,33 @@
     </div>
   </section>
 
-  <div id="school-app" aria-live="polite">
-    <noscript><p class="muted">The school lessons need JavaScript. The free verdict, birth chart, and masters on the <a href="index.html">home page</a> still work in part without it.</p></noscript>
+  <div class="school-tabs" role="tablist" aria-label="School sections">
+    <button type="button" role="tab" id="tab-modules" data-tab="modules" aria-controls="modules" aria-selected="true">Modules</button>
+    <button type="button" role="tab" id="tab-timeline" data-tab="timeline" aria-controls="timeline" aria-selected="false" tabindex="-1">Timeline</button>
+    <button type="button" role="tab" id="tab-glossary" data-tab="glossary" aria-controls="glossary" aria-selected="false" tabindex="-1">Glossary</button>
+    <button type="button" role="tab" id="tab-progress" data-tab="progress" aria-controls="progress" aria-selected="false" tabindex="-1">Progress</button>
   </div>
 
-  <section class="panel" id="timeline">
+  <div id="modules" role="tabpanel" aria-labelledby="tab-modules">
+    <div id="school-app" aria-live="polite">
+      <noscript><p class="muted">The school lessons need JavaScript. The free verdict, birth chart, and masters on the <a href="index.html">home page</a> still work in part without it.</p></noscript>
+    </div>
+  </div>
+
+  <section class="panel" id="timeline" role="tabpanel" aria-labelledby="tab-timeline" hidden>
     <div class="panel-head"><h2>One timeline, both arts</h2></div>
     <ul class="timeline" id="school-timeline"></ul>
   </section>
 
-  <section class="panel" id="glossary">
+  <section class="panel" id="glossary" role="tabpanel" aria-labelledby="tab-glossary" hidden>
     <div class="panel-head"><h2>Glossary</h2></div>
     <p class="muted">The words the pioneers actually used, in plain language. Come back here whenever a lesson uses a term before you own it.</p>
     <dl class="glossary" id="school-glossary"></dl>
+  </section>
+
+  <section class="panel" id="progress" role="tabpanel" aria-labelledby="tab-progress" hidden>
+    <div class="panel-head"><h2>Your progress</h2></div>
+    <div id="school-progress-detail" aria-live="polite"></div>
   </section>
 
   <p class="tiny"><a href="index.html">Back to Fate Daily</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a></p>
