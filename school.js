@@ -1,15 +1,49 @@
 /* Fate Daily School — beginner curriculum.
    History is factual summary; interpretations are modern readings in each
    tradition, not quotations. No invented quotes.
-   PAYWALL: Module 1 free. Rest locked behind $49.99/month.
-   SCHOOL_CHECKOUT_URL is a placeholder to be wired to a Stripe Payment Link
-   for the School product. Until then the button says checkout is coming.
+   PAYWALL: Module 1 free. Rest locked behind $49.99/month for the public.
+   OWNER UNLOCK: visiting school.html?owner=1 sets a localStorage flag
+   (fate-daily:school-owner:v1) that unlocks every lesson on that device;
+   ?owner=0 clears it. A discreet "Owner" link in school.html points there.
    Honest limitation: this is a static site, so gating is visual/UI-level
    until checkout + entitlement are wired server-side or via store billing. */
 (function () {
   "use strict";
   var SCHOOL_PRICE = "$49.99/month";
-  var SCHOOL_CHECKOUT_URL = "https://buy.stripe.com/14A4gB78Jac03nI23X97G03"; /* TODO: wire Stripe $49.99/month School subscription Payment Link here */
+  var SCHOOL_CHECKOUT_URL = "https://buy.stripe.com/14A4gB78Jac03nI23X97G03";
+  var OWNER_KEY = "fate-daily:school-owner:v1";
+
+  function ownerFromSearch(search) {
+    if (!search) return null;
+    var m = /[?&]owner=([^&#]*)/.exec(String(search));
+    if (!m) return null;
+    var v = decodeURIComponent(m[1]).toLowerCase();
+    if (v === "1" || v === "true" || v === "yes") return true;
+    if (v === "0" || v === "false" || v === "no") return false;
+    return null;
+  }
+  function resolveOwner(search, stored) {
+    var fromUrl = ownerFromSearch(search);
+    if (fromUrl !== null) return fromUrl;
+    return stored === "1" || stored === "true";
+  }
+  function detectOwner() {
+    if (typeof window === "undefined") return false;
+    var stored = null;
+    try { stored = localStorage.getItem(OWNER_KEY); } catch (e) {}
+    var fromUrl = null;
+    try { fromUrl = ownerFromSearch(window.location.search); } catch (e) {}
+    if (fromUrl === true) {
+      try { localStorage.setItem(OWNER_KEY, "1"); } catch (e) {}
+    } else if (fromUrl === false) {
+      try { localStorage.removeItem(OWNER_KEY); } catch (e) {}
+    }
+    return resolveOwner(
+      typeof window !== "undefined" && window.location ? window.location.search : "",
+      stored);
+  }
+  var OWNER_UNLOCKED = detectOwner();
+  function isLocked(mod) { return !mod.free && !OWNER_UNLOCKED; }
 
   function L(id, title, mins, intro, steps, compare, exercise, quiz) {
     return { id: id, title: title, mins: mins, intro: intro, steps: steps,
@@ -596,6 +630,13 @@
   }
 
   function paywallHTML() {
+    if (OWNER_UNLOCKED) {
+      return '<section class="paywall" id="school-paywall">' +
+        '<p class="eyebrow">Owner access</p>' +
+        '<p>Every module is unlocked on this device. The public school stays ' +
+        SCHOOL_PRICE + '; visit <a href="school.html?owner=0">school.html?owner=0</a> to lock this device again.</p>' +
+        '</section>';
+    }
     var btn = SCHOOL_CHECKOUT_URL
       ? '<a class="btn btn-gold" href="' + esc(SCHOOL_CHECKOUT_URL) + '">Unlock the full school — ' + SCHOOL_PRICE + '</a>'
       : '<button class="btn btn-gold" type="button" id="school-checkout-btn">Unlock the full school — ' + SCHOOL_PRICE + '</button>' +
@@ -612,12 +653,13 @@
   }
 
   function lessonHTML(mod, lesson, idx) {
-    var locked = !mod.free;
+    var locked = isLocked(mod);
     var h = '<article class="lesson' + (locked ? " locked" : "") + '" id="lesson-' + lesson.id + '">';
     h += '<button type="button" class="lesson-toggle" data-lesson="' + lesson.id + '" aria-expanded="false">' +
       '<span class="num">' + (idx + 1) + '</span><span class="t">' + esc(lesson.title) +
       (done[lesson.id] ? " — done" : "") + '</span>' +
-      '<span class="mins">' + lesson.mins + ' min' + (locked ? " · locked" : " · free") + '</span></button>';
+      '<span class="mins">' + lesson.mins + ' min' +
+      (locked ? " · locked" : (mod.free ? " · free" : " · owner")) + '</span></button>';
     if (locked) {
       h += '<div class="body"><p>' + esc(lesson.intro[0].split(". ")[0]) + '.</p>' +
         '<p class="muted">Full lesson — method step by step, doctrine comparison, exercise, and quiz — unlocks with the full school for ' + SCHOOL_PRICE + '.</p>' +
@@ -650,8 +692,9 @@
     MODULES.forEach(function (mod, mi) {
       h += '<section class="panel module" id="module-' + mod.id + '">' +
         '<div class="module-head"><h2>' + esc(mod.title) + "</h2>" +
-        '<span class="badge' + (mod.free ? " free" : "") + '">' +
-        (mod.free ? "Free preview" : "Locked · " + SCHOOL_PRICE + " school") + "</span></div>" +
+        '<span class="badge' + (mod.free || OWNER_UNLOCKED ? " free" : "") + '">' +
+        (mod.free ? "Free preview"
+          : (OWNER_UNLOCKED ? "Owner unlocked" : "Locked · " + SCHOOL_PRICE + " school")) + "</span></div>" +
         '<p class="muted">' + esc(mod.blurb) + "</p>";
       mod.lessons.forEach(function (lesson, i) { h += lessonHTML(mod, lesson, i); });
       h += "</section>";
@@ -716,22 +759,26 @@
     updateProgress();
   }
   function updateProgress() {
-    var total = freeLessons();
+    var total = OWNER_UNLOCKED ? totalLessons() : freeLessons();
+    var scope = OWNER_UNLOCKED ? "lessons" : "free lessons";
     var n = Object.keys(done).length;
     var label = document.getElementById("school-progress-label");
     var fill = document.getElementById("school-progress-fill");
-    if (label) label.textContent = n + " of " + total + " free lessons done. Progress saved on this device only.";
+    if (label) label.textContent = n + " of " + total + " " + scope + " done" +
+      (OWNER_UNLOCKED ? " — owner access unlocked on this device." : ". Progress saved on this device only.");
     if (fill) fill.style.width = (total ? Math.round(100 * n / total) : 0) + "%";
     var detail = document.getElementById("school-progress-detail");
     if (detail) {
-      var h = "<p class=\"muted\">" + n + " of " + total + " free lessons done, " +
+      var h = "<p class=\"muted\">" + n + " of " + total + " " + scope + " done, " +
         totalLessons() + " lessons in the full school. Saved on this device only.</p>";
       MODULES.forEach(function (mod) {
         var d = mod.lessons.filter(function (l) { return done[l.id]; }).length;
         h += '<div class="progress-row"><span>' + esc(mod.title) + "</span><b>" +
-          (mod.free ? d + " / " + mod.lessons.length + " done" : "Locked · " + SCHOOL_PRICE) + "</b></div>";
+          (!isLocked(mod) ? d + " / " + mod.lessons.length + " done" : "Locked · " + SCHOOL_PRICE) + "</b></div>";
       });
-      h += '<p><a class="btn btn-gold" href="' + esc(SCHOOL_CHECKOUT_URL) + '">Unlock the full school — ' + SCHOOL_PRICE + "</a></p>";
+      h += OWNER_UNLOCKED
+        ? '<p class="tiny">Owner access is on for this device. <a href="school.html?owner=0">Lock it again</a>.</p>'
+        : '<p><a class="btn btn-gold" href="' + esc(SCHOOL_CHECKOUT_URL) + '">Unlock the full school — ' + SCHOOL_PRICE + "</a></p>";
       detail.innerHTML = h;
     }
   }
@@ -770,6 +817,9 @@
 
   var api = { MODULES: MODULES, TIMELINE: TIMELINE, GLOSSARY: GLOSSARY,
               SCHOOL_PRICE: SCHOOL_PRICE, SCHOOL_CHECKOUT_URL: SCHOOL_CHECKOUT_URL,
+              OWNER_KEY: OWNER_KEY, OWNER_UNLOCKED: OWNER_UNLOCKED,
+              ownerFromSearch: ownerFromSearch, resolveOwner: resolveOwner,
+              isLocked: isLocked,
               totalLessons: totalLessons, freeLessons: freeLessons, TABS: TABS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document !== "undefined") {
