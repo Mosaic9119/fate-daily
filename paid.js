@@ -393,10 +393,10 @@
       show(saved);
     } else {
       el.innerHTML = '<p class="eyebrow">Full Masters\' Reading</p>' +
-        '<h2 class="verdict-headline">Your personalized reading, instantly here.</h2>' +
-        '<p class="muted">We could not find the details saved before checkout on this device ' +
-        '(different phone/browser, or storage was cleared). Enter them below and your six ancient masters ' +
-        'plus eight tarot masters generate immediately — no waiting on email. Stripe emails your receipt separately.</p>';
+        '<h2 class="verdict-headline">Interpretations according to the greats.</h2>' +
+        '<p class="muted">Ptolemy, Vettius Valens, Dorotheus of Sidon, Manilius, Abu Ma\'shar, William Lilly — ' +
+        'and the tarot greats Etteilla, Éliphas Lévi, Papus, A. E. Waite, Pamela Colman Smith, Crowley &amp; Harris, ' +
+        'Jodorowsky, Rachel Pollack. Enter your details and they read you, personalized.</p>';
       if (formHost) formHost.innerHTML = formHtml(saved || {});
       bindForm();
     }
