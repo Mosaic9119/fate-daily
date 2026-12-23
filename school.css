@@ -1,0 +1,49 @@
+/* Fate Daily School — gold/violet, mobile-first, emoji-free */
+.school-hero{text-align:center;padding:44px 8px 10px}
+.school-hero h1{font-family:"Pirata One",serif;font-weight:400;letter-spacing:.01em}
+.school-hero .sub{margin:0 auto}
+.module{margin:22px 0}
+.module-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.module-head h2{font-family:"Pirata One",serif;font-weight:400;font-size:1.9rem}
+.badge{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800;
+  padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--gold);white-space:nowrap}
+.badge.free{color:#0d0a1a;background:linear-gradient(180deg,var(--gold2),var(--gold))}
+.lesson{border:1px solid rgba(245,196,81,.22);border-radius:16px;margin:10px 0;
+  background:rgba(20,13,46,.55);overflow:hidden}
+.lesson>button{width:100%;text-align:left;background:none;border:0;color:var(--text);
+  font:inherit;padding:16px;cursor:pointer;display:flex;gap:12px;align-items:baseline}
+.lesson>button .num{color:var(--gold);font-family:"Pirata One",serif;font-size:1.25rem;min-width:1.6em}
+.lesson>button .t{flex:1;font-weight:650}
+.lesson>button .mins{color:var(--muted);font-size:.8rem;white-space:nowrap}
+.lesson .body{display:none;padding:0 16px 18px}
+.lesson.open .body{display:block}
+.lesson.locked .body{display:block}
+.lesson h3{color:var(--gold2);font-family:var(--serif);margin:18px 0 6px;font-size:1.02rem}
+.lesson p{margin:.55em 0;color:#e9e2ff}
+.lesson ol,.lesson ul{margin:.4em 0 .8em;padding-left:1.3em;color:#e9e2ff}
+.lesson li{margin:.35em 0}
+.compare{border-left:3px solid var(--gold);background:rgba(245,196,81,.07);
+  padding:10px 14px;border-radius:0 12px 12px 0;margin:14px 0}
+.exercise{border:1px dashed rgba(155,123,255,.55);border-radius:12px;padding:10px 14px;margin:14px 0}
+.quiz{margin:14px 0}
+.quiz .q{font-weight:700}
+.quiz .opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-radius:12px;
+  border:1px solid rgba(155,123,255,.45);background:rgba(34,22,72,.6);color:var(--text);font:inherit;cursor:pointer}
+.quiz .opt.right{border-color:var(--gold);background:rgba(245,196,81,.16)}
+.quiz .opt.wrong{border-color:#c65b7c;background:rgba(198,91,124,.14)}
+.quiz .why{color:var(--muted);font-size:.92rem}
+.done-btn{margin-top:8px}
+.paywall{text-align:center;border:1px solid var(--line);border-radius:20px;padding:28px 18px;margin:30px 0;
+  background:radial-gradient(600px 300px at 50% 0%,rgba(122,72,220,.35),transparent 70%),rgba(20,13,46,.7)}
+.paywall .price{font-family:"Pirata One",serif;font-size:3rem;color:var(--gold);line-height:1}
+.timeline{list-style:none;padding:0;margin:14px 0}
+.timeline li{padding:10px 0 10px 18px;border-left:2px solid rgba(245,196,81,.35);position:relative}
+.timeline b{color:var(--gold2)}
+.glossary{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:640px){.glossary{grid-template-columns:1fr 1fr}}
+.glossary div{border:1px solid rgba(155,123,255,.3);border-radius:12px;padding:12px 14px;background:rgba(20,13,46,.5)}
+.glossary dt{color:var(--gold2);font-weight:750}
+.glossary dd{margin:4px 0 0;color:#e9e2ff;font-size:.95rem}
+.progress-wrap{margin:18px 0}
+.progress-bar{height:10px;border-radius:999px;background:rgba(155,123,255,.25);overflow:hidden}
+.progress-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));width:0;transition:width .4s}
