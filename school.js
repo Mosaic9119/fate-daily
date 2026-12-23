@@ -1,15 +1,15 @@
 /* Fate Daily School — beginner curriculum.
    History is factual summary; interpretations are modern readings in each
    tradition, not quotations. No invented quotes.
-   PAYWALL: Module 1 free. Rest locked behind $49.99 one-off.
+   PAYWALL: Module 1 free. Rest locked behind $49.99/month.
    SCHOOL_CHECKOUT_URL is a placeholder to be wired to a Stripe Payment Link
    for the School product. Until then the button says checkout is coming.
    Honest limitation: this is a static site, so gating is visual/UI-level
    until checkout + entitlement are wired server-side or via store billing. */
 (function () {
   "use strict";
-  var SCHOOL_PRICE = "$49.99";
-  var SCHOOL_CHECKOUT_URL = ""; /* TODO: wire Stripe $49.99 School Payment Link here */
+  var SCHOOL_PRICE = "$49.99/month";
+  var SCHOOL_CHECKOUT_URL = "https://buy.stripe.com/14A4gB78Jac03nI23X97G03"; /* TODO: wire Stripe $49.99/month School subscription Payment Link here */
 
   function L(id, title, mins, intro, steps, compare, exercise, quiz) {
     return { id: id, title: title, mins: mins, intro: intro, steps: steps,
@@ -181,7 +181,7 @@
       ["Name the topic precisely: marriage, children, livelihood, illness, travel.",
        "Find the topic's house, significators, and lot; note day or night formula.",
        "Judge the lot's ruler: dignity, place, aspects, sect, triplicity support.",
-       "Synthesise significators before concluding. One testimony is an hint, not a judgement."],
+       "Synthesise significators before concluding. One testimony is a hint, not a judgement."],
       "Dorotheus distributes life into topics with lots. Ptolemy unifies life under temperament and cause. Topic-first versus nature-first is a real doctrine difference you can practise.",
       "Compute your Lot of Fortune (Ascendant + Moon - Sun by day; reversed by night, in zodiacal longitude). Note its sign and ruler. What topic does that ruler govern in your chart?",
       Q("What is a lot in Hellenistic astrology?",
@@ -227,7 +227,76 @@
         ["A pretty chart", "An applying aspect between querent and quesited significators, ideally with reception", "The astrologer's intuition alone"],
         1, "Perfection by aspect and reception is the engine of Lilly's judgement. Everything else modifies it."))
     ]},
-  { id: "tarot-history", title: "Module 4 — Tarot: From Mamluk Cards to the Modern Deck", free: false,
+  { id: "chart-mechanics", title: "Module 4 — Chart Mechanics: Houses, Nodes, Aspects, Dignities", free: false,
+    blurb: "The working parts beginners ask about most: all twelve houses and their rulers, whole-sign versus quadrant houses, the North and South Nodes (Rahu and Ketu), aspects and orbs, and essential and accidental dignity — each read in ancient and modern doctrine, side by side.",
+    lessons: [
+    L("h1", "The twelve houses: what each place governs", 10,
+      ["Houses, called places in Hellenistic astrology, are the twelve divisions of the local sky counted from the Ascendant. A planet's sign describes its style; its house describes the arena of life where it acts. Mars in Aries is direct by nature; Mars in Aries in the tenth house spends that directness on career and reputation, while the same Mars in the fourth spends it at home and on family ground. Sign without house is character without a stage.",
+       "The twelve topics, in order: 1st, body, life, appearance, and approach; 2nd, money, possessions, livelihood, and what sustains you; 3rd, siblings, neighbours, short journeys, messages, and everyday learning; 4th, home, parents and roots, land, endings, and what is hidden below; 5th, children, pleasure, romance, games, and creative making; 6th, work routine, service, health habits, employees, and small animals; 7th, partners, marriage, contracts, open opponents, and the other person across the table; 8th, shared money, debts, inheritance, sex and merging, crisis, and death; 9th, long journeys, higher learning, philosophy, religion, law, and divination; 10th, career, reputation, authority, public action, and the mother or father depending on tradition; 11th, friends, groups, allies, hopes, and gains through others; 12th, isolation, hospitals and confinement, hidden enemies, undoing, and what works behind the scenes.",
+       "Ancient doctrine weights the houses by their relationship to the Ascendant. Angular houses — 1st, 4th, 7th, 10th — are strongest and most visible. Succedent houses — 2nd, 5th, 8th, 11th — follow the angles and hold resources. Cadent houses — 3rd, 6th, 9th, 12th — fall away from the angles; planets there act more quietly or indirectly, and the 6th, 8th, and 12th were traditionally called difficult places because they do not aspect the Ascendant by a major aspect. Modern doctrine keeps the topics, softens the difficulty language, and reads the 6th as health and routine, the 8th as intimacy and transformation, and the 12th as the unconscious and retreat. Same twelve rooms, different lighting."],
+      ["Count whole-sign places from the Ascendant sign: that sign is the 1st, the next sign the 2nd, and so on around.",
+       "For each planet, write sign (style), house (arena), and ruler of that house (who manages the arena).",
+       "Mark angular, succedent, and cadent placements; angular planets speak loudest.",
+       "Read an empty house by its ruler: where the ruler sits is where that topic is handled. Empty never means absent."],
+      "Hellenistic doctrine reads houses as places of fortune and topic, weighted by angularity and aspect to the Ascendant. Modern doctrine reads them as psychological arenas of experience. The topic list is shared; the judgement of difficult houses is where they part.",
+      "Write your twelve house signs in order. Beside each, note any planets there and the house ruler's sign and house. Circle the angular houses. That page is your chart's floor plan.",
+      Q("A house with no planets in it means what?",
+        ["That area of life does not exist for you", "Read it by its ruler: the ruler's sign and house show where the topic is handled", "It is always a bad house"],
+        1, "Empty houses are read through their rulers. Every chart has all twelve topics; planets only show where the emphasis falls.")),
+    L("h2", "Whole-sign versus quadrant houses, and house rulers", 9,
+      ["Two families of house division dominate practice, and beginners must know which one a chart is using before reading a single placement. Whole-sign houses, the Hellenistic standard recovered by the traditional revival, give each sign exactly one house: the Ascendant's sign is the whole 1st house, the next sign the whole 2nd, regardless of the Ascendant degree. Quadrant houses — Placidus, Koch, Regiomontanus, Campanus, and their kin, developed through medieval and early-modern practice — divide the sky by time or space between the Ascendant and Midheaven, so cusps fall inside signs, houses vary in size, and a sign can be intercepted, contained whole inside one house with no cusp of its own.",
+       "The practical difference is placement. A planet at 2 degrees of the Ascendant's sign is in the 1st house whole-sign, but may fall in the 12th house in a quadrant chart if the Ascendant degree is later in the sign. Neither is a misprint; they are different doctrines answering slightly different questions. Whole-sign reading keeps sign, house, and ruler in clean alignment and matches how Valens and Dorotheus actually judged. Quadrant reading ties houses to the angles by degree, which horary and later natal practice — Lilly included, with Regiomontanus houses — built its rules upon. Equal-house systems sit between: cusps every thirty degrees from the Ascendant degree.",
+       "Whichever system you use, the ruler method is the same. Each house is managed by the traditional ruler of its sign — or, in quadrant charts, of the sign on its cusp. Follow that ruler to its own sign and house: a 7th-house ruler in the 10th ties partnership to career and public life; a 2nd-house ruler in the 8th ties income to shared money and other people's resources. Chains of rulers, and planets ruling two houses at once in the traditional scheme, are how a chart's topics braid together. Modern rulers add Uranus for Aquarius, Neptune for Pisces, and Pluto for Scorpio; traditional doctrine keeps Saturn, Jupiter, and Mars. State which rulership scheme you are using, every time."],
+      ["Check the house system printed on the chart before interpreting any placement.",
+       "List each house, its sign or cusp sign, and its traditional ruler.",
+       "Follow each ruler to its house; write the braid in one line, such as 7th ruler in 10th: partner and career linked.",
+       "If a placement changes house between whole-sign and quadrant, read both and label the doctrine. Do not average them."],
+      "Whole-sign doctrine aligns sign, place, and ruler for topical judgement in the Hellenistic manner. Quadrant doctrine aligns houses to the angles by degree for horary and later natal judgement. The same planet can change arena between systems — that is a method difference to name, not an error to hide.",
+      "Cast your chart both ways, whole-sign and Placidus. List every planet that changes house. For one of them, write both readings, labelled by system.",
+      Q("In whole-sign houses, what is the 1st house?",
+        ["Thirty degrees from the Ascendant degree", "The entire sign of the Ascendant, whatever degree rises", "The house containing the Sun"],
+        1, "Whole-sign: Ascendant sign is the 1st place, next sign the 2nd. Quadrant systems cut cusps by degree instead.")),
+    L("n1", "The Nodes: North and South, Rahu and Ketu, ancient and modern", 10,
+      ["The lunar nodes are not planets and not bodies. They are the two points where the Moon's orbit crosses the ecliptic, the Sun's apparent path. The North Node is where the Moon crosses northward; the South Node, exactly opposite, where it crosses southward. Eclipses happen near the nodes, which is why every tradition that tracked eclipses — Babylonian, Hellenistic, Indian — marked them. The nodes move backward through the zodiac, completing a circuit in about 18.6 years, so a whole generation shares a nodal sign axis while the house axis remains personal.",
+       "Ancient doctrine is more restrained than modern node talk. Hellenistic and medieval astrologers called the North Node the Head of the Dragon and the South Node the Tail of the Dragon. The Head was generally treated as increasing and benefic-leaning, the Tail as decreasing and malefic-leaning: a planet with the North Node gains, with the South Node diminishes, and eclipses near a natal point were read as significant disturbances or turning points. The nodes themselves were not usually read as a life-purpose axis. In Indian astrology the nodes are full grahas, shadow planets: Rahu, the North Node, signifies appetite, ambition, foreignness, and worldly hunger that is never quite satisfied; Ketu, the South Node, signifies detachment, spirituality, loss, and liberation. Rahu and Ketu are read by sign, house, ruler, and aspect with the same seriousness as planets.",
+       "Modern Western doctrine, especially evolutionary astrology, reads the axis as a soul story: South Node as past pattern, comfort zone, and skills carried in; North Node as growth direction, the unfamiliar territory the life is meant to develop. That reading is powerful for many people and it is modern — a twentieth-century psychological and reincarnational layer, not a Hellenistic one. Read the nodes well by keeping the layers separate: astronomy first, then Head-and-Tail increase and decrease, then Rahu and Ketu appetite and detachment, then the modern growth axis. In every layer, judge the nodes by their rulers and the planets conjunct them; a node alone, without its ruler's condition, says very little."],
+      ["Find the nodal axis: signs opposite each other, houses opposite each other. Read it as one axis, never two separate points.",
+       "Name the rulers of both nodal signs and judge their sign, house, dignity, and aspects. The rulers carry the story.",
+       "Note any planet within a few degrees of either node; that planet is emphasised, eclipsed, hungry, or released depending on doctrine.",
+       "Read the axis in two labelled layers: ancient Head and Tail, increase and decrease; modern South comfort and North growth. Compare, do not blend."],
+      "Ancient doctrine: Head increases, Tail decreases, eclipses disturb, Rahu hungers, Ketu detaches. Modern doctrine: South Node is the past pattern, North Node the growth direction. Same axis, different question — fate and appetite versus development and choice.",
+      "Write your nodal axis by sign and house. Find both rulers. Write one ancient sentence and one modern sentence about the axis, labelled. Notice which one you actually believe, and why.",
+      Q("What are the lunar nodes, astronomically?",
+        ["Two small planets beyond Saturn", "The points where the Moon's orbit crosses the ecliptic, near which eclipses occur", "The Moon's highest and lowest points each month"],
+        1, "Nodes are crossing points, not bodies. Their eclipse connection is why ancient traditions marked them.")),
+    L("a6", "Aspects: angles, orbs, applying and separating", 9,
+      ["Aspects are the recognised angles between planets. The five major aspects of the classical scheme are conjunction (same place, 0 degrees), sextile (60), square (90), trine (120), and opposition (180). Trines and sextiles were read as harmonious — planets in signs of compatible element seeing each other kindly. Squares and oppositions were read as friction and confrontation. Conjunction blends natures for better or worse by the planets involved. The quincunx (150) and semi-sextile (30) are minor in classical doctrine — signs that do not see each other by a major aspect — though modern practice often reads the quincunx as an adjustment aspect in its own right.",
+       "Two technical ideas turn aspect lists into judgement. Orb is how far from exact an aspect can be and still count; traditional practice often used orbs by planet — the Sun and Moon wider, Mercury narrower — or judged by whole sign, so any two planets in trine signs aspect each other regardless of degree, with exactness showing strength. Modern practice commonly uses fixed degree orbs, wider for conjunctions and oppositions, narrower for sextiles. Applying and separating describe direction: a faster planet moving toward exact aspect is applying, and the matter is building; moving away, it is separating, and the matter is past or dissolving. Horary judgement, Lilly's art, runs almost entirely on applying aspects of the Moon and significators.",
+       "Aspects also carry reception: if a planet aspects another from a sign that other planet rules or is exalted in, it receives it, and the aspect works with hospitality instead of hostility. A square with reception can accomplish what a trine without it only promises. That single refinement — aspect plus reception plus dignity — is the difference between beginner keyword reading and traditional judgement."],
+      ["List aspects by type first, then mark each applying or separating by which planet is faster.",
+       "Note orb: exact aspects dominate a chart; wide ones whisper. State your orb scheme.",
+       "Check reception on every important aspect: is either planet in the other's domicile or exaltation?",
+       "Read the aspect by the planets' natures and houses, not by angle alone. A trine between malefics is not simply good."],
+      "Classical doctrine aspects by sign and judges by nature, dignity, and reception. Modern doctrine aspects by degree and orb and judges by psychological dynamic. Exactness matters in both; what an aspect is for differs.",
+      "Take your closest aspect by degree. Write it three ways: angle only, then with houses, then with dignity and reception. Watch the reading sharpen each time.",
+      Q("An applying aspect means what?",
+        ["The planets are moving apart", "The faster planet is moving toward exact aspect; the matter is building", "The aspect is out of orb"],
+        1, "Applying builds, separating dissolves. Horary judgement depends on that direction.")),
+    L("d1", "Dignities: essential strength, accidental strength, and condition", 9,
+      ["Dignity is the traditional measure of a planet's condition — how well placed it is to do its job. Essential dignity is strength by sign: domicile, the sign it rules, strongest; exaltation, the sign where it is honoured; triplicity, rulership of its element by day or night; bound or term, a subdivision of the sign; and face or decan, the ten-degree third. A planet in its domicile is a householder at home; exalted, an honoured guest; in triplicity, bound, or face, progressively smaller shares of authority. Opposite domicile is detriment, opposite exaltation is fall: the planet is in foreign or hostile territory and must work through its dispositor, the ruler of the sign it occupies.",
+       "Accidental dignity is strength by circumstance: angular house placement, direct and swift motion, rising before the Sun or free of its beams, and good aspects increase a planet's power to act; cadent placement, retrograde motion, combustion — within about eight degrees of the Sun — and hard aspects from malefics decrease it. Sect belongs here too: a day planet in a day chart, in a sign of its own team, acts more cleanly than the same planet out of sect. A planet with no essential dignity at all is peregrine, a wanderer dependent on its dispositor and its aspects for direction.",
+       "Medieval astrologers scored dignities in points and summed them. Use scores, if at all, as a sorting aid, never as the judgement. The real skill is qualitative: this Mars in Scorpio in the tenth, in sect, applying to Jupiter with reception, can deliver; that Mars in Cancer in the twelfth, combust and square Saturn, struggles and hides. Same planet, opposite condition, opposite reading. Dignity is how traditional doctrine avoids one-size-fits-all planet meanings, and it is the first thing modern keyword reading usually drops."],
+      ["For each planet, check domicile, exaltation, triplicity, bound, and face; note detriment or fall.",
+       "Add accidental condition: angular or cadent, direct or retrograde, combust or free, in sect or out.",
+       "Follow the dispositor of any weak planet; its ruler shows who must help it act.",
+       "Judge the planet's ability to deliver its house topics from condition, not from its name alone."],
+      "Traditional doctrine judges condition before meaning: a dignified malefic can help, a debilitated benefic can fail to. Modern doctrine often reads planet and sign as fixed psychology. Dignity is the doctrine difference that changes verdicts most.",
+      "Score your chart ruler and your Moon for essential and accidental dignity in words, not numbers. Write what each planet can and cannot easily do.",
+      Q("A planet in detriment is in what condition?",
+        ["The sign it rules", "The sign opposite its domicile, weakened and dependent on its dispositor", "Retrograde"],
+        1, "Detriment is opposite domicile, fall opposite exaltation. Condition, not character, is what dignity measures."))
+    ]},
+  { id: "tarot-history", title: "Module 5 — Tarot: From Mamluk Cards to the Modern Deck", free: false,
     blurb: "Six lessons: Mamluk origins, Visconti-Sforza trionfi, Marseille pattern, the occult turn, the Golden Dawn, and the twentieth-century explosion.",
     lessons: [
     L("t1", "Mamluk cards: the suit system arrives in Europe", 7,
@@ -309,7 +378,7 @@
         ["Arthur Edward Waite", "Pamela Colman Smith, for the 1909 Waite-Smith deck", "Eliphas Levi"],
         1, "Smith's scenes taught the world to read tarot by story. Naming her is part of reading honestly."))
     ]},
-  { id: "tarot-masters", title: "Module 5 — The Eight Tarot Masters: How Each One Reads", free: false,
+  { id: "tarot-masters", title: "Module 6 — The Eight Tarot Masters: How Each One Reads", free: false,
     blurb: "Etteilla, Eliphas Levi, Papus, A. E. Waite, Pamela Colman Smith, Crowley and Harris, Jodorowsky, and Rachel Pollack — method by method, step by step.",
     lessons: [
     L("m1", "Etteilla: keywords, reversals, and the professional reading", 7,
@@ -409,7 +478,7 @@
         ["Guaranteed prediction", "Insight: archetype, myth, story, and self-knowledge", "Card-game strategy"],
         1, "Seventy-Eight Degrees of Wisdom taught the modern world to read tarot for insight. Prediction is not her doctrine."))
     ]},
-  { id: "practice", title: "Module 6 — Practice: Reading Whole, Comparing Doctrines", free: false,
+  { id: "practice", title: "Module 7 — Practice: Reading Whole, Comparing Doctrines", free: false,
     blurb: "Put it together: a full chart workflow, a full spread workflow, and the comparison lab that is Fate Daily's signature.",
     lessons: [
     L("p1", "Reading a birth chart whole, in order", 9,
@@ -494,6 +563,13 @@
     ["Void of course", "The Moon making no further major aspect before leaving its sign; in horary, the matter drifts."],
     ["Whole-sign houses", "Hellenistic places: Ascendant sign is the first place, each following sign the next."],
     ["Zodiacal releasing", "Valens's timing from Lot of Fortune or Spirit, handing periods sign to sign with sub-periods."],
+    ["North Node / Rahu", "Where the Moon crosses the ecliptic northward; Head of the Dragon, increasing in ancient doctrine, appetite in Indian doctrine, growth direction in modern doctrine."],
+    ["South Node / Ketu", "Opposite the North Node; Tail of the Dragon, decreasing in ancient doctrine, detachment in Indian doctrine, past pattern in modern doctrine."],
+    ["Angular / Succedent / Cadent", "House strength by position: angular 1st, 4th, 7th, 10th strongest; succedent next; cadent falling away and quieter."],
+    ["Quadrant houses", "House systems dividing the sky by degree between Ascendant and Midheaven, such as Placidus and Regiomontanus; cusps cut through signs."],
+    ["Applying / Separating", "A faster planet moving toward exact aspect is applying and building; moving away is separating and dissolving."],
+    ["Orb", "How far from exact an aspect may be and still count; schemes differ by planet, aspect, or whole sign."],
+    ["Peregrine", "A planet with no essential dignity in its sign, dependent on its dispositor and aspects."],
     ["Court cards", "Page, Knight, Queen, King of each suit; people, roles, or modes of approach."],
     ["Pip cards", "Ace through Ten of each suit; patterned in Marseille, scenic in Waite-Smith."],
     ["Reversal", "A card drawn upside down, with assigned reversed meaning from Etteilla onward; schools differ on use."],
@@ -523,11 +599,11 @@
     var btn = SCHOOL_CHECKOUT_URL
       ? '<a class="btn btn-gold" href="' + esc(SCHOOL_CHECKOUT_URL) + '">Unlock the full school — ' + SCHOOL_PRICE + '</a>'
       : '<button class="btn btn-gold" type="button" id="school-checkout-btn">Unlock the full school — ' + SCHOOL_PRICE + '</button>' +
-        '<p class="tiny" id="school-checkout-note">School checkout coming. The $49.99 one-off payment link is being wired; Module 1 stays free meanwhile.</p>';
+        '<p class="tiny" id="school-checkout-note">School checkout coming. The $49.99/month subscription payment link is being wired; Module 1 stays free meanwhile.</p>';
     return '<section class="paywall" id="school-paywall">' +
       '<p class="eyebrow">Full school</p>' +
       '<p class="price">' + SCHOOL_PRICE + '</p>' +
-      '<p>One payment, no subscription. Modules 2-6: the full history of both arts, ' +
+      '<p>$49.99/month subscription while you study. Modules 2-7: the full history of both arts, chart mechanics — houses, nodes, aspects, and dignities — ' +
       'a method lesson for every notable — six astrologers and eight tarot masters — ' +
       'exercises, quizzes, and the comparison lab. ' + totalLessons() + ' lessons in all, ' +
       freeLessons() + ' of them free in Module 1.</p>' + btn +
@@ -544,7 +620,7 @@
       '<span class="mins">' + lesson.mins + ' min' + (locked ? " · locked" : " · free") + '</span></button>';
     if (locked) {
       h += '<div class="body"><p>' + esc(lesson.intro[0].split(". ")[0]) + '.</p>' +
-        '<p class="muted">Full lesson — method step by step, doctrine comparison, exercise, and quiz — unlocks with the full school for ' + SCHOOL_PRICE + ' one-off.</p>' +
+        '<p class="muted">Full lesson — method step by step, doctrine comparison, exercise, and quiz — unlocks with the full school for ' + SCHOOL_PRICE + '.</p>' +
         '<p><a href="#school-paywall">Unlock the full school</a></p></div>';
     } else {
       h += '<div class="body">';
@@ -597,7 +673,7 @@
       var t = ev.target;
       if (t.id === "school-checkout-btn") {
         var note = document.getElementById("school-checkout-note");
-        if (note) note.textContent = "School checkout coming — the $49.99 one-off Stripe link is not wired yet, so no payment was taken. Module 1 is free now; email fatedailyapp@gmail.com to be first in.";
+        if (note) note.textContent = "School checkout coming — the $49.99/month Stripe subscription link is not wired yet, so no payment was taken. Module 1 is free now; email fatedailyapp@gmail.com to be first in.";
         return;
       }
       var toggle = t.closest ? t.closest(".lesson-toggle") : null;
