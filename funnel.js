@@ -8,7 +8,9 @@
  * - The masters are modern interpretations written for Fate Daily in each
  *   tradition. They are not quotations and not the masters' source texts.
  * - The $4.99 one-off Full Masters\' Reading is live via Stripe Payment
- *   Link checkout, delivered by email. The daily email signup is a plain
+ *   Link checkout; personalized reading generated instantly on reading.html
+   from details saved on-device before checkout (Stripe emails the receipt).
+   The daily email signup is a plain
  *   mailto (see below), not a stored signup. Nothing here fakes analytics.
  * - Measurement is local and inspectable: URL parameters (utm_*, ref),
  *   data-event attributes, a window.FateDailyEvents array, a
@@ -567,12 +569,12 @@
   function waitlistHtml(context) {
     return '<div class="waitlist-box">' +
       '<h3>Tomorrow\'s verdict, by email</h3>' +
-      '<p class="muted">One verdict a day by email. Want the full depth now? The $4.99 one-off Full Masters\' Reading is live and delivered by email. ' +
+      '<p class="muted">One verdict a day by email. Want the full depth now? The $4.99 one-off Full Masters\' Reading is personalized to your sign/chart and question and generated instantly on this site after checkout. ' +
       'Honest mechanics: there is no list software behind this yet. The button opens your own email app ' +
       'with a message to ' + WAITLIST_EMAIL + ' — nothing is stored on this site, and you are not added ' +
       'until you press send.</p>' +
       '<p><a class="btn btn-gold" href="' + CHECKOUT_URL + '" data-event="checkout_click">Get the Full Masters\' Reading — $4.99</a></p>' +
-      '<p class="tiny">One payment, no subscription or auto-renewal. Secure checkout by Stripe; delivered by email.</p>' +
+      '<p class="tiny">One payment, no subscription or auto-renewal. Secure checkout by Stripe; personalized reading instantly on site, receipt by email.</p>' +
       '<form class="waitlist-form" data-waitlist="' + esc(context) + '">' +
       '<label for="waitlist-email">Your email</label>' +
       '<div class="waitlist-row">' +
@@ -616,6 +618,8 @@
   function renderVerdict(app, v, opts) {
     opts = opts || {};
     state.verdict = v;
+    if (window.FatePaid) window.FatePaid.save({ sign: v.sign, focus: v.focus,
+      focusLabel: v.focusLabel, cardName: v.cardName, reversed: v.reversed, date: v.date });
     app.innerHTML =
       '<p class="eyebrow">Your free verdict · ' + esc(v.subjectLabel) + '</p>' +
       '<h2 class="verdict-headline">' + esc(v.headline) + '</h2>' +
@@ -649,6 +653,8 @@
       cardName: null, reversed: false, archetype: pair.archetype, sides: pair.sides
     };
     state.verdict = v;
+    if (window.FatePaid) window.FatePaid.save({ sign: pair.b.id, otherSign: pair.a.id,
+      focus: "person", focusLabel: "Compatibility", date: pair.date });
     app.innerHTML =
       '<p class="eyebrow">Compatibility verdict · ' + esc(v.subjectLabel) + '</p>' +
       '<h2 class="verdict-headline">' + esc(pair.headline) + '</h2>' +
@@ -929,6 +935,7 @@
             var el = document.getElementById(id);
             if (el) el.value = value;
           });
+          if (window.FatePaid) window.FatePaid.save({ birthDate: value });
           track("optional_birth_details_used", {});
           note("verdict-birth-note", "Filled in below, in your browser only. Open Birth Chart or Six Ancient Masters when ready.");
         } else if (action === "restart") {

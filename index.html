@@ -401,7 +401,7 @@
       </div>
       <div class="promise-card">
         <h3>Share links show their contents</h3>
-        <p>A verdict link carries only your sign (or pulled card), your question, the date, and referral tags in the URL itself — anyone holding the link can read those. Your birth date is never put in a share link. The daily email signup is a plain email link: it opens your email app to write to fatedailyapp@gmail.com, stores nothing on this site, and adds you only if you press send. Paid checkout is handled by Stripe, which collects your email for delivery and receipt.</p>
+        <p>A verdict link carries only your sign (or pulled card), your question, the date, and referral tags in the URL itself — anyone holding the link can read those. Your birth date is never put in a share link. The daily email signup is a plain email link: it opens your email app to write to fatedailyapp@gmail.com, stores nothing on this site, and adds you only if you press send. Paid checkout is handled by Stripe, which collects your email for the receipt; your personalized reading is generated instantly on this site from details saved on your device before checkout.</p>
       </div>
       <div class="promise-card">
         <h3>Free means free</h3>
@@ -409,7 +409,7 @@
       </div>
       <div class="promise-card">
         <h3>One small price first</h3>
-        <p>The first paid reading is a single $4.99 one-off Full Masters' Reading — not a subscription. Checkout is handled securely by Stripe and the reading is delivered by email. A subscription comes later, if at all, only after the one-off earns it, with renewal and cancellation terms printed before any purchase.</p>
+        <p>The first paid reading is a single $4.99 one-off Full Masters' Reading — not a subscription. Checkout is handled securely by Stripe and your personalized reading is generated instantly on this site; Stripe emails your receipt. A subscription comes later, if at all, only after the one-off earns it, with renewal and cancellation terms printed before any purchase.</p>
       </div>
     </div>
   </section>
@@ -418,14 +418,14 @@
   <section id="pricing" class="panel reveal">
     <p class="eyebrow">First paid reading &middot; Live</p>
     <h2>The Full Masters' Reading</h2>
-    <p class="muted">One small, transparent purchase before any subscription: a <strong>$4.99 one-off</strong> Full Masters' Reading — all six ancient masters and the modern interpretation compared on your question, with the differences in doctrine mapped. One payment, no subscription, no auto-renewal, nothing to cancel. Delivered by email to the address you enter at checkout.</p>
-    <p class="notice"><strong>Checkout is live through Stripe.</strong> Stripe collects your email and payment details on its secure checkout page; card details never touch this site. Your reading is delivered by email. If it does not arrive, or you are charged twice for one order, email <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a> for help or a refund of the duplicate/undelivered purchase.</p>
+    <p class="muted">One small, transparent purchase before any subscription: a <strong>$4.99 one-off</strong> Full Masters' Reading — all six ancient masters and eight tarot masters, personalized to your sign or computed birth chart and your question, interpretations compared with the differences in doctrine mapped. One payment, no subscription, no auto-renewal, nothing to cancel. Generated instantly on this site right after checkout — no waiting on email. Stripe emails your receipt.</p>
+    <p class="notice"><strong>Checkout is live through Stripe.</strong> Before checkout we save your sign/question (and birth details if you entered them) on your device only, so the reading can personalize instantly. Stripe collects your email and payment details on its secure checkout page; card details never touch this site. After payment you land on your personalized reading here, and Stripe emails your receipt. If your reading does not generate, or you are charged twice for one order, email <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a> for help or a refund of the duplicate/undelivered purchase.</p>
     <div class="plans">
       <div class="plan featured">
-        <p class="badge">Live — delivered by email</p>
+        <p class="badge">Live — personalized, instant on site</p>
         <h3>Full Masters' Reading</h3>
         <p class="price">$4.99<span> one-off</span></p>
-        <p class="muted">Single reading. One $4.99 payment. No subscription, no auto-renewal, nothing to cancel. Stripe collects your email at checkout and your reading is delivered by email.</p>
+        <p class="muted">Single reading. One $4.99 payment. No subscription, no auto-renewal, nothing to cancel. Personalized to your chart/sign and question, generated instantly on this site after checkout. Stripe emails your receipt.</p>
         <a class="btn btn-gold" href="https://buy.stripe.com/4gMaEX1Pp7O5e2U3f2awo00" data-checkout-interest="full-reading" data-event="checkout_click">Get the Full Masters' Reading — $4.99</a>
       </div>
       <div class="plan">
@@ -439,7 +439,7 @@
     <div id="store-actions" hidden>
       <button class="btn btn-ghost" type="button" id="restore-purchases">Restore Purchases</button>
     </div>
-    <p class="tiny" id="checkout-note">Secure checkout by Stripe. One payment of $4.99, no subscription or auto-renewal. Delivered by email; see <a href="terms.html">Terms</a> for refund details.</p>
+    <p class="tiny" id="checkout-note">Secure checkout by Stripe. One payment of $4.99, no subscription or auto-renewal. Personalized reading instantly on site after checkout, receipt by email; see <a href="terms.html">Terms</a> for refund details.</p>
     <p class="tiny"><a href="terms.html">Terms of Use</a> · <a href="privacy.html">Privacy Policy</a> · <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a></p>
   </section>
 
@@ -458,6 +458,7 @@
 
 <canvas id="share-canvas" width="1080" height="1350" hidden></canvas>
 <canvas id="verdict-canvas" width="1080" height="1350" hidden></canvas>
+<script src="paid.js"></script>
 <script src="deck.js"></script>
 <script src="app.js"></script>
 <script src="funnel.js"></script>
