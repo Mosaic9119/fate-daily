@@ -588,7 +588,10 @@ input[type="email"]:focus{outline:2px solid var(--accent);outline-offset:1px}
    The chart table's desktop min-width previously expanded the centered
    reading-card flex child on phones, clipping both sides with no way to
    pan back. Keep every ancestor shrinkable and let the table wrap. */
-html,body{max-width:100%;overflow-x:hidden}
+/* Do not put overflow-x:hidden on html: on iOS it can trap vertical
+   scrolling. Clip only the body horizontally and leave y scrolling native. */
+html{max-width:100%;overflow-x:visible;overflow-y:auto}
+body{max-width:100%;overflow-x:clip;overflow-y:visible;touch-action:pan-y pinch-zoom}
 main,.panel,.result,.reading-card,.chart-card,.chart-table-wrap{max-width:100%;min-width:0}
 .chart-card{align-items:stretch;text-align:left}
 .chart-card>div{width:100%;max-width:100%;min-width:0}
