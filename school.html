@@ -13,6 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="school.css">
+<link rel="stylesheet" href="peer.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0d0a1a">
 <script src="native.js"></script>
@@ -54,6 +55,7 @@
     <button type="button" role="tab" id="tab-timeline" data-tab="timeline" aria-controls="timeline" aria-selected="false" tabindex="-1">Timeline</button>
     <button type="button" role="tab" id="tab-glossary" data-tab="glossary" aria-controls="glossary" aria-selected="false" tabindex="-1">Glossary</button>
     <button type="button" role="tab" id="tab-progress" data-tab="progress" aria-controls="progress" aria-selected="false" tabindex="-1">Progress</button>
+    <button type="button" role="tab" id="tab-peer" data-tab="peer" aria-controls="peer" aria-selected="false" tabindex="-1">Peer Review</button>
   </div>
 
   <div id="modules" role="tabpanel" aria-labelledby="tab-modules">
@@ -78,6 +80,12 @@
     <div id="school-progress-detail" aria-live="polite"></div>
   </section>
 
+  <section class="panel" id="peer" role="tabpanel" aria-labelledby="tab-peer" hidden>
+    <div class="panel-head"><h2>Peer Review community</h2></div>
+    <p class="muted">Submit an interpretation, peer-check others against each master's doctrine rubric, score the feedback, and let the learning loop track your doctrine strengths and weaknesses. That's-me / not-me reactions personalise your next lesson and drill.</p>
+    <div id="peer-app" aria-live="polite"><noscript><p class="muted">Peer Review needs JavaScript and saves on this device only.</p></noscript></div>
+  </section>
+
   <p class="tiny"><a href="index.html">Back to Fate Daily</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a> · <a href="school.html?owner=1" rel="nofollow">Owner</a></p>
 </main>
 
@@ -88,5 +96,6 @@
 </footer>
 
 <script src="school.js"></script>
+<script src="peer.js"></script>
 </body>
 </html>

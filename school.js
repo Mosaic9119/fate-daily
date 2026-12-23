@@ -782,7 +782,7 @@
       detail.innerHTML = h;
     }
   }
-  var TABS = ["modules", "timeline", "glossary", "progress"];
+  var TABS = ["modules", "timeline", "glossary", "progress", "peer"];
   function activateTab(name, focus) {
     if (TABS.indexOf(name) < 0) name = "modules";
     TABS.forEach(function (t) {
