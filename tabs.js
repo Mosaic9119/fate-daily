@@ -1,4 +1,4 @@
-/* Fate Daily site tabs: Reading / Chart / Tarot / School / Daily.
+/* Fate Daily site tabs: Reading / Chart / Tarot / School / Daily / Shop.
    Groups existing sections into tab panels at runtime; every feature,
    id, price and link is preserved. Deep links (#chart, #daily, ...)
    open the right tab and scroll to the section. */
@@ -9,7 +9,8 @@
     { id: "chart", label: "Chart", sections: ["chart", "greats", "compare", "compat", "zodiac"] },
     { id: "tarot", label: "Tarot", sections: ["free", "tarot-greats"] },
     { id: "school", label: "School", sections: [] },
-    { id: "daily", label: "Daily", sections: ["daily"] }
+    { id: "daily", label: "Daily", sections: ["daily"] },
+    { id: "shop", label: "Shop", sections: ["shop"] }
   ];
   var SECTION_TAB = {};
   GROUPS.forEach(function (g) { g.sections.forEach(function (s) { SECTION_TAB[s] = g.id; }); });

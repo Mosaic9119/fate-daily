@@ -1,0 +1,8 @@
+/* Fate Daily Shop concept: gold/violet, mobile-first, emoji-free. */
+.shop-windows{display:grid;gap:12px;margin:16px 0}
+.shop-window,.shop-card{border:1px solid rgba(245,196,81,.28);border-radius:16px;padding:16px;background:rgba(34,22,72,.55)}
+.shop-window h4,.shop-card h3{margin:4px 0 8px}
+.shop-grid{display:grid;gap:12px;margin:16px 0 28px}
+.shop-status{color:var(--gold);font-weight:700}
+@media(min-width:700px){.shop-windows,.shop-grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1024px){.shop-grid{grid-template-columns:repeat(3,1fr)}}

@@ -783,9 +783,27 @@
     }
   }
   var TABS = ["modules", "timeline", "glossary", "progress", "peer"];
+  function tabFromHash(hash) {
+    var name = String(hash || "").replace(/^#/, "").split(/[?/]/)[0].toLowerCase();
+    if (name === "peer-review" || name === "peerreview") name = "peer";
+    return name || "modules"; /* activateTab validates against DOM tabs */
+  }
+  function knownTabs() {
+    /* DOM is source of truth: a tab button present in HTML must always
+       switch, even if this list and the deployed HTML drift apart. */
+    if (typeof document === "undefined") return TABS.slice();
+    var found = [];
+    document.querySelectorAll(".school-tabs [data-tab]").forEach(function (b) {
+      var t = b.getAttribute("data-tab");
+      if (t && found.indexOf(t) < 0 && document.getElementById(t)) found.push(t);
+    });
+    return found.length ? found : TABS.slice();
+  }
   function activateTab(name, focus) {
-    if (TABS.indexOf(name) < 0) name = "modules";
-    TABS.forEach(function (t) {
+    name = tabFromHash(name);
+    var tabs = knownTabs();
+    if (tabs.indexOf(name) < 0) name = tabs[0] || "modules";
+    tabs.forEach(function (t) {
       var btn = document.getElementById("tab-" + t);
       var panel = document.getElementById(t);
       if (btn) { btn.setAttribute("aria-selected", t === name ? "true" : "false"); btn.tabIndex = t === name ? 0 : -1; }
@@ -796,7 +814,8 @@
   }
   function initTabs() {
     var bar = document.querySelector(".school-tabs");
-    if (!bar) return;
+    if (!bar || bar.dataset.bound) { if (bar) activateTab(tabFromHash(location.hash)); return; }
+    bar.dataset.bound = "1";
     bar.addEventListener("click", function (ev) {
       var btn = ev.target.closest ? ev.target.closest("[data-tab]") : null;
       if (!btn) return;
@@ -805,14 +824,17 @@
     });
     bar.addEventListener("keydown", function (ev) {
       if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
-      var cur = TABS.indexOf(document.querySelector('.school-tabs [aria-selected="true"]').getAttribute("data-tab"));
-      var next = TABS[(cur + (ev.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+      var tabs = knownTabs();
+      var sel = document.querySelector('.school-tabs [aria-selected="true"]');
+      var cur = sel ? tabs.indexOf(sel.getAttribute("data-tab")) : 0;
+      if (cur < 0) cur = 0;
+      var next = tabs[(cur + (ev.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
       activateTab(next, true);
     });
     window.addEventListener("hashchange", function () {
-      activateTab(location.hash.replace("#", ""));
+      activateTab(tabFromHash(location.hash));
     });
-    activateTab(location.hash.replace("#", ""));
+    activateTab(tabFromHash(location.hash));
   }
 
   var api = { MODULES: MODULES, TIMELINE: TIMELINE, GLOSSARY: GLOSSARY,
@@ -820,10 +842,10 @@
               OWNER_KEY: OWNER_KEY, OWNER_UNLOCKED: OWNER_UNLOCKED,
               ownerFromSearch: ownerFromSearch, resolveOwner: resolveOwner,
               isLocked: isLocked,
-              totalLessons: totalLessons, freeLessons: freeLessons, TABS: TABS };
+              totalLessons: totalLessons, freeLessons: freeLessons, TABS: TABS, tabFromHash: tabFromHash };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document !== "undefined") {
-    var boot = function () { render(); initTabs(); };
+    var boot = function () { initTabs(); render(); initTabs(); };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
     else boot();
   }
