@@ -4,3 +4,11 @@ compatibility_date = "2026-12-24"
 # Secrets are NOT stored here. Set via secure entry:
 #   wrangler secret put STRIPE_SECRET_KEY
 #   wrangler secret put STRIPE_WEBHOOK_SECRET
+
+# Funnel event counting (optional, not yet bound): add an Analytics Engine
+# binding named EVENTS, dataset fate_daily_events, either here:
+# [[analytics_engine_datasets]]
+# binding = "EVENTS"
+# dataset = "fate_daily_events"
+# or in the dashboard: Worker > Settings > Bindings > Analytics Engine.
+# Until bound, POST /event returns 501 counted:false and nothing is counted.

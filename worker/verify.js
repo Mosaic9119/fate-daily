@@ -1,8 +1,9 @@
 /* Fate Daily payment verification — Cloudflare Worker (free tier).
- * Prepared, NOT deployed. No secrets in this repo: STRIPE_SECRET_KEY and
- * STRIPE_WEBHOOK_SECRET are Worker secrets set via secure entry (see
- * PAYMENT-VERIFICATION.md). Until deployed, reading.html cannot verify
- * payment server-side — that limit is stated honestly on the site.
+ * DEPLOYED at https://fate-daily-verify.fatedailyapp.workers.dev with
+ * STRIPE_SECRET_KEY (restricted key, Checkout Sessions Write only) and
+ * STRIPE_WEBHOOK_SECRET set by Mosaic via secure entry. No secrets here.
+ * NOTE: editing this file does not redeploy the Worker — parent pastes/
+ * deploys it in Cloudflare (see PAYMENT-VERIFICATION.md).
  *
  * Routes:
  *   POST /checkout  -> creates a Stripe Checkout Session ($4.99 one-off),
@@ -12,15 +13,23 @@
  *                      and metadata.product is full-masters-reading.
  *   POST /webhook   -> Stripe webhook, signature verified (HMAC SHA-256,
  *                      5-minute tolerance); acknowledges checkout.session.completed.
+ *   POST /event     -> privacy funnel stage, name only, allowlisted
+ *                      (comparison_complete, paid_offer_click,
+ *                      checkout_start, purchase_success). Counted ONLY if
+ *                      an Analytics Engine binding named EVENTS exists;
+ *                      otherwise 501 {counted:false} — never fake counts.
+ *                      No personal data, cookies, or identifiers accepted.
  */
 const PRICE_CENTS = 499;
 const PRODUCT = "full-masters-reading";
 const SITE = "https://fatedaily.app";
 
 function json(body, status) {
-  return new Response(JSON.stringify(body), {
+  return new Response(status === 204 ? null : JSON.stringify(body), {
     status: status || 200,
-    headers: { "content-type": "application/json", "access-control-allow-origin": SITE }
+    headers: { "content-type": "application/json", "access-control-allow-origin": SITE,
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-headers": "content-type" }
   });
 }
 
@@ -57,9 +66,13 @@ async function verifyWebhookSignature(payload, header, secret) {
   return hex === parts.v1;
 }
 
+const EVENT_NAMES = new Set(["comparison_complete", "paid_offer_click",
+  "checkout_start", "purchase_success"]);
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (request.method === "OPTIONS") return json({}, 204);
     try {
       if (url.pathname === "/checkout" && request.method === "POST") {
         const s = await stripe(env, "/checkout/sessions", {
@@ -90,10 +103,21 @@ export default {
          * if replay protection beyond Stripe session lookup is wanted. */
         return json({ received: true, type: event.type });
       }
+      if (url.pathname === "/event" && request.method === "POST") {
+        const raw = (await request.text()).slice(0, 200);
+        let name = raw.trim();
+        try { name = JSON.parse(raw).name || ""; } catch (e) { /* plain-text name */ }
+        if (!EVENT_NAMES.has(name)) return json({ counted: false, error: "unknown event" }, 400);
+        if (!env.EVENTS || typeof env.EVENTS.writeDataPoint !== "function") {
+          return json({ counted: false, error: "analytics binding not configured" }, 501);
+        }
+        env.EVENTS.writeDataPoint({ blobs: [name], doubles: [1], indexes: [name] });
+        return json({ counted: true }, 204);
+      }
       return json({ error: "not found" }, 404);
     } catch (e) {
       return json({ error: "verification unavailable" }, 502);
     }
   }
 };
-export { sessionIsPaid, verifyWebhookSignature };
+export { sessionIsPaid, verifyWebhookSignature, EVENT_NAMES };
