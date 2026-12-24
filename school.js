@@ -1,16 +1,20 @@
 /* Fate Daily School — beginner curriculum.
    History is factual summary; interpretations are modern readings in each
    tradition, not quotations. No invented quotes.
-   PAYWALL: Module 1 free. Rest locked behind $49.99/month for the public.
+   PAUSED (Dec 24, 2026, Dot review): Module 1 free. Paid modules are
+   paused while access/entitlement is built properly — no checkout link
+   is published and no payment is accepted for the school.
    OWNER UNLOCK: visiting school.html?owner=1 sets a localStorage flag
    (fate-daily:school-owner:v1) that unlocks every lesson on that device;
    ?owner=0 clears it. A discreet "Owner" link in school.html points there.
    Honest limitation: this is a static site, so gating is visual/UI-level
-   until checkout + entitlement are wired server-side or via store billing. */
+   until entitlement is verified server-side or via store billing; that is
+   exactly why paid checkout is paused rather than sold on a visual lock. */
 (function () {
   "use strict";
-  var SCHOOL_PRICE = "$49.99/month";
-  var SCHOOL_CHECKOUT_URL = "https://buy.stripe.com/14A4gB78Jac03nI23X97G03";
+  var SCHOOL_PRICE = "paused";
+  var SCHOOL_PAUSED = true;
+  var SCHOOL_CHECKOUT_URL = ""; /* paused: do not publish a checkout link */
   var OWNER_KEY = "fate-daily:school-owner:v1";
 
   function ownerFromSearch(search) {
@@ -633,22 +637,20 @@
     if (OWNER_UNLOCKED) {
       return '<section class="paywall" id="school-paywall">' +
         '<p class="eyebrow">Owner access</p>' +
-        '<p>Every module is unlocked on this device. The public school stays ' +
-        SCHOOL_PRICE + '; visit <a href="school.html?owner=0">school.html?owner=0</a> to lock this device again.</p>' +
+        '<p>Every module is unlocked on this device. Paid modules are paused for the public ' +
+        'while access is being built properly; visit <a href="school.html?owner=0">school.html?owner=0</a> to lock this device again.</p>' +
         '</section>';
     }
-    var btn = SCHOOL_CHECKOUT_URL
-      ? '<a class="btn btn-gold" href="' + esc(SCHOOL_CHECKOUT_URL) + '">Unlock the full school — ' + SCHOOL_PRICE + '</a>'
-      : '<button class="btn btn-gold" type="button" id="school-checkout-btn">Unlock the full school — ' + SCHOOL_PRICE + '</button>' +
-        '<p class="tiny" id="school-checkout-note">School checkout coming. The $49.99/month subscription payment link is being wired; Module 1 stays free meanwhile.</p>';
     return '<section class="paywall" id="school-paywall">' +
       '<p class="eyebrow">Full school</p>' +
-      '<p class="price">' + SCHOOL_PRICE + '</p>' +
-      '<p>$49.99/month subscription while you study. Modules 2-7: the full history of both arts, chart mechanics — houses, nodes, aspects, and dignities — ' +
-      'a method lesson for every notable — six astrologers and eight tarot masters — ' +
-      'exercises, quizzes, and the comparison lab. ' + totalLessons() + ' lessons in all, ' +
-      freeLessons() + ' of them free in Module 1.</p>' + btn +
-      '<p class="tiny">Preview build honesty: on this static site the lock is visual until checkout is wired and entitlement is checked. No payment is taken by the placeholder button.</p>' +
+      '<p class="price">Paid modules paused</p>' +
+      '<p>Module 1 is free and stays free. Modules 2-7 — the full history of both arts, chart mechanics ' +
+      '(houses, nodes, aspects, and dignities), a method lesson for every notable, exercises, quizzes, ' +
+      'and the comparison lab, ' + totalLessons() + ' lessons in all — are paused while access is being ' +
+      'built properly. We will not take payment for lessons this static site cannot yet verify access to. ' +
+      'When paid access opens, the price and terms will be printed here first.</p>' +
+      '<p class="tiny">No checkout, no charge, nothing to cancel. Questions: ' +
+      '<a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a>.</p>' +
       '</section>';
   }
 
@@ -662,8 +664,8 @@
       (locked ? " · locked" : (mod.free ? " · free" : " · owner")) + '</span></button>';
     if (locked) {
       h += '<div class="body"><p>' + esc(lesson.intro[0].split(". ")[0]) + '.</p>' +
-        '<p class="muted">Full lesson — method step by step, doctrine comparison, exercise, and quiz — unlocks with the full school for ' + SCHOOL_PRICE + '.</p>' +
-        '<p><a href="#school-paywall">Unlock the full school</a></p></div>';
+        '<p class="muted">Full lesson — method step by step, doctrine comparison, exercise, and quiz. Paid modules are paused while access is being built properly; Module 1 is free now.</p>' +
+        '<p><a href="#school-paywall">Why paid modules are paused</a></p></div>';
     } else {
       h += '<div class="body">';
       lesson.intro.forEach(function (p) { h += "<p>" + esc(p) + "</p>"; });
@@ -694,7 +696,7 @@
         '<div class="module-head"><h2>' + esc(mod.title) + "</h2>" +
         '<span class="badge' + (mod.free || OWNER_UNLOCKED ? " free" : "") + '">' +
         (mod.free ? "Free preview"
-          : (OWNER_UNLOCKED ? "Owner unlocked" : "Locked · " + SCHOOL_PRICE + " school")) + "</span></div>" +
+          : (OWNER_UNLOCKED ? "Owner unlocked" : "Paused")) + "</span></div>" +
         '<p class="muted">' + esc(mod.blurb) + "</p>";
       mod.lessons.forEach(function (lesson, i) { h += lessonHTML(mod, lesson, i); });
       h += "</section>";
@@ -716,11 +718,6 @@
     host.dataset.bound = "1";
     host.addEventListener("click", function (ev) {
       var t = ev.target;
-      if (t.id === "school-checkout-btn") {
-        var note = document.getElementById("school-checkout-note");
-        if (note) note.textContent = "School checkout coming — the $49.99/month Stripe subscription link is not wired yet, so no payment was taken. Module 1 is free now; email fatedailyapp@gmail.com to be first in.";
-        return;
-      }
       var toggle = t.closest ? t.closest(".lesson-toggle") : null;
       if (toggle) {
         var art = toggle.parentNode;
@@ -774,11 +771,11 @@
       MODULES.forEach(function (mod) {
         var d = mod.lessons.filter(function (l) { return done[l.id]; }).length;
         h += '<div class="progress-row"><span>' + esc(mod.title) + "</span><b>" +
-          (!isLocked(mod) ? d + " / " + mod.lessons.length + " done" : "Locked · " + SCHOOL_PRICE) + "</b></div>";
+          (!isLocked(mod) ? d + " / " + mod.lessons.length + " done" : "Paused") + "</b></div>";
       });
       h += OWNER_UNLOCKED
         ? '<p class="tiny">Owner access is on for this device. <a href="school.html?owner=0">Lock it again</a>.</p>'
-        : '<p><a class="btn btn-gold" href="' + esc(SCHOOL_CHECKOUT_URL) + '">Unlock the full school — ' + SCHOOL_PRICE + "</a></p>";
+        : '<p class="tiny">Paid modules are paused while access is being built properly. Module 1 is free; no checkout and no charge.</p>';
       detail.innerHTML = h;
     }
   }
@@ -838,7 +835,7 @@
   }
 
   var api = { MODULES: MODULES, TIMELINE: TIMELINE, GLOSSARY: GLOSSARY,
-              SCHOOL_PRICE: SCHOOL_PRICE, SCHOOL_CHECKOUT_URL: SCHOOL_CHECKOUT_URL,
+              SCHOOL_PRICE: SCHOOL_PRICE, SCHOOL_PAUSED: SCHOOL_PAUSED, SCHOOL_CHECKOUT_URL: SCHOOL_CHECKOUT_URL,
               OWNER_KEY: OWNER_KEY, OWNER_UNLOCKED: OWNER_UNLOCKED,
               ownerFromSearch: ownerFromSearch, resolveOwner: resolveOwner,
               isLocked: isLocked,

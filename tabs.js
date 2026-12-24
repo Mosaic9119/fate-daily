@@ -23,7 +23,7 @@
       'Chaldeans and Babylonians to Lilly, Mamluk cards to Pollack, houses, nodes, aspects, dignities, ' +
       'and how each master actually read, step by step. 37 lessons, first module free.</p>' +
       '<p><a class="btn btn-gold" href="school.html">Open the School — first module free</a></p>' +
-      '<p class="tiny">Full school $49.99/month. The $4.99 Full Masters\' Reading stays on the Reading tab.</p>' +
+      '<p class="tiny">Paid modules are paused while access is being built properly. The $4.99 Full Masters\' Reading stays on the Reading tab.</p>' +
       '</section>';
   }
 

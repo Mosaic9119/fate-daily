@@ -528,7 +528,7 @@ h2{font-family:var(--blackletter);font-weight:400;letter-spacing:.015em;text-tra
 .sign-btn strong{display:block;font-family:var(--blackletter);font-weight:400;font-size:1.35rem;letter-spacing:.02em;color:var(--gold2)}
 .sign-btn span{color:var(--muted);font-size:.78rem}
 .verdict-headline{font-family:var(--blackletter);font-weight:400;font-size:clamp(2rem,7vw,2.9rem);line-height:1.08;text-align:center;margin:.2em 0 .5em}
-.verdict-pair{display:grid;gap:14px;position:relative;margin-top:8px}
+.verdict-pair{display:grid;gap:14px;position:relative;margin-top:30px}
 @media(min-width:640px){.verdict-pair{grid-template-columns:1fr 1fr}}
 .verdict-side{
   border-radius:16px;padding:20px;animation:verdictIn .7s cubic-bezier(.2,.8,.25,1) both;
@@ -539,13 +539,19 @@ h2{font-family:var(--blackletter);font-weight:400;letter-spacing:.015em;text-tra
 }
 .verdict-side.new{border-color:rgba(155,123,255,.65);animation-delay:.16s;background:radial-gradient(320px 200px at 90% 0%,rgba(155,123,255,.24),transparent 58%),linear-gradient(165deg,rgba(52,34,104,.62),rgba(16,10,40,.82))}
 @keyframes verdictIn{from{opacity:0;transform:translateY(22px) rotateX(10deg)}to{opacity:1;transform:none}}
+/* Badge sits on the top border between the cards, never over reading text.
+   No floaty animation: its transform would override the centring. */
 .verdict-vs{
-  display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;
-  font-family:var(--blackletter);font-size:1.6rem;color:#2a1c00;background:linear-gradient(180deg,#fff0c2,var(--gold));
-  padding:8px 16px;border-radius:999px;white-space:nowrap;align-items:center;justify-content:center;
-  box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 28px rgba(245,196,81,.5);animation:floaty 5s ease-in-out infinite;
+  display:flex;position:absolute;left:50%;top:0;transform:translate(-50%,-50%);z-index:2;
+  font-family:var(--blackletter);font-size:1.15rem;line-height:1;color:#2a1c00;background:linear-gradient(180deg,#fff0c2,var(--gold));
+  padding:7px 16px 9px;border-radius:999px;white-space:nowrap;align-items:center;justify-content:center;
+  box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 28px rgba(245,196,81,.5);pointer-events:none;
 }
-@media(min-width:640px){.verdict-vs{display:flex}}
+.paid-offer{margin-top:18px;border:1px solid rgba(245,196,81,.65);border-radius:16px;padding:20px;text-align:center;background:radial-gradient(360px 200px at 50% -10%,rgba(245,196,81,.22),transparent 62%),linear-gradient(165deg,rgba(64,44,10,.55),rgba(14,9,36,.75))}
+.paid-offer h3{font-family:var(--blackletter);font-weight:400;font-size:1.9rem;margin:.15em 0 .35em;color:var(--gold2)}
+.paid-sample{text-align:left;border:1px solid rgba(245,196,81,.3);border-radius:12px;padding:14px 16px;margin:14px 0;background:rgba(10,6,26,.45)}
+.paid-sample p{margin:.45em 0;color:var(--muted)}
+.paid-sample b{color:var(--text)}
 .verdict-label{color:var(--gold);font-size:.74rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;margin:0}
 .verdict-side.new .verdict-label{color:#c4aaff}
 .verdict-tradition{color:var(--muted);font-family:var(--quote);font-size:1rem;margin:.15em 0 10px}
