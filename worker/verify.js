@@ -90,8 +90,13 @@ export default {
       if (url.pathname === "/verify" && request.method === "GET") {
         const id = url.searchParams.get("session_id") || "";
         if (!/^cs_[A-Za-z0-9_]+$/.test(id)) return json({ paid: false }, 400);
-        const s = await stripe(env, "/checkout/sessions/" + id);
-        return json({ paid: sessionIsPaid(s) });
+        try {
+          const s = await stripe(env, "/checkout/sessions/" + id);
+          return json({ paid: sessionIsPaid(s) });
+        } catch (e) {
+          if (String(e.message).includes("404")) return json({ paid: false });
+          throw e;
+        }
       }
       if (url.pathname === "/webhook" && request.method === "POST") {
         const payload = await request.text();
