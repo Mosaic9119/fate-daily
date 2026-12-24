@@ -1,44 +1,62 @@
-# Payment verification — prepared, not deployed
+# Payment verification — Worker live, site wiring ready to deploy
 
-Current honest limit: the static site cannot verify payment on
-`reading.html`; anyone opening it can use the fallback form. The $4.99
-Stripe Payment Link flow is unchanged and unbroken until the steps below
-are done. Do not promote paid checkout as gated until then.
+Status (Dec 24, 2026):
+- Worker deployed: https://fate-daily-verify.fatedailyapp.workers.dev/
+- Both secrets set by Mosaic via secure entry: `STRIPE_SECRET_KEY`
+  (restricted key, Checkout Sessions Write only) and
+  `STRIPE_WEBHOOK_SECRET` (webhook active, `checkout.session.completed`).
+- Site wiring done locally, NOT yet deployed (parent deploys site + the
+  updated Worker code in `worker/verify.js` — the `/event` endpoint and
+  204 fix are not live until the Worker is redeployed).
+- No test purchase has been run yet. Do not promote checkout as gated
+  until the test purchase below passes on the live site.
 
-## What is prepared
-`worker/verify.js` (Cloudflare Worker, free tier) + `worker/wrangler.toml`:
-- `POST /checkout` creates a Stripe Checkout Session ($4.99, metadata
-  `product=full-masters-reading`), success redirect to
-  `reading.html?session_id={CHECKOUT_SESSION_ID}`.
-- `GET /verify?session_id=cs_...` returns `{paid:true}` only when Stripe
-  reports `payment_status=paid`, `amount_total=499`, `currency=usd`, and
-  the product metadata matches.
-- `POST /webhook` verifies the Stripe signature (HMAC SHA-256, 5-minute
-  tolerance) before acknowledging `checkout.session.completed`.
-No secrets are in the repo.
+## How it works now
+- Every checkout button (`[data-checkout-interest]` in index, funnel paid
+  offer, app.js) is handled by `paid.js`: it saves the pending reading to
+  localStorage first, POSTs to Worker `/checkout`, and redirects to the
+  returned Stripe Checkout URL.
+- If the Worker fails, the button shows an honest error ("not charged,
+  try again / email us"). There is NO silent fallback to the old ungated
+  Payment Link (https://buy.stripe.com/4gMaEX1Pp7O5e2U3f2awo00) — it is
+  documented here only, removed from all promoted surfaces, and its
+  success redirect does not carry a session id, so it would be refused
+  by the gate anyway. Deactivate it in Stripe when convenient.
+- Stripe success redirects to `reading.html?session_id=cs_...`.
+  `reading.html` requires that session id and Worker `/verify` returning
+  `{paid:true}` (Stripe: paid, 499 USD, product metadata match) before
+  generating anything. Direct visits, invalid ids, and unpaid sessions
+  are refused with a link to the free comparison; a verification outage
+  says so honestly and asks for a reload. The personalization form only
+  appears after payment is verified (e.g. different device).
+- The session link is a bearer key: anyone holding it can re-verify and
+  view/regenerate on a device with saved details. Copy tells buyers to
+  keep it private. Replay protection beyond Stripe session lookup (KV/D1
+  entitlement record in the webhook) remains a future option, not built.
 
-## Exact remaining steps (Mosaic, secure entry only)
-1. Cloudflare dashboard (existing fatedaily.app account): Workers & Pages
-   -> create Worker `fate-daily-verify`, paste `worker/verify.js`, deploy.
-   Note its URL (e.g. `https://fate-daily-verify.<account>.workers.dev`).
-2. Stripe dashboard -> Developers -> API keys: copy the secret key
-   (`sk_live_...`) into the Worker secret `STRIPE_SECRET_KEY` via
-   Cloudflare's secret entry — never chat, never the repo.
-3. Stripe dashboard -> Developers -> Webhooks -> Add endpoint:
-   `<worker-url>/webhook`, event `checkout.session.completed`. Copy the
-   signing secret (`whsec_...`) into Worker secret
-   `STRIPE_WEBHOOK_SECRET` the same secure way.
-4. Tell Muse the Worker URL only (not a secret). Muse then wires:
-   checkout buttons to `POST <worker-url>/checkout`, and `reading.html`
-   to require `GET <worker-url>/verify?session_id=...` returning
-   `{paid:true}` before generating, with an honest message otherwise.
-5. Test with a real $4.99 purchase and a direct `reading.html` visit
-   (must be refused without a paid session) before promoting checkout.
+## Funnel event counting — honest state
+- `analytics.js` POSTs four stage names only (`comparison_complete`,
+  `paid_offer_click`, `checkout_start`, `purchase_success`) to Worker
+  `/event`. No personal data, cookies, or identifiers.
+- `/event` counts ONLY if an Analytics Engine binding named `EVENTS`
+  exists on the Worker; otherwise it returns `501 {counted:false}`.
+  Nothing is counted until that binding is added — no fake counts.
+- To enable counting: Cloudflare dashboard -> Workers & Pages ->
+  fate-daily-verify -> Settings -> Bindings -> Add -> Analytics Engine,
+  variable name `EVENTS`, dataset `fate_daily_events` (or the commented
+  block in `worker/wrangler.toml` if deploying via wrangler), then
+  redeploy the Worker. Query counts in Analytics Engine SQL:
+  `SELECT blob1 AS stage, SUM(_sample_interval) AS n FROM fate_daily_events GROUP BY stage`.
+- Cloudflare Web Analytics (Automatic, already on) counts page
+  views/visits only; it has no custom-events API.
 
-## Analytics remaining step
-Cloudflare dashboard -> Analytics & Logs -> Web Analytics -> Add
-fatedaily.app (Automatic if proxied, else paste the site token into
-`analytics.js` TOKEN). Funnel events already allow-listed and tracked by
-name only: `comparison_complete`, `paid_offer_click`, `checkout_start`
-(plus existing stages). Nothing sends until enabled; no cookies,
-fingerprinting, birth data, email, sign, or free text.
+## Remaining steps
+1. Parent deploys: site files (paid.js, funnel.js, app.js, index.html,
+   native.js, analytics.js, privacy.html, terms.html) and updated
+   `worker/verify.js` to the Worker. Optionally add the `EVENTS`
+   Analytics Engine binding at the same time.
+2. Test purchase (real $4.99, refundable to self): complete checkout,
+   land on reading.html?session_id=..., reading generates; then open
+   reading.html with no session and with a fake session — both refused;
+   confirm webhook delivery succeeds in Stripe.
+3. Only then promote checkout as payment-verified.

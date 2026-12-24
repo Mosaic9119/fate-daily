@@ -1,10 +1,14 @@
-/* Fate Daily — paid Full Masters' Reading delivery.
- * Before Stripe checkout, the visitor's sign/question/person/birth details
- * are saved to localStorage on THIS device (never sent to a server; this is
- * a static site). Stripe's success redirect lands on reading.html, which
- * generates the personalized reading instantly on-site from that saved data.
- * Stripe emails the receipt. If saved data is missing (different device /
- * cleared storage), reading.html shows a fallback form instead of failing.
+/* Fate Daily — paid Full Masters' Reading delivery, payment-verified.
+ * Checkout buttons POST to the fate-daily-verify Cloudflare Worker, which
+ * creates a Stripe Checkout Session; the browser redirects to Stripe.
+ * Before leaving, the visitor's sign/question/person/birth details are
+ * saved to localStorage on THIS device (never sent to a server).
+ * Stripe's success redirect lands on reading.html?session_id=..., which
+ * asks the Worker to verify with Stripe that the session is paid ($4.99,
+ * product metadata match) BEFORE generating anything. Direct visits with
+ * no/invalid/unpaid session are refused. If the Worker checkout fails we
+ * show an honest error — we never silently fall back to the old ungated
+ * Payment Link (documented in PAYMENT-VERIFICATION.md, not promoted).
  * Masters are modern interpretations in each tradition, not quotations.
  * Comparisons of interpretations / doctrine differences — no debate/vote.
  */
@@ -14,7 +18,9 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   var KEY = "fate-daily:pending-reading:v1";
-  var CHECKOUT_URL = "https://buy.stripe.com/4gMaEX1Pp7O5e2U3f2awo00";
+  var WORKER_URL = "https://fate-daily-verify.fatedailyapp.workers.dev";
+  var CHECKOUT_ENDPOINT = WORKER_URL + "/checkout";
+  var VERIFY_ENDPOINT = WORKER_URL + "/verify";
   var SUCCESS_URL = "https://fatedaily.app/reading.html";
   var SIGNS = ["aries","taurus","gemini","cancer","leo","virgo","libra",
     "scorpio","sagittarius","capricorn","aquarius","pisces"];
@@ -228,6 +234,42 @@
     };
   }
 
+  /* ---- Worker checkout + verification (fetch injectable for tests) ---- */
+  function sessionIdFromSearch(search) {
+    try {
+      var id = new URLSearchParams(search || "").get("session_id") || "";
+      return /^cs_[A-Za-z0-9_]+$/.test(id) ? id : "";
+    } catch (e) { return ""; }
+  }
+  function startCheckout(fetchImpl) {
+    var f = fetchImpl || (typeof fetch !== "undefined" ? fetch : null);
+    if (!f) return Promise.reject(new Error("fetch unavailable"));
+    /* No body/headers: a CORS-simple POST, no preflight needed. */
+    return f(CHECKOUT_ENDPOINT, { method: "POST" }).then(function (res) {
+      if (!res.ok) throw new Error("checkout " + res.status);
+      return res.json();
+    }).then(function (data) {
+      if (!data || !/^https:\/\/checkout\.stripe\.com\//.test(data.url || "")) {
+        throw new Error("checkout returned no Stripe URL");
+      }
+      return data.url;
+    });
+  }
+  /* Resolves true only on Worker {paid:true}; false on unpaid/invalid;
+   * rejects on network/Worker failure so the page can say "could not
+   * verify" instead of falsely claiming unpaid. */
+  function verifySession(sessionId, fetchImpl) {
+    if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId || "")) return Promise.resolve(false);
+    var f = fetchImpl || (typeof fetch !== "undefined" ? fetch : null);
+    if (!f) return Promise.reject(new Error("fetch unavailable"));
+    return f(VERIFY_ENDPOINT + "?session_id=" + encodeURIComponent(sessionId))
+      .then(function (res) {
+        if (res.status === 400) return false;
+        if (!res.ok) throw new Error("verify " + res.status);
+        return res.json();
+      }).then(function (data) { return !!(data && data.paid === true); });
+  }
+
   /* ---- Browser wiring (index + reading page) ---- */
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -264,14 +306,50 @@
     if (orient) out.reversed = /rev/i.test(orient);
     return out;
   }
-  function initCheckoutSave() {
+  function trackStage(name) {
+    try {
+      if (typeof window !== "undefined" && window.FateAnalytics) {
+        window.FateAnalytics.event(name);
+      }
+    } catch (e) { /* analytics never blocks checkout */ }
+  }
+  function checkoutStatus(el, msg) {
+    var host = el.parentNode;
+    var note = host && host.querySelector("[data-checkout-status]");
+    if (!note && host) {
+      note = document.createElement("p");
+      note.className = "tiny";
+      note.setAttribute("data-checkout-status", "");
+      note.setAttribute("aria-live", "polite");
+      host.appendChild(note);
+    }
+    if (note) note.textContent = msg;
+  }
+  function initCheckout() {
     if (typeof document === "undefined") return;
     document.addEventListener("click", function (ev) {
-      var a = ev.target && ev.target.closest &&
-        ev.target.closest('a[href*="buy.stripe.com"]');
-      if (!a) return;
+      var el = ev.target && ev.target.closest &&
+        ev.target.closest("[data-checkout-interest]");
+      if (!el || el.disabled || el.getAttribute("aria-busy") === "true") return;
+      ev.preventDefault();
       /* Save BEFORE leaving for Stripe, so reading.html can personalize. */
       save(gatherFromPage());
+      trackStage("paid_offer_click");
+      trackStage("checkout_start");
+      var label = el.textContent;
+      el.disabled = true;
+      el.setAttribute("aria-busy", "true");
+      el.textContent = "Opening secure checkout\u2026";
+      checkoutStatus(el, "");
+      startCheckout().then(function (url) {
+        window.location.assign(url);
+      }).catch(function () {
+        el.disabled = false;
+        el.removeAttribute("aria-busy");
+        el.textContent = label;
+        checkoutStatus(el, "Checkout could not open just now \u2014 you have not been charged. " +
+          "Please try again in a moment, or email fatedailyapp@gmail.com and we will help.");
+      });
     }, true);
   }
 
@@ -321,7 +399,7 @@
         '<p class="muted">' + esc(r.tarot.consensus.summary) + '</p>' +
         '<div class="verdict-pair">' + r.tarot.masters.map(masterHtml).join("") + '</div>';
     }
-    html += '<p class="tiny">Keep this page bookmarked — your reading regenerates here from the details saved on this device. ' +
+    html += '<p class="tiny">Keep this page bookmarked, link private — it re-verifies your payment, then regenerates here from the details saved on this device. ' +
       'Questions or a duplicate charge: <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a>. ' +
       'For entertainment only.</p>';
     el.innerHTML = html;
@@ -350,6 +428,16 @@
       '<p class="tiny" id="rf-note" aria-live="polite"></p></form>';
   }
 
+  function refusedHtml(reason) {
+    return '<p class="eyebrow">Full Masters\' Reading</p>' +
+      '<h2 class="verdict-headline">This reading needs a verified payment.</h2>' +
+      '<p class="muted">' + esc(reason) + '</p>' +
+      '<p><a class="btn btn-gold" href="index.html#verdict">Start the free comparison</a> ' +
+      '<a class="btn btn-ghost" href="index.html#pricing">Get the Full Masters\' Reading \u2014 $4.99</a></p>' +
+      '<p class="tiny">Already paid? Open the reading link from your Stripe success page, ' +
+      'or email <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a> with your receipt and we will help. ' +
+      'Keep your reading link private \u2014 it is your key to this page.</p>';
+  }
   function initReadingPage() {
     if (typeof document === "undefined") return;
     var el = document.getElementById("reading-app");
@@ -360,7 +448,6 @@
       Tarot: typeof FateTarotGreats !== "undefined" ? FateTarotGreats : null,
       deck: typeof TAROT_DECK !== "undefined" ? TAROT_DECK : []
     };
-    var saved = load();
     var formHost = document.getElementById("reading-form-host");
     function show(data) {
       renderReading(el, buildReading(data, deps));
@@ -389,28 +476,55 @@
         el.scrollIntoView({ behavior: "smooth" });
       });
     }
-    if (saved && (saved.sign || saved.birthDate)) {
-      show(saved);
-    } else {
-      el.innerHTML = '<p class="eyebrow">Full Masters\' Reading</p>' +
-        '<h2 class="verdict-headline">Interpretations according to the greats.</h2>' +
-        '<p class="muted">Ptolemy, Vettius Valens, Dorotheus of Sidon, Manilius, Abu Ma\'shar, William Lilly — ' +
-        'and the tarot greats Etteilla, Éliphas Lévi, Papus, A. E. Waite, Pamela Colman Smith, Crowley &amp; Harris, ' +
-        'Jodorowsky, Rachel Pollack. Enter your details and they read you, personalized.</p>';
-      if (formHost) formHost.innerHTML = formHtml(saved || {});
-      bindForm();
+    function refuse(reason) {
+      el.innerHTML = refusedHtml(reason);
+      if (formHost) formHost.innerHTML = "";
     }
+    var sessionId = sessionIdFromSearch(window.location.search);
+    if (!sessionId) {
+      refuse("No payment session was found in this link, so nothing has been generated. " +
+        "The free comparison is open to everyone; the full dossier opens after the $4.99 checkout.");
+      return;
+    }
+    el.innerHTML = '<p class="eyebrow">Full Masters\' Reading</p>' +
+      '<h2 class="verdict-headline">Verifying your payment with Stripe\u2026</h2>' +
+      '<p class="muted">One moment \u2014 your reading generates here as soon as payment is confirmed.</p>';
+    verifySession(sessionId).then(function (paid) {
+      if (!paid) {
+        refuse("Stripe does not show a completed $4.99 payment for this session, so the reading has not been generated.");
+        return;
+      }
+      trackStage("purchase_success");
+      var saved = load();
+      if (saved && (saved.sign || saved.birthDate)) {
+        show(saved);
+      } else {
+        el.innerHTML = '<p class="eyebrow">Payment verified</p>' +
+          '<h2 class="verdict-headline">Interpretations according to the greats.</h2>' +
+          '<p class="muted">Ptolemy, Vettius Valens, Dorotheus of Sidon, Manilius, Abu Ma\'shar, William Lilly \u2014 ' +
+          'and the tarot greats Etteilla, \u00c9liphas L\u00e9vi, Papus, A. E. Waite, Pamela Colman Smith, Crowley &amp; Harris, ' +
+          'Jodorowsky, Rachel Pollack. Your saved details were not on this device; enter them and they read you, personalized.</p>';
+        if (formHost) formHost.innerHTML = formHtml(saved || {});
+        bindForm();
+      }
+    }).catch(function () {
+      refuse("We could not reach the payment check just now, so we cannot confirm this session yet. " +
+        "You have not lost a paid reading \u2014 reload this page in a moment to verify again.");
+    });
   }
 
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", function () {
-        initCheckoutSave(); initReadingPage();
+        initCheckout(); initReadingPage();
       });
-    } else { initCheckoutSave(); initReadingPage(); }
+    } else { initCheckout(); initReadingPage(); }
   }
 
-  return { KEY: KEY, CHECKOUT_URL: CHECKOUT_URL, SUCCESS_URL: SUCCESS_URL,
+  return { KEY: KEY, WORKER_URL: WORKER_URL, CHECKOUT_ENDPOINT: CHECKOUT_ENDPOINT,
+    VERIFY_ENDPOINT: VERIFY_ENDPOINT, SUCCESS_URL: SUCCESS_URL,
+    sessionIdFromSearch: sessionIdFromSearch, startCheckout: startCheckout,
+    verifySession: verifySession,
     SIGNS: SIGNS, SIGN_META: SIGN_META, normalize: normalize, merge: merge,
     hasData: hasData, save: save, load: load, signMasters: signMasters,
     modernReading: modernReading, buildReading: buildReading };

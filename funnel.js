@@ -7,9 +7,10 @@
  * Honesty rules baked in:
  * - The masters are modern interpretations written for Fate Daily in each
  *   tradition. They are not quotations and not the masters' source texts.
- * - The $4.99 one-off Full Masters\' Reading is live via Stripe Payment
- *   Link checkout; personalized reading generated instantly on reading.html
-   from details saved on-device before checkout (Stripe emails the receipt).
+ * - The $4.99 one-off Full Masters' Reading checkout is created by the
+ *   fate-daily-verify Worker (Stripe Checkout Session); reading.html
+ *   verifies payment via the Worker before generating, from details
+ *   saved on-device before checkout (Stripe emails the receipt).
    The daily email signup is a plain
  *   mailto (see below), not a stored signup. Nothing here fakes analytics.
  * - Measurement is local and inspectable: URL parameters (utm_*, ref),
@@ -30,7 +31,7 @@
   "use strict";
 
   var WAITLIST_EMAIL = "fatedailyapp@gmail.com";
-  var CHECKOUT_URL = "https://buy.stripe.com/4gMaEX1Pp7O5e2U3f2awo00";
+  var WORKER_URL = "https://fate-daily-verify.fatedailyapp.workers.dev";
   var SITE_HOST = "fatedaily.app";
 
   var SIGNS = [
@@ -457,7 +458,7 @@
 
   var api = {
     SIGNS: SIGNS, FOCUSES: FOCUSES, ASTRO_MASTERS: ASTRO_MASTERS, TAROT_MASTERS: TAROT_MASTERS,
-    WAITLIST_EMAIL: WAITLIST_EMAIL, CHECKOUT_URL: CHECKOUT_URL, SITE_HOST: SITE_HOST,
+    WAITLIST_EMAIL: WAITLIST_EMAIL, WORKER_URL: WORKER_URL, SITE_HOST: SITE_HOST,
     hashString: hashString, signById: signById, focusById: focusById,
     todayKey: todayKey, verdictFor: verdictFor, compatVerdict: compatVerdict, archetypeFor: archetypeFor,
     parseParams: parseParams, buildUrl: buildUrl,
@@ -574,7 +575,8 @@
       '<div class="paid-sample"><p class="tiny">Illustrative sample dossier entry \u2014 not a calculated reading, not your placements:</p>' +
       '<table class="dossier-table">' + table + '</table>' +
       '<p class="tiny">Your dossier uses your computed placements and question. Modern interpretations in each historical tradition, clearly distinguished from the sources themselves; no invented quotations.</p></div>' +
-      '<p><a class="btn btn-gold" href="' + CHECKOUT_URL + '" data-event="checkout_click" data-checkout-interest="full-reading">Get the Full Masters\' Reading \u2014 $4.99</a></p>' +
+      '<p><button type="button" class="btn btn-gold" data-event="checkout_click" data-checkout-interest="full-reading">Get the Full Masters\' Reading \u2014 $4.99</button></p>' +
+      '<p class="tiny" data-checkout-status aria-live="polite"></p>' +
       '<p class="tiny">One payment, no subscription or auto-renewal. Secure checkout by Stripe; personalized reading instantly on this site, receipt by email.</p></div>';
   }
   function waitlistHtml(context) {
@@ -1015,10 +1017,10 @@
     });
   }
 
-  /* Pricing checkout buttons: live Stripe Payment Link, same tab. */
+  /* Pricing checkout buttons: paid.js POSTs to the verify Worker and
+   * redirects to Stripe; here we only record the funnel stages locally. */
   function initPricingWaitlist() {
     document.querySelectorAll("[data-checkout-interest]").forEach(function (el) {
-      el.setAttribute("href", CHECKOUT_URL);
       el.addEventListener("click", function () {
         track("pay_intent", { interest: el.getAttribute("data-checkout-interest"), price: "$4.99", live: true });
         track("checkout_click", { context: "pricing", interest: el.getAttribute("data-checkout-interest") });
