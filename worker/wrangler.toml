@@ -1,0 +1,6 @@
+name = "fate-daily-verify"
+main = "verify.js"
+compatibility_date = "2026-12-24"
+# Secrets are NOT stored here. Set via secure entry:
+#   wrangler secret put STRIPE_SECRET_KEY
+#   wrangler secret put STRIPE_WEBHOOK_SECRET
