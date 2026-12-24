@@ -7,7 +7,7 @@
  * Honesty rules baked in:
  * - The masters are modern interpretations written for Fate Daily in each
  *   tradition. They are not quotations and not the masters' source texts.
- * - The $4.99 one-off Full Masters' Reading checkout is created by the
+ * - The $4.99 one-off Council of Masters reading checkout is created by the
  *   fate-daily-verify Worker (Stripe Checkout Session); reading.html
  *   verifies payment via the Worker before generating, from details
  *   saved on-device before checkout (Stripe emails the receipt).
@@ -438,10 +438,10 @@
   function waitlistMailto(opts) {
     opts = opts || {};
     var interest = opts.interest === "full-reading"
-      ? "the $4.99 one-off Full Masters' Reading"
+      ? "the $4.99 one-off Council of Masters reading"
       : "tomorrow's comparison";
     var subject = opts.interest === "full-reading"
-      ? "Fate Daily: $4.99 Full Masters' Reading"
+      ? "Fate Daily: $4.99 Council of Masters reading"
       : "Fate Daily email signup: tomorrow's comparison";
     var lines = [
       "Add me to the Fate Daily email list for " + interest + ".",
@@ -567,7 +567,7 @@
     }).join("");
     return '<div class="paid-offer">' +
       '<p class="verdict-label">A personalized comparative dossier</p>' +
-      '<h3>The Full Masters\' Reading \u2014 $4.99, one-off</h3>' +
+      '<h3>The Council of Masters \u2014 $4.99, one-off</h3>' +
       '<p class="muted">You just compared two historical astrologers. The paid dossier runs all six astrologers ' +
       '(Ptolemy, Valens, Dorotheus, Manilius, Abu Ma\'shar, Lilly) and all eight tarot masters on your ' +
       'question and computed chart: placement, house, condition, activated technique, authority, primary source, ' +
@@ -575,7 +575,7 @@
       '<div class="paid-sample"><p class="tiny">Illustrative sample dossier entry \u2014 not a calculated reading, not your placements:</p>' +
       '<table class="dossier-table">' + table + '</table>' +
       '<p class="tiny">Your dossier uses your computed placements and question. Modern interpretations in each historical tradition, clearly distinguished from the sources themselves; no invented quotations.</p></div>' +
-      '<p><button type="button" class="btn btn-gold" data-event="checkout_click" data-checkout-interest="full-reading">Get the Full Masters\' Reading \u2014 $4.99</button></p>' +
+      '<p><button type="button" class="btn btn-gold" data-event="checkout_click" data-checkout-interest="full-reading">Get the Council of Masters \u2014 $4.99</button></p>' +
       '<p class="tiny" data-checkout-status aria-live="polite"></p>' +
       '<p class="tiny">One payment, no subscription or auto-renewal. Secure checkout by Stripe; personalized reading instantly on this site, receipt by email.</p></div>';
   }

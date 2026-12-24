@@ -1,4 +1,4 @@
-/* Fate Daily — paid Full Masters' Reading delivery, payment-verified.
+/* Fate Daily — paid Council of Masters reading delivery, payment-verified.
  * Checkout buttons POST to the fate-daily-verify Cloudflare Worker, which
  * creates a Stripe Checkout Session; the browser redirects to Stripe.
  * Before leaving, the visitor's sign/question/person/birth details are
@@ -365,7 +365,7 @@
     var d = r.data;
     var subject = [r.signName, d.focusLabel, d.person ? "re: " + d.person : ""]
       .filter(Boolean).join(" · ");
-    var html = '<p class="eyebrow">Your personalized Full Masters\' Reading' +
+    var html = '<p class="eyebrow">Your personalized Council of Masters reading' +
       (subject ? " · " + esc(subject) : "") + '</p>' +
       '<h2 class="verdict-headline">Six ancient masters read ' +
       esc(d.question || d.focusLabel || "your question") + ', compared.</h2>' +
@@ -429,11 +429,11 @@
   }
 
   function refusedHtml(reason) {
-    return '<p class="eyebrow">Full Masters\' Reading</p>' +
+    return '<p class="eyebrow">Council of Masters reading</p>' +
       '<h2 class="verdict-headline">This reading needs a verified payment.</h2>' +
       '<p class="muted">' + esc(reason) + '</p>' +
       '<p><a class="btn btn-gold" href="index.html#verdict">Start the free comparison</a> ' +
-      '<a class="btn btn-ghost" href="index.html#pricing">Get the Full Masters\' Reading \u2014 $4.99</a></p>' +
+      '<a class="btn btn-ghost" href="index.html#pricing">Get the Council of Masters \u2014 $4.99</a></p>' +
       '<p class="tiny">Already paid? Open the reading link from your Stripe success page, ' +
       'or email <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a> with your receipt and we will help. ' +
       'Keep your reading link private \u2014 it is your key to this page.</p>';
@@ -486,7 +486,7 @@
         "The free comparison is open to everyone; the full dossier opens after the $4.99 checkout.");
       return;
     }
-    el.innerHTML = '<p class="eyebrow">Full Masters\' Reading</p>' +
+    el.innerHTML = '<p class="eyebrow">Council of Masters reading</p>' +
       '<h2 class="verdict-headline">Verifying your payment with Stripe\u2026</h2>' +
       '<p class="muted">One moment \u2014 your reading generates here as soon as payment is confirmed.</p>';
     verifySession(sessionId).then(function (paid) {
