@@ -552,6 +552,10 @@ h2{font-family:var(--blackletter);font-weight:400;letter-spacing:.015em;text-tra
 .paid-sample{text-align:left;border:1px solid rgba(245,196,81,.3);border-radius:12px;padding:14px 16px;margin:14px 0;background:rgba(10,6,26,.45)}
 .paid-sample p{margin:.45em 0;color:var(--muted)}
 .paid-sample b{color:var(--text)}
+.dossier-table{width:100%;border-collapse:collapse;font-size:.95rem;line-height:1.45}
+.dossier-table th{text-align:left;vertical-align:top;padding:8px 10px 8px 0;color:var(--gold2);font-family:var(--display);font-weight:600;white-space:nowrap}
+.dossier-table td{padding:8px 0;color:var(--muted);border-top:1px solid rgba(245,196,81,.18)}
+@media(max-width:560px){.dossier-table th{white-space:normal}}
 .verdict-label{color:var(--gold);font-size:.74rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;margin:0}
 .verdict-side.new .verdict-label{color:#c4aaff}
 .verdict-tradition{color:var(--muted);font-family:var(--quote);font-size:1rem;margin:.15em 0 10px}

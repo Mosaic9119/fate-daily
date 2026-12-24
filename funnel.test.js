@@ -86,9 +86,17 @@ console.log("funnel.test.js: all passing (" + F.SIGNS.length + " signs x " + F.F
 const fs = require("fs");
 const funnelSrc = fs.readFileSync(__dirname + "/funnel.js", "utf8");
 assert.ok(funnelSrc.indexOf("paidOfferHtml(v)") > funnelSrc.indexOf("doctrineHtml(v)"), "paid offer after comparison");
-assert.ok(funnelSrc.includes("Sample of the format"), "honest paid sample present");
+assert.ok(funnelSrc.includes("Illustrative sample dossier entry"), "honest paid sample present");
+for (const label of ["Placement","House","Condition / dignity","Activated technique","Historical authority","Primary source","Interpretation","Method disagreement","Anthology, Book IV, chapter 11","Book II, chapters","not interchangeable","comparative dossier"]) {
+  assert.ok(funnelSrc.includes(label), "dossier sample includes " + label);
+}
+assert.ok(!/cosmic energy|destiny unlocking|universe has a message/i.test(funnelSrc), "no generic cosmic copy in funnel");
 assert.ok(funnelSrc.includes("all six astrologers") && funnelSrc.includes("eight tarot masters"), "sample names 14 masters");
 const css = fs.readFileSync(__dirname + "/styles.css", "utf8");
 assert.ok(/\.verdict-vs\{[^}]*top:0/.test(css) && !/\.verdict-vs\{[^}]*top:50%/.test(css), "compared badge on top border, not over text");
 const analytics = require("./analytics.js");
 assert.strictEqual(analytics.enabled, false, "analytics sends nothing until Cloudflare token/automatic enabled");
+for (const ev of ["comparison_complete","paid_offer_click","checkout_start"]) {
+  assert.ok(analytics.allowed.includes(ev), "analytics allowlist includes " + ev);
+  assert.ok(funnelSrc.includes('track("' + ev + '"'), "funnel tracks " + ev);
+}

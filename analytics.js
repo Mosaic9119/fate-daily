@@ -31,7 +31,8 @@
   var ALLOWED = {
     funnel_landing: 1, funnel_start: 1, verdict_complete: 1,
     verdict_viewed: 1, verdict_send: 1, recipient_complete: 1,
-    checkout_click: 1, pay_intent: 1, capture_intent: 1
+    checkout_click: 1, pay_intent: 1, capture_intent: 1,
+    comparison_complete: 1, paid_offer_click: 1, checkout_start: 1
   };
 
   if (TOKEN && typeof document !== "undefined") {
@@ -57,7 +58,7 @@
     } catch (e) { /* analytics never breaks the page */ }
   }
 
-  var api = { event: event, enabled: !!(TOKEN || AUTOMATIC) };
+  var api = { event: event, enabled: !!(TOKEN || AUTOMATIC), allowed: Object.keys(ALLOWED) };
   if (typeof module === "object" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.FateAnalytics = api;
 })();

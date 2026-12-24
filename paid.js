@@ -137,7 +137,7 @@
         reading:"Manilius sees " + m.name + " as one thread in a woven sky" + pair +
           ". On " + q + " he would not isolate your thread: pull here and " + who +
           " moves there. Your pattern in the weave is " + m.gift + "; the knot in it is " + m.shadow +
-          ". His counsel is cosmic patience with a craftsman's eye — find where your thread actually crosses the other life, tend that crossing, and stop pulling at ends that were never tied to you." },
+          ". His counsel is patience with a craftsman's eye — find where your thread actually crosses the other life, tend that crossing, and stop pulling at ends that were never tied to you." },
       { name:"Abu Ma'shar", work:"Great Introduction, 9th century",
         method:"Cycles and conjunctions: the long rhythm behind a day",
         reading:"Abu Ma'shar places " + q + " inside cycles longer than your mood. " + m.name +

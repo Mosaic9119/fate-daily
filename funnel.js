@@ -119,7 +119,7 @@
       { aMaster: "Dorotheus of Sidon", bMaster: "William Lilly", oldV: "The next bond is fated and near. Do not refuse it for pride.",
         oldB: "{aMaster} judges {aShort}: Venus in season does not knock twice, and the elected beginning matters. When the next person offers steadiness instead of sparks, take the omen at face value and begin at a good hour.",
         newV: "Near is not the same as perfected. Check who applies.",
-        newB: "{bMaster} checks {bShort} first: who applies toward you, and is there reception? Urgency is your oldest tell — {shadow} dresses itself as destiny. If they move toward you plainly, the matter perfects; if you must chase, it does not." },
+        newB: "{bMaster} checks {bShort} first: who applies toward you, and is there reception? Urgency is your oldest tell — {shadow} can look like a fixed fate when it is a repeating pattern. If they move toward you plainly, the matter perfects; if you must chase, it does not." },
       { aMaster: "Ptolemy", bMaster: "Manilius", oldV: "Guard the heart. This season tests it.",
         oldB: "{aMaster} reads {aShort}: affliction to the ruler {ruler} marks a testing season for {sign}, when affection offered now carries a hook. Keep counsel, keep coin, and let the season pass before you promise anything.",
         newV: "Guard the place where your heart restores.",
@@ -551,21 +551,32 @@
   /* $4.99 offer immediately after the free comparison (Dot review):
    * concrete sample of what paid adds, honest and labelled illustrative. */
   function paidOfferHtml(v) {
+    var rows = [
+      ["Placement", "Saturn at 14\u00b0 Aquarius (illustrative)"],
+      ["House", "Tenth house \u2014 career and public standing (natal chart)"],
+      ["Condition / dignity", "Saturn in its domicile: strong essential dignity in traditional rulership"],
+      ["Activated technique", "Annual profection: the year activates the tenth place; its ruler is lord of the year"],
+      ["Historical authority", "Vettius Valens, Hellenistic astrologer, 2nd century CE"],
+      ["Primary source", "Anthology, Book IV, chapter 11 (annual profections / lord of the year)"],
+      ["Interpretation", "In Valens' method the year's topics follow the activated place, and delivery follows the lord of the year's natal condition \u2014 here, a domiciled Saturn in the tenth."],
+      ["Method disagreement", "William Lilly would not start from the natal year at all for a specific question: in Christian Astrology, Book II, chapters XIX\u2013XXI, a horary chart is cast for the question, and significators, dignity, reception and applying aspects judge whether the matter perfects. Natal timing and horary judgment need different inputs; they are not interchangeable, and the dossier keeps them separate. Electional timing (choosing a moment) is a third input again."]
+    ];
+    var table = rows.map(function (r) {
+      return '<tr><th scope="row">' + r[0] + '</th><td>' + r[1] + '</td></tr>';
+    }).join("");
     return '<div class="paid-offer">' +
-      '<p class="verdict-label">All fourteen masters, on you</p>' +
-      '<h3>The Full Masters\' Reading — $4.99, one-off</h3>' +
-      '<p class="muted">You just compared two masters. The paid reading runs all six astrologers ' +
+      '<p class="verdict-label">A personalized comparative dossier</p>' +
+      '<h3>The Full Masters\' Reading \u2014 $4.99, one-off</h3>' +
+      '<p class="muted">You just compared two historical astrologers. The paid dossier runs all six astrologers ' +
       '(Ptolemy, Valens, Dorotheus, Manilius, Abu Ma\'shar, Lilly) and all eight tarot masters on your ' +
-      'question and your computed chart placements, with each method and its source named.</p>' +
-      '<div class="paid-sample"><p class="tiny">Sample of the format — illustrative placements, not yours:</p>' +
-      '<p><b>Your placements:</b> Sun in Capricorn, Moon in Libra, Saturn ruling the chart.</p>' +
-      '<p><b>Vettius Valens</b> (Anthology — lots and profections): the year profects to a Saturn-ruled place, so timing, not effort, is the lever.</p>' +
-      '<p><b>William Lilly</b> (Christian Astrology — significators and reception): who applies to whom decides whether the matter perfects, and when.</p>' +
-      '<p class="tiny">Every master gets that treatment: placement, method, source, interpretation — then where they differ and why.</p></div>' +
-      '<p><a class="btn btn-gold" href="' + CHECKOUT_URL + '" data-event="checkout_click" data-checkout-interest="full-reading">Get the Full Masters\' Reading — $4.99</a></p>' +
+      'question and computed chart: placement, house, condition, activated technique, authority, primary source, ' +
+      'interpretation, and where the methods disagree \u2014 not longer poetic paragraphs.</p>' +
+      '<div class="paid-sample"><p class="tiny">Illustrative sample dossier entry \u2014 not a calculated reading, not your placements:</p>' +
+      '<table class="dossier-table">' + table + '</table>' +
+      '<p class="tiny">Your dossier uses your computed placements and question. Modern interpretations in each historical tradition, clearly distinguished from the sources themselves; no invented quotations.</p></div>' +
+      '<p><a class="btn btn-gold" href="' + CHECKOUT_URL + '" data-event="checkout_click" data-checkout-interest="full-reading">Get the Full Masters\' Reading \u2014 $4.99</a></p>' +
       '<p class="tiny">One payment, no subscription or auto-renewal. Secure checkout by Stripe; personalized reading instantly on this site, receipt by email.</p></div>';
   }
-
   function waitlistHtml(context) {
     return '<div class="waitlist-box">' +
       '<h3>Tomorrow\'s verdict, by email</h3>' +
@@ -641,6 +652,7 @@
     }
     track("verdict_viewed", { sign: v.sign, focus: v.focus, card: v.cardName || undefined, shared: !!opts.shared });
     if (!opts.shared) track("verdict_complete", { sign: v.sign, focus: v.focus, archetype: v.archetype ? v.archetype.label : undefined });
+    if (!opts.shared) track("comparison_complete", {});
   }
 
   function renderCompatResult(app, pair) {
@@ -1010,6 +1022,8 @@
       el.addEventListener("click", function () {
         track("pay_intent", { interest: el.getAttribute("data-checkout-interest"), price: "$4.99", live: true });
         track("checkout_click", { context: "pricing", interest: el.getAttribute("data-checkout-interest") });
+        track("paid_offer_click", {});
+        track("checkout_start", {});
       });
     });
   }
