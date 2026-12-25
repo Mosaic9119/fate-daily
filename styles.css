@@ -1,6 +1,6 @@
 :root{
   /* Midnight Imperial palette (Astra spec, 2026-12-24) */
-  --bg:#140D20; --bg2:#201334; --panel:rgba(48,27,73,.55); --line:rgba(212,175,103,.34);
+  --bg:#0A0614; --bg2:#201334; --panel:rgba(48,27,73,.55); --line:rgba(212,175,103,.34);
   --text:#E8DCC4; --muted:#C2B498; --gold:#D4AF67; --gold2:#EAD9AE;
   --parchment:#E8DCC4; --violet:#301B49; --violet-deep:#1E1130;
   --accent:#A98BD4; --radius:20px;
@@ -627,7 +627,7 @@ main,.panel,.result,.reading-card,.chart-card,.chart-table-wrap{max-width:100%;m
 .site-tabs{position:sticky;top:0;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:10px 16px;scrollbar-width:none;background:rgba(20,13,32,.92);backdrop-filter:blur(10px);border-bottom:1px solid rgba(212,175,103,.22)}
 .site-tabs::-webkit-scrollbar{display:none}
 .site-tabs [role=tab]{flex:1 0 auto;min-height:48px;padding:12px 18px;border-radius:999px;border:1px solid rgba(169,139,212,.45);background:rgba(33,20,54,.65);color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
-.site-tabs [role=tab][aria-selected=true]{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#140D20;border-color:var(--gold)}
+.site-tabs [role=tab][aria-selected=true]{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#0A0614;border-color:var(--gold)}
 .site-tabs [role=tab]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .tab-panel[hidden]{display:none}
 @media(min-width:760px){.site-tabs{justify-content:center}}
@@ -663,7 +663,7 @@ main,.panel,.result,.reading-card,.chart-card,.chart-table-wrap{max-width:100%;m
 
 /* ============================================================
    MIDNIGHT IMPERIAL — Astra visual overhaul (2026-12-24)
-   Palette: #140D20 bg · #D4AF67 gold · #E8DCC4 parchment · #301B49 violet
+   Palette: #0A0614 bg · #D4AF67 gold · #E8DCC4 parchment · #301B49 violet
    Mobile-first, generous spacing. Pirata One for SHORT headings
    (logo, hero, master names) only; section headings and body stay
    in clean readable faces.

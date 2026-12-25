@@ -7,7 +7,7 @@
 .module-head h2{font-family:"Pirata One",serif;font-weight:400;font-size:1.9rem}
 .badge{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800;
   padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--gold);white-space:nowrap}
-.badge.free{color:#140D20;background:linear-gradient(180deg,var(--gold2),var(--gold))}
+.badge.free{color:#0A0614;background:linear-gradient(180deg,var(--gold2),var(--gold))}
 .lesson{border:1px solid rgba(212,175,103,.22);border-radius:16px;margin:10px 0;
   background:rgba(26,17,42,.55);overflow:hidden}
 .lesson>button{width:100%;text-align:left;background:none;border:0;color:var(--text);
@@ -50,7 +50,7 @@
 .school-tabs{position:sticky;top:64px;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;margin:18px 0 6px;scrollbar-width:none;background:linear-gradient(180deg,rgba(20,13,32,.92),rgba(20,13,32,.75));backdrop-filter:blur(8px)}
 .school-tabs::-webkit-scrollbar{display:none}
 .school-tabs [role=tab]{flex:1 0 auto;min-height:48px;padding:12px 18px;border-radius:999px;border:1px solid rgba(169,139,212,.45);background:rgba(33,20,54,.65);color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
-.school-tabs [role=tab][aria-selected=true]{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#140D20;border-color:var(--gold)}
+.school-tabs [role=tab][aria-selected=true]{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#0A0614;border-color:var(--gold)}
 .school-tabs [role=tab]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 [role=tabpanel][hidden]{display:none}
 .progress-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(169,139,212,.25)}
