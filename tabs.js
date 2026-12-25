@@ -1,16 +1,15 @@
-/* Fate Daily site tabs: Reading / Chart / Tarot / School / Daily / Shop.
+/* Fate Daily site tabs: Reading / Chart / Tarot / School / Daily.
    Groups existing sections into tab panels at runtime; every feature,
    id, price and link is preserved. Deep links (#chart, #daily, ...)
    open the right tab and scroll to the section. */
 (function () {
   "use strict";
   var GROUPS = [
-    { id: "reading", label: "Reading", sections: ["verdict", "year2027", "pricing", "promise"] },
+    { id: "reading", label: "Reading", sections: ["verdict", "empire", "council", "year2027", "pricing", "promise"] },
     { id: "chart", label: "Chart", sections: ["chart", "greats", "compare", "compat", "zodiac"] },
     { id: "tarot", label: "Tarot", sections: ["free", "tarot-greats"] },
     { id: "school", label: "School", sections: [] },
-    { id: "daily", label: "Daily", sections: ["daily"] },
-    { id: "shop", label: "Shop", sections: ["shop"] }
+    { id: "daily", label: "Daily", sections: ["daily"] }
   ];
   var SECTION_TAB = {};
   GROUPS.forEach(function (g) { g.sections.forEach(function (s) { SECTION_TAB[s] = g.id; }); });
@@ -23,7 +22,7 @@
       'Chaldeans and Babylonians to Lilly, Mamluk cards to Pollack, houses, nodes, aspects, dignities, ' +
       'and how each master actually read, step by step. 37 lessons, first module free.</p>' +
       '<p><a class="btn btn-gold" href="school.html">Open the School — first module free</a></p>' +
-      '<p class="tiny">Paid modules are paused while access is being built properly. The $4.99 Full Masters\' Reading stays on the Reading tab.</p>' +
+      '<p class="tiny">Paid modules are paused while access is being built properly. The $4.99 Council of Masters stays on the Reading tab.</p>' +
       '</section>';
   }
 

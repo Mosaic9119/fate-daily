@@ -53,7 +53,7 @@ main{max-width:780px;margin:0 auto;padding:0 16px 44px}
 }
 .hero-bg{
   position:absolute;inset:-6%;z-index:-2;
-  background:url("hero.webp") center 32%/cover no-repeat;
+  background:url("empire-hero.jpg") center 38%/cover no-repeat;
   animation:kenburns 26s ease-in-out infinite alternate;
   will-change:transform;
 }
@@ -640,3 +640,21 @@ main,.panel,.result,.reading-card,.chart-card,.chart-table-wrap{max-width:100%;m
 .hero-offer-card strong{font-size:1.02rem}
 .hero-offer-card span:last-child{color:#d8cff5;font-size:.9rem;line-height:1.4}
 @media(max-width:560px){.hero-offer{gap:9px}.hero-offer-card{padding:13px 14px}.hero-offer-price{font-size:1.55rem}.hero-offer-card span:last-child{font-size:.82rem}}
+
+/* Fate Daily Empire visible identity */
+.empire-principle{font-family:var(--quote);font-style:italic;font-size:1.15rem;color:var(--gold2);text-align:center;margin:14px auto;max-width:34em;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+.empire-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:20px}
+@media(min-width:680px){.empire-grid{grid-template-columns:repeat(4,1fr)}}
+.empire-card{padding:20px 14px;text-align:center;border:1px solid rgba(245,196,81,.45);border-radius:16px;background:linear-gradient(165deg,rgba(52,34,104,.55),rgba(16,10,40,.82))}
+.empire-card svg{width:46px;height:46px;fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.empire-card h3{font-family:var(--blackletter);font-weight:400;font-size:1.45rem;margin:.35em 0 .2em;color:var(--gold2)}
+.empire-card p{color:#d8cff5;font-size:.9rem;line-height:1.45;margin:.2em 0 .7em}
+.empire-status{display:inline-block;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);border:1px solid rgba(245,196,81,.4);border-radius:999px;padding:3px 10px}
+.empire-status.live{color:#2a1c00;background:linear-gradient(180deg,var(--gold2),var(--gold));font-weight:800}
+.council-grid{display:grid;gap:16px;margin-top:20px}
+@media(min-width:680px){.council-grid{grid-template-columns:repeat(3,1fr)}}
+.council-card{overflow:hidden;border:1px solid rgba(245,196,81,.5);border-radius:16px;background:rgba(16,10,40,.85);padding-bottom:16px}
+.council-card img{width:100%;height:280px;object-fit:cover;object-position:top;filter:sepia(.25) contrast(1.05)}
+.council-card h3{font-family:var(--blackletter);font-weight:400;font-size:1.6rem;margin:.5em 16px .1em;color:var(--gold2)}
+.council-card p{margin:.25em 16px;color:#d8cff5;font-size:.92rem}
+.council-work{font-family:var(--quote);font-style:italic;color:var(--gold)!important}
