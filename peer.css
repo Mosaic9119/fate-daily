@@ -1,15 +1,15 @@
 /* Fate Daily Peer Review — gold/violet, mobile-first, emoji-free */
-.peer-card{border:1px solid rgba(245,196,81,.22);border-radius:16px;margin:18px 0;padding:18px 16px;background:rgba(20,13,46,.55)}
+.peer-card{border:1px solid rgba(212,175,103,.22);border-radius:16px;margin:18px 0;padding:18px 16px;background:rgba(26,17,42,.55)}
 .peer-card h3{font-family:"Pirata One",serif;font-weight:400;font-size:1.6rem;color:var(--gold2);margin:.2em 0 .5em}
 .peer-card label{display:block;margin:12px 0;font-weight:650}
-.peer-card input,.peer-card select,.peer-card textarea{width:100%;box-sizing:border-box;margin-top:6px;padding:12px 14px;border-radius:12px;border:1px solid rgba(155,123,255,.45);background:rgba(13,10,26,.7);color:var(--text);font:inherit;min-height:48px}
+.peer-card input,.peer-card select,.peer-card textarea{width:100%;box-sizing:border-box;margin-top:6px;padding:12px 14px;border-radius:12px;border:1px solid rgba(169,139,212,.45);background:rgba(20,13,32,.7);color:var(--text);font:inherit;min-height:48px}
 .peer-card textarea{min-height:0}
 .peer-stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.peer-stats span{border:1px solid rgba(155,123,255,.4);border-radius:999px;padding:6px 12px}
+.peer-stats span{border:1px solid rgba(169,139,212,.4);border-radius:999px;padding:6px 12px}
 .peer-stats b{color:var(--gold)}
 .peer-grid{display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0}
 @media(min-width:640px){.peer-grid{grid-template-columns:1fr 1fr 1fr}}
-.peer-dim{display:flex;justify-content:space-between;gap:10px;border:1px solid rgba(155,123,255,.3);border-radius:12px;padding:10px 12px;background:rgba(34,22,72,.5)}
+.peer-dim{display:flex;justify-content:space-between;gap:10px;border:1px solid rgba(169,139,212,.3);border-radius:12px;padding:10px 12px;background:rgba(33,20,54,.5)}
 .peer-dim b{color:var(--gold2);white-space:nowrap}
-.peer-sub{border-top:1px solid rgba(155,123,255,.3);padding:16px 0}
+.peer-sub{border-top:1px solid rgba(169,139,212,.3);padding:16px 0}
 .peer-sub h4{color:var(--gold2);margin:.3em 0}

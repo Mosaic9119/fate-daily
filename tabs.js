@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   var GROUPS = [
-    { id: "reading", label: "Reading", sections: ["verdict", "empire", "council", "year2027", "pricing", "promise"] },
+    { id: "reading", label: "Reading", sections: ["verdict", "empire", "council", "synthesis", "archives", "year2027", "pricing", "promise"] },
     { id: "chart", label: "Chart", sections: ["chart", "greats", "compare", "compat", "zodiac"] },
     { id: "tarot", label: "Tarot", sections: ["free", "tarot-greats"] },
     { id: "school", label: "School", sections: [] },

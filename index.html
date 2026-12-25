@@ -12,11 +12,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Cinzel:wght@500;600;700;800&family=Cinzel+Decorative:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=IM+Fell+English:ital@0;1&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261224-empire">
+<link rel="stylesheet" href="styles.css?v=20261224-imperial">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0d0a1a">
+<meta name="theme-color" content="#140D20">
 <script src="native.js"></script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230d0a1a'/%3E%3Cpath d='M68 18a34 34 0 1 0 14 46A40 40 0 0 1 68 18z' fill='%23f5c451'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23140D20'/%3E%3Cpath d='M68 18a34 34 0 1 0 14 46A40 40 0 0 1 68 18z' fill='%23f5c451'/%3E%3C/svg%3E">
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
@@ -77,14 +77,14 @@
     <h2>One question. Centuries of wisdom.</h2>
     <p class="empire-principle">Never provide an interpretation without explaining the wisdom behind it.</p>
     <div class="empire-grid">
-      <article class="empire-card"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15"/><path d="M24 9v30M9 24h30M14 14l20 20M34 14L14 34"/></svg><h3>The Oracle</h3><p>Personalized astrological readings.</p><span class="empire-status live">Live</span></article>
-      <article class="empire-card"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 38h32M12 38V20M24 38V14M36 38V20M6 20l18-12 18 12"/></svg><h3>The Council</h3><p>Comparative interpretation by the historical masters.</p><span class="empire-status live">Live — $4.99</span></article>
-      <article class="empire-card"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="17" cy="24" r="10"/><circle cx="31" cy="24" r="10"/></svg><h3>The Synastry</h3><p>Love and relationship compatibility.</p><span class="empire-status live">Live</span></article>
-      <article class="empire-card"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="6" width="22" height="36" rx="3"/><path d="M24 14l2.5 6 6 .5-4.5 4 1.5 6L24 27l-5.5 3.5L20 24.5 15.5 20.5l6-.5z"/></svg><h3>The Arcana</h3><p>Tarot and symbolism.</p><span class="empire-status live">Live</span></article>
-      <article class="empire-card"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 14c6-3 11-3 16 1 5-4 10-4 16-1v24c-6-3-11-3-16 1-5-4-10-4-16-1zM24 15v24"/></svg><h3>The Academy</h3><p>Structured esoteric education. First module free; paid modules paused.</p><span class="empire-status">Forthcoming — paused</span></article>
-      <article class="empire-card"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 8h24v32H12zM18 16h12M18 23h12M18 30h8"/></svg><h3>The Archives</h3><p>Historical texts and documented teachings.</p><span class="empire-status">Forthcoming</span></article>
-      <article class="empire-card"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h24v36H14zM14 6v36M20 15h12M20 22h12"/></svg><h3>The Book of Fate</h3><p>Your evolving personal journal.</p><span class="empire-status">Forthcoming</span></article>
-      <article class="empire-card"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="7"/></svg><h3>The Inner Circle</h3><p>Premium membership.</p><span class="empire-status">Forthcoming</span></article>
+      <a class="empire-card" href="#verdict"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15"/><path d="M24 9v30M9 24h30M14 14l20 20M34 14L14 34"/></svg><div class="empire-text"><h3>The Oracle</h3><p>Personalized astrological readings.</p><span class="empire-status live">Live</span></div></a>
+      <a class="empire-card" href="#council"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 38h32M12 38V20M24 38V14M36 38V20M6 20l18-12 18 12"/></svg><div class="empire-text"><h3>The Council</h3><p>Comparative interpretation by the historical masters.</p><span class="empire-status live">Live — $4.99</span></div></a>
+      <a class="empire-card" href="#compare"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="17" cy="24" r="10"/><circle cx="31" cy="24" r="10"/></svg><div class="empire-text"><h3>The Synastry</h3><p>Love and relationship compatibility.</p><span class="empire-status live">Live</span></div></a>
+      <a class="empire-card" href="#tarot-greats"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="6" width="22" height="36" rx="3"/><path d="M24 14l2.5 6 6 .5-4.5 4 1.5 6L24 27l-5.5 3.5L20 24.5 15.5 20.5l6-.5z"/></svg><div class="empire-text"><h3>The Arcana</h3><p>Tarot and symbolism.</p><span class="empire-status live">Live</span></div></a>
+      <a class="empire-card" href="school.html"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 14c6-3 11-3 16 1 5-4 10-4 16-1v24c-6-3-11-3-16 1-5-4-10-4-16-1zM24 15v24"/></svg><div class="empire-text"><h3>The Academy</h3><p>Structured esoteric education. First module free; paid modules paused.</p><span class="empire-status">Forthcoming — paused</span></div></a>
+      <a class="empire-card" href="#archives"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 8h24v32H12zM18 16h12M18 23h12M18 30h8"/></svg><div class="empire-text"><h3>The Archives</h3><p>Historical texts and documented teachings.</p><span class="empire-status">Forthcoming</span></div></a>
+      <a class="empire-card" href="#book-of-fate"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h24v36H14zM14 6v36M20 15h12M20 22h12"/></svg><div class="empire-text"><h3>The Book of Fate</h3><p>Your evolving personal journal.</p><span class="empire-status">Forthcoming</span></div></a>
+      <a class="empire-card" href="#pricing"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="7"/></svg><div class="empire-text"><h3>The Inner Circle</h3><p>Premium membership.</p><span class="empire-status">Forthcoming</span></div></a>
     </div>
   </section>
 
@@ -93,11 +93,58 @@
     <p class="eyebrow">The Council of Masters</p>
     <h2>Where they agree. Where they disagree. Why.</h2>
     <div class="council-grid">
-      <article class="council-card"><img src="ptolemy-engraving.jpg" alt="Engraving of Claudius Ptolemy" loading="lazy"><h3>Claudius Ptolemy</h3><p class="council-work">The Tetrabiblos</p><p>Planetary configurations, temperament, and relationship significators.</p></article>
-      <article class="council-card"><img src="valens-engraving.jpg" alt="Engraving of Vettius Valens with an armillary sphere" loading="lazy"><h3>Vettius Valens</h3><p class="council-work">The Anthologies</p><p>Lots, planetary conditions, profections, and activated periods.</p></article>
-      <article class="council-card"><img src="lilly-engraving.jpg" alt="Engraving of William Lilly" loading="lazy"><h3>William Lilly</h3><p class="council-work">Christian Astrology (1647)</p><p>Traditional significators, planetary dignity, reception, and applying aspects.</p></article>
+      <article class="council-card"><img src="ptolemy-engraving.jpg" alt="Engraving of Claudius Ptolemy" loading="lazy"><div class="council-text"><p class="council-era">Alexandria · 2nd century CE</p><h3>Claudius Ptolemy</h3><p class="council-source">Source · Tetrabiblos</p><p class="council-work">The Tetrabiblos</p><p>Planetary configurations, temperament, and relationship significators.</p></div></article>
+      <article class="council-card"><img src="valens-engraving.jpg" alt="Engraving of Vettius Valens with an armillary sphere" loading="lazy"><div class="council-text"><p class="council-era">Antioch &amp; Alexandria · 2nd century CE</p><h3>Vettius Valens</h3><p class="council-source">Source · Anthology</p><p class="council-work">The Anthologies</p><p>Lots, planetary conditions, profections, and activated periods.</p></div></article>
+      <article class="council-card"><img src="lilly-engraving.jpg" alt="Engraving of William Lilly" loading="lazy"><div class="council-text"><p class="council-era">London · 1602–1681</p><h3>William Lilly</h3><p class="council-source">Source · Christian Astrology, 1647</p><p class="council-work">Christian Astrology (1647)</p><p>Traditional significators, planetary dignity, reception, and applying aspects.</p></div></article>
     </div>
     <p class="muted">The Council’s analysis maps agreement, disagreement, and the principles behind the difference — all 14 masters, chart analysis, source references. <a href="#pricing">Enter the Council — $4.99</a></p>
+  </section>
+
+
+  <!-- SYNTHESIS: where the Council converges and parts -->
+  <section id="synthesis" class="panel highlight reveal">
+    <p class="eyebrow">The Synthesis</p>
+    <h2>Where they agree. Where they part. Why.</h2>
+    <p class="synthesis-copy">Fourteen masters do not give fourteen copies of one answer. They read the same chart through different instruments — temperament and configuration, lots and profections, election and horary judgment, image and story — and the synthesis is the map of where those instruments converge, where they part, and what each method is actually measuring.</p>
+    <div class="synthesis-points">
+      <div class="synthesis-point"><h3>Convergence</h3><p>Where independent methods land on the same theme, the reading treats it as load-bearing — named as agreement, with the methods that produced it.</p></div>
+      <div class="synthesis-point"><h3>Divergence</h3><p>Where they part, the difference is explained from doctrine: what each method looks at, what it treats as fixed, and what it treats as changeable.</p></div>
+    </div>
+    <div class="synthesis-cta">
+      <a class="btn btn-gold" href="#pricing">Enter the Council — $4.99</a>
+      <p class="price-line">All 14 masters on your chart and your question. One payment, no subscription.</p>
+    </div>
+  </section>
+
+
+  <!-- ARCHIVES: manuscript-led editorial -->
+  <section id="archives" class="panel reveal">
+    <p class="eyebrow">From the Archives</p>
+    <h2>Manuscripts before horoscopes</h2>
+    <figure class="archives-figure">
+      <img src="assets/tetrabiblos-manuscript.jpg" alt="Manuscript page of Ptolemy's Tetrabiblos" loading="lazy">
+      <figcaption>The Tetrabiblos in manuscript — the text behind the Council's oldest voice.</figcaption>
+    </figure>
+    <div class="archives-cols">
+      <p>Every interpretation in the Council traces to a text that can be opened: a book, a chapter, a passage copied by hand for a thousand years before it was ever printed. The Archives is where those sources live in the open — historical texts and documented teachings, presented as editorial, not decoration.</p>
+      <p>The full library is forthcoming. It opens manuscript by manuscript, each entry carrying its source label the same way the Council carries its own: work, book, and chapter, so a reader can check the doctrine against the page it came from.</p>
+    </div>
+    <ul class="archives-list">
+      <li><b>Tetrabiblos</b><span>Claudius Ptolemy · Books I–IV</span></li>
+      <li><b>Anthology</b><span>Vettius Valens · Books I–IX</span></li>
+      <li><b>Christian Astrology</b><span>William Lilly · London, 1647</span></li>
+      <li><b>Carmen Astrologicum</b><span>Dorotheus of Sidon · Books I–V</span></li>
+    </ul>
+    <p><span class="empire-status">Forthcoming</span></p>
+    <div class="book-fate" id="book-of-fate">
+      <img src="assets/book-of-fate-journal.jpg" alt="A black and gold Book of Fate journal" loading="lazy">
+      <div>
+        <p class="eyebrow">The Book of Fate</p>
+        <h3>Your chart is only the first page</h3>
+        <p class="muted">A personal journal that grows with every reading: your chart, your Council syntheses, your daily cards — kept in one volume, in order, yours. Forthcoming, after the Council proves itself.</p>
+        <p><span class="empire-status">Forthcoming</span></p>
+      </div>
+    </div>
   </section>
 
   <!-- DAILY -->

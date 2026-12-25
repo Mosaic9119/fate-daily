@@ -48,3 +48,6 @@ Campaigns: When Masters Disagree (1,500 years same chart), Book of Fate (chart o
 Voice: mysterious not gimmicky, scholarly not intimidating, luxurious not pretentious. Avoid unlock destiny/AI horoscopes/universe message/find future/buy now; use explore wisdom/historical interpretations/masters taught/traditional interpretation/Enter the Council.
 Welcome post text saved in Dot video; publish when carousel pinned.
 Spend: stay Plus, no Pro upgrade before first sale/usage limits interfere.
+
+## The Emporium (Astra decision 2026-12-24 Slack)
+Retain timed crystal/amulet commerce as future division The Emporium. Historically sourced event calendar, verified correspondences, real products/prices, reliable partners, affiliate disclosures, no unsupported claims, no Month 1 inventory spend, no unfinished public storefront. Focus Council/conversion/payment/acquisition. Fonts: Pirata One blackletter headings/branding, clean readable body. Mosaic wants app looking like Astra design video.
