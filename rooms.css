@@ -122,3 +122,27 @@ body[data-room]::before {
 @media (max-width: 1100px) {
   [data-room] .school-tabs { top: 0; }
 }
+
+/* Astra: approved panorama artwork and accessible mobile controls. */
+[data-room] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) {
+  background-color:#142b4a; color:#f3e8d3; border-color:#806b43;
+}
+[data-room] :is(input,select,textarea,button,a):focus-visible {
+  outline:2px solid #d4af67; outline-offset:3px;
+}
+[data-room="journal"] main button {
+  background:#142b4a; color:#f3e8d3; border:1px solid #d4af67;
+  border-radius:8px; padding:10px 14px; font:inherit; cursor:pointer;
+  max-width:100%; white-space:normal;
+}
+[data-room="journal"] main button:hover {background:#203e60;}
+@media(max-width:699px) {
+  [data-room] :is(.site-header,.topbar) {position:relative; inset:auto; height:auto; min-height:0; overflow:visible;}
+  [data-room] :is(.site-header,.topbar) nav {display:flex; flex-wrap:wrap; width:100%; min-width:0; gap:4px 10px;}
+  [data-room] :is(.site-header,.topbar) nav a {flex:0 0 auto; min-height:40px; display:inline-flex; align-items:center;}
+  [data-room] .site-tabs {display:flex; flex-wrap:wrap; height:auto; overflow:visible;}
+  [data-room] .site-tabs [role=tab] {flex:0 0 auto; min-height:40px;}
+  [data-room="editions"] {--offset:0px;}
+  [data-room="journal"],[data-room="circle"],[data-room="synastry"] {--offset:0px;}
+  [data-room="journal"] main button {margin:4px 4px 4px 0;}
+}
