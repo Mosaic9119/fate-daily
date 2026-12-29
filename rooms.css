@@ -1,0 +1,124 @@
+[data-room="observatory"] { --art: url("assets/rooms/observatory.webp"); }
+[data-room="oracle"] { --art: url("assets/rooms/oracle.webp"); }
+[data-room="arcana"] { --art: url("assets/rooms/arcana.webp"); }
+[data-room="synastry"] { --art: url("assets/rooms/synastry.webp"); }
+[data-room="university"] { --art: url("assets/rooms/university.webp"); }
+[data-room="archives"] { --art: url("assets/rooms/archives.webp"); }
+[data-room="editions"] { --art: url("assets/rooms/editions.webp"); }
+[data-room="journal"] { --art: url("assets/rooms/journal.webp"); }
+[data-room="circle"] { --art: url("assets/rooms/circle.webp"); }
+
+body[data-room] {
+  --entrance: clamp(130px, 25svh, 280px);
+  --paper: rgba(10, 26, 46, .94);
+  background: #081323;
+  color: #f3e8d3;
+  isolation: isolate;
+}
+/* A fixed layer keeps the artwork independent of long books and readings. */
+body[data-room]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(#08132312, #08132348 52%, #081323a6),
+              var(--art) center 30% / cover no-repeat;
+}
+[data-room] :is(.glow, #stars) { opacity: .14; }
+[data-room] :is(.site-header, .topbar, .site-tabs, footer) {
+  background: #0c1c31;
+  border-color: #806b43;
+}
+[data-room] .site-header, [data-room] .site-header nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+[data-room] .site-header {
+  justify-content: space-between;
+  padding: 16px clamp(16px,4vw,48px);
+  border-bottom: 1px solid #806b43;
+}
+[data-room] .site-header a {
+  color: #e8dcc4;
+  text-decoration: none;
+  line-height: 1.5;
+  padding: 6px 8px;
+  font-size: .9rem;
+}
+[data-room] .site-header .brand {
+  font: 700 1.35rem Cinzel, Georgia, serif;
+  color: #d4af67;
+}
+[data-room] header a:is(:hover,:focus-visible) {
+  color: white;
+  outline: 1px solid #d4af67;
+  outline-offset: 3px;
+}
+[data-room] main { padding-top: var(--entrance); }
+[data-room] :is(.panel, .school-hero, .hero) {
+  background: var(--paper);
+  border: 1px solid #d4af677a;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 16px 45px #03091070;
+}
+[data-room] main.panel {
+  width: calc(100% - 32px);
+  max-width: 980px;
+  margin: var(--entrance) auto 48px;
+  padding: clamp(18px,4vw,48px);
+}
+[data-room] .school-hero { padding: 32px 16px; }
+[data-room] .hero { width: 100%; margin: 0; padding: 32px 18px; }
+[data-room] .hero-bg { opacity: .2; }
+[data-room] .hero-overlay { background: linear-gradient(transparent,#0c1c31); }
+[data-room] h1 { font-size: clamp(2.25rem, 8vw, 4.5rem); color: #f4db9c; }
+[data-room] .panel a:not(.btn, .button, .empire-card), [data-room] footer a { color: #ecd192; }
+[data-room] :is(#compare, #editions) { margin-top: calc(var(--entrance) + 70px); }
+[data-room] :is(.tab-panel > section, #editions) { scroll-margin-top: min(38svh, 320px); }
+[data-room] .topbar:has(+ .site-tabs) { position: relative; }
+[data-room] .site-tabs [role=tab][aria-selected=false] { background:#132c49; border-color:#806b43; }
+@media (max-width: 699px) {
+  [data-room] .site-header nav { gap: 4px; }
+  [data-room] .site-header { gap: 6px; }
+  [data-room] .site-tabs { gap: 4px; padding: 6px; }
+  [data-room] .site-tabs [role=tab] { padding: 8px 5px; font-size: .8rem; }
+  [data-room] .panel { padding-inline: 16px; }
+}
+
+/* Keep link boxes as wide as their labels despite the site's min-width reset. */
+[data-room] .topbar :is(.logo, nav a, .logo-mark) { flex: none; }
+@media (max-width: 1100px) {
+  [data-room] .topbar { flex-wrap: wrap; position: relative; gap: 8px; }
+  [data-room] .topbar nav { width: 100%; flex-wrap: wrap; gap: 4px 14px; }
+  [data-room] .topbar nav a { display: flex; align-items: center; min-height: 32px; }
+  [data-room] .topbar nav a:not(.nav-cta) { color: #e8dcc4; }
+}
+
+/* Frame each engraving's focal point in the opening above the text. */
+[data-room="oracle"] { --focus: 43%; }
+[data-room="arcana"] { --focus: 50%; }
+[data-room="journal"] { --focus: 97%; }
+[data-room="editions"] { --focus: 49%; }
+[data-room="synastry"] { --focus: 8%; }
+[data-room="circle"] { --focus: 82%; }
+@media (min-aspect-ratio: 1/1) {
+  body[data-room]::before { background-position: center, center var(--focus, 30%); }
+}
+@media (max-aspect-ratio: 2/3) {
+  body[data-room]::before {
+    background-size: cover, 100% auto;
+    background-position: center, center var(--offset, 0px);
+    background-image: linear-gradient(transparent 82vw, #081323 116vw), var(--art);
+  }
+  [data-room="editions"] { --offset: -28vw; }
+  [data-room="journal"] { --offset: -30vw; }
+  [data-room="circle"] { --offset: -22vw; }
+  [data-room="synastry"] { --offset: 12vw; }
+}
+@media (max-width: 1100px) {
+  [data-room] .school-tabs { top: 0; }
+}
