@@ -109,6 +109,23 @@ assert.strictEqual(quizReading.tarot.masters.length,8);
 const fs4=require("fs");
 assert.ok(/month by month/i.test(fs4.readFileSync(__dirname+"/app.js","utf8")),
   "quiz copy promises the monthly breakdown that forecast.js delivers");
+// Perplexity re-run regression (Dec 29, 12:09 CST): buildReading passed
+// the card NAME (a string) to Tarot.interpret, so parseCard saw empty
+// upright/reversed meanings and every paid tarot reading printed the
+// filler "a turning in the matter at hand" — 156/156 cards failed by
+// name, 0/156 as deck objects. Every deck card, both orientations, must
+// now carry its real deck meaning into the paid reading.
+for (const c of deck) {
+  for (const rev of [false, true]) {
+    const rr = Paid.buildReading({sign:"leo",cardName:c.name,reversed:rev,date:"2026-12-23"},{Astro,Greats,Tarot,deck});
+    assert.ok(rr.tarot, "tarot section present for " + c.name);
+    const want = (rev ? c.reversed : c.upright).replace(/\.\s*$/,"");
+    assert.strictEqual(rr.tarot.card.meaning, want,
+      c.name + (rev?" reversed":"") + " carries its real deck meaning, not the filler");
+    assert.ok(rr.tarot.masters.every(m=>!m.reading.includes("a turning in the matter at hand")),
+      c.name + (rev?" reversed":"") + ": no master prints the filler meaning");
+  }
+}
 // Worker checkout + verification (fake fetch, no network/secrets)
 assert.strictEqual(Paid.sessionIdFromSearch("?session_id=cs_test123"),"cs_test123");
 assert.strictEqual(Paid.sessionIdFromSearch(""),"");

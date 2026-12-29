@@ -127,4 +127,29 @@ function stubStorage(sandbox) {
   assert.strictEqual(out2.reversed, true);
 })();
 
+/* ---- Perplexity re-run minor (Dec 29, 12:09 CST): a quiz-only buyer
+ * never enters a birthplace, yet checkout saved the untouched Fargo
+ * default and the paid page printed "Birthplace: Fargo, ND — local
+ * birth time converted…". With every city select at its untouched
+ * default and no birth fields filled, gather must save NO place. ---- */
+(function () {
+  const s = makeSandbox();
+  load(s, ["paid.js", "deck.js", "places.js", "astro.js", "forecast.js"]);
+  stubStorage(s);
+  const els = {
+    "greats-city": fakeEl("0"),
+    "chart-city": fakeEl("0"),
+    "tg-card": fakeEl("The Fool")
+  };
+  s.document = {
+    getElementById: (id) => els[id] || null,
+    addEventListener: () => {}
+  };
+  s.location = { search: "" };
+  const out = s.FatePaid.gatherFromPage();
+  assert.ok(!out.placeName,
+    "untouched Fargo defaults with no birth form filled save no birthplace (was 'Fargo, ND')");
+  assert.ok(!out.tz, "no timezone is invented for an untouched default place");
+})();
+
 console.log("browser-wiring.test.js OK");

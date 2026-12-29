@@ -358,8 +358,23 @@
           person: d.person || (d.sign ? SIGN_META[d.sign].name : ""),
           dayISO: today
         };
+        /* Perplexity re-run, Dec 29: Tarot.interpret needs the deck CARD
+           OBJECT (it carries upright/reversed meanings); passing the name
+           string alone left parseCard with empty meanings, so every paid
+           tarot reading printed the filler "a turning in the matter at
+           hand" (156/156 cards, both orientations). Look the card up in
+           the deck and pass the object; fall back to the name only when
+           no deck is available. */
+        var deckCard = null;
+        if (deps.deck && deps.deck.length) {
+          if (d.cardId != null && deps.deck[d.cardId] &&
+              deps.deck[d.cardId].name === cardName) deckCard = deps.deck[d.cardId];
+          if (!deckCard) for (var dk = 0; dk < deps.deck.length; dk++) {
+            if (deps.deck[dk].name === cardName) { deckCard = deps.deck[dk]; break; }
+          }
+        }
         try {
-          tarot = deps.Tarot.interpret(cardName, tarotOpts);
+          tarot = deps.Tarot.interpret(deckCard || cardName, tarotOpts);
         } catch (e) {
           /* A saved name the deck no longer knows (e.g. a legacy index
              string) must not silently erase the whole tarot section:
@@ -370,7 +385,7 @@
               var rescue = deps.Tarot.pull(deps.deck, today,
                 (d.person || "") + "|" + (d.question || d.focus || d.sign));
               tarotOpts.reversed = rescue.reversed;
-              tarot = deps.Tarot.interpret(rescue.card.name, tarotOpts);
+              tarot = deps.Tarot.interpret(rescue.card, tarotOpts);
             } catch (e2) { tarot = null; }
           }
         }
@@ -489,7 +504,13 @@
         var score = place.name === "Custom place" ? 2 : (sIdx > 0 ? 1 : 0);
         if (score > chosenScore) { chosen = place; chosenScore = score; }
       }
-      if (chosen) {
+      /* Perplexity re-run minor, Dec 29: an untouched default (Fargo,
+         score 0) is not a choice. Save a score-0 place only when the
+         visitor actually filled a birth form on this page (birth date
+         or time present — the select is part of that form); a quiz-only
+         checkout, with every city select at its untouched default and
+         no birth fields, must not invent a Fargo birthplace. */
+      if (chosen && (chosenScore > 0 || out.birthDate || out.birthTime)) {
         out.placeName = chosen.name; out.tz = chosen.tz || "";
         out.lat = chosen.lat; out.lon = chosen.lon;
         out.offsetHours = chosen.offsetHours != null ? chosen.offsetHours : "";
@@ -592,7 +613,7 @@
         '</p>' +
         (r.chart.placeMissing
           ? '<p class="notice">Your birthplace was not saved with this reading, so your Rising sign, houses, Lot of Fortune and profection are withheld rather than guessed. Add your birthplace in the re-personalize form below and regenerate — the chart will use your real local time.</p>'
-          : (r.chart.placeName ? '<p class="tiny">Birthplace: ' + esc(r.chart.placeName) + ' — local birth time converted with its real timezone.</p>' : "")) +
+          : (r.chart.placeName && d.timeKnown && d.birthTime ? '<p class="tiny">Birthplace: ' + esc(r.chart.placeName) + ' — local birth time converted with its real timezone.</p>' : "")) +
         '</div>';
     }
     if (r.dossier) {

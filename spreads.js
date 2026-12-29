@@ -120,7 +120,7 @@
       drawn.council = null;
       if (Tarot && Tarot.interpret && drawn.cards.length) {
         try {
-          drawn.council = Tarot.interpret(drawn.cards[0].card.name, {
+          drawn.council = Tarot.interpret(drawn.cards[0].card, {
             reversed: drawn.cards[0].reversed,
             question: opts.question || "", person: opts.person || "",
             dayISO: opts.dayISO || ""
