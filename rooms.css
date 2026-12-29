@@ -108,16 +108,16 @@ body[data-room]::before {
 @media (min-aspect-ratio: 1/1) {
   body[data-room]::before { background-position: center, center var(--focus, 30%); }
 }
-@media (max-aspect-ratio: 2/3) {
+/* Center the original composition in the opening below the visible navigation. */
+@media (orientation: portrait) {
   body[data-room]::before {
-    background-size: cover, 100% auto;
-    background-position: center, center var(--offset, 0px);
-    background-image: linear-gradient(transparent 82vw, #081323 116vw), var(--art);
+    top: var(--art-top, 0px);
+    height: var(--art-height, var(--entrance));
+    bottom: auto;
+    background-size: cover;
+    background-position: center, center 45%;
+    background-image: linear-gradient(transparent 75%, #081323), var(--art);
   }
-  [data-room="editions"] { --offset: -28vw; }
-  [data-room="journal"] { --offset: -30vw; }
-  [data-room="circle"] { --offset: -22vw; }
-  [data-room="synastry"] { --offset: 12vw; }
 }
 @media (max-width: 1100px) {
   [data-room] .school-tabs { top: 0; }
@@ -142,8 +142,6 @@ body[data-room]::before {
   [data-room] :is(.site-header,.topbar) nav a {flex:0 0 auto; min-height:40px; display:inline-flex; align-items:center;}
   [data-room] :is(.site-tabs,.school-tabs) {display:flex; flex-wrap:wrap; height:auto; overflow:visible; background:#0c1c31; gap:4px;}
   [data-room] :is(.site-tabs,.school-tabs) [role=tab] {flex:1 0 auto; min-height:44px; padding:8px 5px; font-size:.8rem;}
-  [data-room="editions"] {--offset:0px;}
-  [data-room="journal"],[data-room="circle"],[data-room="synastry"] {--offset:0px;}
   [data-room="journal"] main button {margin:4px 4px 4px 0;}
 }
 

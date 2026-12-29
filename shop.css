@@ -10,10 +10,6 @@
 /* Emporium room: original illustration asset to be installed at this path. */
 body:has(#shop-app) {
   background-color:#142b4a;
-  background-image:linear-gradient(rgba(8,19,35,.30),rgba(8,19,35,.76)),url("assets/rooms/emporium.webp");
-  background-position:center top;
-  background-size:cover;
-  background-repeat:no-repeat;
   min-height:100vh;
 }
 body:has(#shop-app) main.panel {
@@ -34,7 +30,6 @@ body:has(#shop-app) .shop-card {
 body:has(#shop-app) .site-header {flex-wrap:wrap;gap:12px;}
 body:has(#shop-app) .site-header nav {display:flex;flex-wrap:wrap;gap:12px;min-width:0;}
 @media(max-width:699px){
-  body:has(#shop-app) {background-size:auto 100vh;}
   body:has(#shop-app) .site-header nav {width:100%;}
 }
 
@@ -47,8 +42,24 @@ body:has(#shop-app) .site-header a:hover,body:has(#shop-app) .site-header a:focu
 
 /* Astra: reveal the approved Emporium entrance before the catalog. */
 @media(max-width:699px){
-  body:has(#shop-app) {background-size:100% auto; background-image:linear-gradient(transparent 75vw,#081323 150vw),url("assets/rooms/emporium.webp");}
-  body:has(#shop-app) main.panel {margin-top:clamp(100px,32vw,200px);}
   body:has(#shop-app) .site-header nav {gap:4px 10px;}
   body:has(#shop-app) .site-header nav a {display:inline-flex;align-items:center;min-height:44px;flex:0 0 auto;}
+}
+
+/* Frame the storefront independently of the catalog's document height. */
+body:has(#shop-app) main.panel {
+  --opening: clamp(140px, 32vw, 260px);
+  margin-top: var(--opening);
+  overflow: visible;
+}
+body:has(#shop-app) main.panel::before {
+  content:"";
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:100%;
+  width:100vw;
+  height:var(--opening);
+  pointer-events:none;
+  background:linear-gradient(transparent 78%,#142b4a),url("assets/rooms/emporium.webp") center top / cover no-repeat;
 }
