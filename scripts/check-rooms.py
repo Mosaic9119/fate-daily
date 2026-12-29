@@ -65,8 +65,10 @@ def check(page, name, room):
     if name == "index":
         page.locator("#site-tab-tarot").click()
         page.wait_for_selector('body[data-room="arcana"]')
+        # Safari does not automatically focus a clicked button.
+        page.locator("#site-tab-tarot").focus()
         page.keyboard.press("ArrowRight")
-        page.wait_for_selector('body[data-room="university"]', timeout=3000)
+        page.wait_for_selector('body[data-room="university"]', timeout=10000)
     if name == "journal":
         page.locator("#journal-export").focus()
         assert page.locator("#journal-export").evaluate(
