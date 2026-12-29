@@ -50,5 +50,5 @@ body:has(#shop-app) .site-header a:hover,body:has(#shop-app) .site-header a:focu
   body:has(#shop-app) {background-size:100% auto; background-image:linear-gradient(transparent 75vw,#081323 150vw),url("assets/rooms/emporium.webp");}
   body:has(#shop-app) main.panel {margin-top:clamp(100px,32vw,200px);}
   body:has(#shop-app) .site-header nav {gap:4px 10px;}
-  body:has(#shop-app) .site-header nav a {display:inline-flex;align-items:center;min-height:40px;flex:0 0 auto;}
+  body:has(#shop-app) .site-header nav a {display:inline-flex;align-items:center;min-height:44px;flex:0 0 auto;}
 }

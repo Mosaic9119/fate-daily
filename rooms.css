@@ -80,7 +80,7 @@ body[data-room]::before {
 [data-room] :is(#compare, #editions) { margin-top: calc(var(--entrance) + 70px); }
 [data-room] :is(.tab-panel > section, #editions) { scroll-margin-top: min(38svh, 320px); }
 [data-room] .topbar:has(+ .site-tabs) { position: relative; }
-[data-room] .site-tabs [role=tab][aria-selected=false] { background:#132c49; border-color:#806b43; }
+[data-room] :is(.site-tabs, .school-tabs) [role=tab][aria-selected=false] { background:#132c49; border-color:#806b43; }
 @media (max-width: 699px) {
   [data-room] .site-header nav { gap: 4px; }
   [data-room] .site-header { gap: 6px; }
@@ -140,9 +140,23 @@ body[data-room]::before {
   [data-room] :is(.site-header,.topbar) {position:relative; inset:auto; height:auto; min-height:0; overflow:visible;}
   [data-room] :is(.site-header,.topbar) nav {display:flex; flex-wrap:wrap; width:100%; min-width:0; gap:4px 10px;}
   [data-room] :is(.site-header,.topbar) nav a {flex:0 0 auto; min-height:40px; display:inline-flex; align-items:center;}
-  [data-room] .site-tabs {display:flex; flex-wrap:wrap; height:auto; overflow:visible;}
-  [data-room] .site-tabs [role=tab] {flex:0 0 auto; min-height:40px;}
+  [data-room] :is(.site-tabs,.school-tabs) {display:flex; flex-wrap:wrap; height:auto; overflow:visible; background:#0c1c31; gap:4px;}
+  [data-room] :is(.site-tabs,.school-tabs) [role=tab] {flex:1 0 auto; min-height:44px; padding:8px 5px; font-size:.8rem;}
   [data-room="editions"] {--offset:0px;}
   [data-room="journal"],[data-room="circle"],[data-room="synastry"] {--offset:0px;}
   [data-room="journal"] main button {margin:4px 4px 4px 0;}
+}
+
+/* Keep enlarged labels readable in embedded browsers and short landscapes. */
+[data-room] .topbar, [data-room] .topbar nav, [data-room] .site-tabs,
+[data-room] .school-tabs { flex-wrap: wrap; }
+[data-room] .topbar nav { overflow: visible; }
+[data-room] .site-tabs { justify-content: flex-start; }
+[data-room] .school-tabs { background: #0c1c31; }
+@media (max-width: 1100px) {
+  [data-room] :is(.topbar,.site-header) nav a { min-height: 44px; display: inline-flex; align-items: center; }
+  [data-room] :is(input,select,textarea) { font-size: max(16px, 1rem); }
+}
+@media (max-height: 480px) {
+  [data-room] :is(.site-tabs,.school-tabs) { position: relative; top: auto; }
 }
