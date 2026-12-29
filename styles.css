@@ -39,7 +39,17 @@ body{
 .topbar nav a{color:var(--muted);text-decoration:none;font-size:.92rem;white-space:nowrap;flex-shrink:0;transition:color .2s}
 /* Production fix (Dec 29): on phone widths the brand and the link row can never overlap —
    the bar wraps: wordmark on its own row, links on a full-width scrollable row beneath. */
+/* Production fix (Dec 29): the standalone pages (Emporium, Archives, Deck, Book of Fate,
+   Inner Circle) share a .site-header that no stylesheet had ever styled — it rendered as
+   raw blue browser links. Styled here in the shared sheet, same language as .topbar. */
+.site-header{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 16px;background:rgba(20,13,32,.88);backdrop-filter:blur(12px);border-bottom:1px solid rgba(212,175,103,.28)}
+.site-header .brand{color:var(--text);text-decoration:none;font-family:var(--serif);font-weight:700;font-size:1.2rem;white-space:nowrap;flex:0 0 auto}
+.site-header nav{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.site-header nav::-webkit-scrollbar{display:none}
+.site-header nav a{color:var(--muted);text-decoration:none;font-size:.92rem;white-space:nowrap;flex:0 0 auto;transition:color .2s}
+.site-header nav a:hover{color:var(--text)}
 @media (max-width:700px){
+  .site-header nav{flex:1 1 100%;order:2;padding-top:8px;border-top:1px solid rgba(212,175,103,.18)}
   .topbar{flex-wrap:wrap;row-gap:8px}
   .logo{flex:0 0 auto}
   .topbar nav{flex:1 1 100%;order:2;gap:14px;padding-top:8px;border-top:1px solid rgba(212,175,103,.18);-webkit-overflow-scrolling:touch}
