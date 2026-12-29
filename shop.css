@@ -37,3 +37,10 @@ body:has(#shop-app) .site-header nav {display:flex;flex-wrap:wrap;gap:12px;min-w
   body:has(#shop-app) {background-size:auto 100vh;}
   body:has(#shop-app) .site-header nav {width:100%;}
 }
+
+/* Keep navigation legible over engraved artwork. */
+body:has(#shop-app) .site-header {display:flex;align-items:center;justify-content:space-between;padding:16px clamp(16px,4vw,48px);background:#0c1c31;border-bottom:1px solid #806b43;}
+body:has(#shop-app) .site-header a {color:#e8dcc4;text-decoration:none;line-height:1.5;}
+body:has(#shop-app) .site-header .brand {font-family:Cinzel,Georgia,serif;font-size:1.35rem;color:#d4af67;font-weight:700;}
+body:has(#shop-app) .site-header nav a {padding:6px 8px;font-size:.9rem;}
+body:has(#shop-app) .site-header a:hover,body:has(#shop-app) .site-header a:focus-visible {color:#fff;outline:1px solid #d4af67;outline-offset:3px;}
