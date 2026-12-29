@@ -37,6 +37,14 @@ body{
 .topbar nav{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none}
 .topbar nav::-webkit-scrollbar{display:none}
 .topbar nav a{color:var(--muted);text-decoration:none;font-size:.92rem;white-space:nowrap;transition:color .2s}
+/* Production fix (Dec 29): on phone widths the brand and the link row can never overlap —
+   the bar wraps: wordmark on its own row, links on a full-width scrollable row beneath. */
+@media (max-width:700px){
+  .topbar{flex-wrap:wrap;row-gap:8px}
+  .logo{flex:0 0 auto}
+  .topbar nav{flex:1 1 100%;order:2;gap:14px;padding-top:8px;border-top:1px solid rgba(212,175,103,.18)}
+  .topbar nav a{font-size:.9rem;padding:2px 0}
+}
 .topbar nav a:hover{color:var(--text)}
 .nav-cta{color:var(--gold)!important;font-weight:700}
 main{max-width:780px;margin:0 auto;padding:0 16px 44px}
