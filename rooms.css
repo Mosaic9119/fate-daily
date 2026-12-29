@@ -1,0 +1,160 @@
+[data-room="observatory"] { --art: url("assets/rooms/observatory.webp"); }
+[data-room="oracle"] { --art: url("assets/rooms/oracle.webp"); }
+[data-room="arcana"] { --art: url("assets/rooms/arcana.webp"); }
+[data-room="synastry"] { --art: url("assets/rooms/synastry.webp"); }
+[data-room="university"] { --art: url("assets/rooms/university.webp"); }
+[data-room="archives"] { --art: url("assets/rooms/archives.webp"); }
+[data-room="editions"] { --art: url("assets/rooms/editions.webp"); }
+[data-room="journal"] { --art: url("assets/rooms/journal.webp"); }
+[data-room="circle"] { --art: url("assets/rooms/circle.webp"); }
+
+body[data-room] {
+  --entrance: clamp(130px, 25svh, 280px);
+  --paper: rgba(10, 26, 46, .94);
+  background: #081323;
+  color: #f3e8d3;
+  isolation: isolate;
+}
+/* A fixed layer keeps the artwork independent of long books and readings. */
+body[data-room]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(#08132312, #08132348 52%, #081323a6),
+              var(--art) center 30% / cover no-repeat;
+}
+[data-room] :is(.glow, #stars) { opacity: .14; }
+[data-room] :is(.site-header, .topbar, .site-tabs, footer) {
+  background: #0c1c31;
+  border-color: #806b43;
+}
+[data-room] .site-header, [data-room] .site-header nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+[data-room] .site-header {
+  justify-content: space-between;
+  padding: 16px clamp(16px,4vw,48px);
+  border-bottom: 1px solid #806b43;
+}
+[data-room] .site-header a {
+  color: #e8dcc4;
+  text-decoration: none;
+  line-height: 1.5;
+  padding: 6px 8px;
+  font-size: .9rem;
+}
+[data-room] .site-header .brand {
+  font: 700 1.35rem Cinzel, Georgia, serif;
+  color: #d4af67;
+}
+[data-room] header a:is(:hover,:focus-visible) {
+  color: white;
+  outline: 1px solid #d4af67;
+  outline-offset: 3px;
+}
+[data-room] main { padding-top: var(--entrance); }
+[data-room] :is(.panel, .school-hero, .hero) {
+  background: var(--paper);
+  border: 1px solid #d4af677a;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 16px 45px #03091070;
+}
+[data-room] main.panel {
+  width: calc(100% - 32px);
+  max-width: 980px;
+  margin: var(--entrance) auto 48px;
+  padding: clamp(18px,4vw,48px);
+}
+[data-room] .school-hero { padding: 32px 16px; }
+[data-room] .hero { width: 100%; margin: 0; padding: 32px 18px; }
+[data-room] .hero-bg { opacity: .2; }
+[data-room] .hero-overlay { background: linear-gradient(transparent,#0c1c31); }
+[data-room] h1 { font-size: clamp(2.25rem, 8vw, 4.5rem); color: #f4db9c; }
+[data-room] .panel a:not(.btn, .button, .empire-card), [data-room] footer a { color: #ecd192; }
+[data-room] :is(#compare, #editions) { margin-top: calc(var(--entrance) + 70px); }
+[data-room] :is(.tab-panel > section, #editions) { scroll-margin-top: min(38svh, 320px); }
+[data-room] .topbar:has(+ .site-tabs) { position: relative; }
+[data-room] :is(.site-tabs, .school-tabs) [role=tab][aria-selected=false] { background:#132c49; border-color:#806b43; }
+@media (max-width: 699px) {
+  [data-room] .site-header nav { gap: 4px; }
+  [data-room] .site-header { gap: 6px; }
+  [data-room] .site-tabs { gap: 4px; padding: 6px; }
+  [data-room] .site-tabs [role=tab] { padding: 8px 5px; font-size: .8rem; }
+  [data-room] .panel { padding-inline: 16px; }
+}
+
+/* Keep link boxes as wide as their labels despite the site's min-width reset. */
+[data-room] .topbar :is(.logo, nav a, .logo-mark) { flex: none; }
+@media (max-width: 1100px) {
+  [data-room] .topbar { flex-wrap: wrap; position: relative; gap: 8px; }
+  [data-room] .topbar nav { width: 100%; flex-wrap: wrap; gap: 4px 14px; }
+  [data-room] .topbar nav a { display: flex; align-items: center; min-height: 32px; }
+  [data-room] .topbar nav a:not(.nav-cta) { color: #e8dcc4; }
+}
+
+/* Frame each engraving's focal point in the opening above the text. */
+[data-room="oracle"] { --focus: 43%; }
+[data-room="arcana"] { --focus: 50%; }
+[data-room="journal"] { --focus: 97%; }
+[data-room="editions"] { --focus: 49%; }
+[data-room="synastry"] { --focus: 8%; }
+[data-room="circle"] { --focus: 82%; }
+@media (min-aspect-ratio: 1/1) {
+  body[data-room]::before { background-position: center, center var(--focus, 30%); }
+}
+/* Center the original composition in the opening below the visible navigation. */
+@media (orientation: portrait) {
+  body[data-room]::before {
+    top: var(--art-top, 0px);
+    height: var(--art-height, var(--entrance));
+    bottom: auto;
+    background-size: cover;
+    background-position: center, center 45%;
+    background-image: linear-gradient(transparent 75%, #081323), var(--art);
+  }
+}
+@media (max-width: 1100px) {
+  [data-room] .school-tabs { top: 0; }
+}
+
+/* Astra: approved panorama artwork and accessible mobile controls. */
+[data-room] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) {
+  background-color:#142b4a; color:#f3e8d3; border-color:#806b43;
+}
+[data-room] :is(input,select,textarea,button,a):focus-visible {
+  outline:2px solid #d4af67; outline-offset:3px;
+}
+[data-room="journal"] main button {
+  background:#142b4a; color:#f3e8d3; border:1px solid #d4af67;
+  border-radius:8px; padding:10px 14px; font:inherit; cursor:pointer;
+  max-width:100%; white-space:normal;
+}
+[data-room="journal"] main button:hover {background:#203e60;}
+@media(max-width:699px) {
+  [data-room] :is(.site-header,.topbar) {position:relative; inset:auto; height:auto; min-height:0; overflow:visible;}
+  [data-room] :is(.site-header,.topbar) nav {display:flex; flex-wrap:wrap; width:100%; min-width:0; gap:4px 10px;}
+  [data-room] :is(.site-header,.topbar) nav a {flex:0 0 auto; min-height:40px; display:inline-flex; align-items:center;}
+  [data-room] :is(.site-tabs,.school-tabs) {display:flex; flex-wrap:wrap; height:auto; overflow:visible; background:#0c1c31; gap:4px;}
+  [data-room] :is(.site-tabs,.school-tabs) [role=tab] {flex:1 0 auto; min-height:44px; padding:8px 5px; font-size:.8rem;}
+  [data-room="journal"] main button {margin:4px 4px 4px 0;}
+}
+
+/* Keep enlarged labels readable in embedded browsers and short landscapes. */
+[data-room] .topbar, [data-room] .topbar nav, [data-room] .site-tabs,
+[data-room] .school-tabs { flex-wrap: wrap; }
+[data-room] .topbar nav { overflow: visible; }
+[data-room] .site-tabs { justify-content: flex-start; }
+[data-room] .school-tabs { background: #0c1c31; }
+@media (max-width: 1100px) {
+  [data-room] :is(.topbar,.site-header) nav a { min-height: 44px; display: inline-flex; align-items: center; }
+  [data-room] :is(input,select,textarea) { font-size: max(16px, 1rem); }
+}
+@media (max-height: 480px) {
+  [data-room] :is(.site-tabs,.school-tabs) { position: relative; top: auto; }
+}
