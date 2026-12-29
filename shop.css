@@ -9,7 +9,7 @@
 
 /* Emporium room: original illustration asset to be installed at this path. */
 body:has(#shop-app) {
-  background-color:#142b4a;
+  background:#142b4a;
   min-height:100vh;
 }
 body:has(#shop-app) main.panel {
