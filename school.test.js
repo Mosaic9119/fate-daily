@@ -2,7 +2,7 @@ const assert=require('assert');
 const fs=require('fs');
 const s=require('./school.js');
 assert.strictEqual(s.MODULES.length,7);
-assert.strictEqual(s.totalLessons(),37);
+assert.strictEqual(s.totalLessons(),40);
 assert.strictEqual(s.freeLessons(),4);
 assert.strictEqual(s.MODULES[0].free,true);
 assert.ok(s.MODULES.slice(1).every(m=>!m.free),'modules 2-7 locked');
@@ -58,4 +58,21 @@ assert.ok(html.includes('school.js?v=')&&html.includes('peer.js?v='),'cache-bust
 const sjs=fs.readFileSync(__dirname+'/school.js','utf8');
 assert.ok(sjs.includes('knownTabs')&&sjs.includes('initTabs(); render();'),'DOM-derived tabs, tabs bound before render');
 
-console.log('school.test.js OK: 7 modules, 37 lessons, 4 free, paid modules paused, no checkout link');
+/* Capstone (Module 7, Advanced Practice): case studies + final assessment. */
+const m7 = s.MODULES[6];
+assert.ok(m7.title.includes('Advanced Practice'), 'module 7 carries the directive name');
+const capstone = m7.lessons.filter(l => ['p4','p5','p6'].includes(l.id));
+assert.strictEqual(capstone.length, 3, 'capstone lessons p4-p6 built');
+assert.ok(capstone[2].intro.join(' ').includes('Assessment criteria'), 'final assessment states its criteria');
+assert.ok(m7.lessons.some(l => (l.refs || []).some(r => r.href.includes('archives.html'))), 'lessons deep-link into the Archives');
+/* Entitlement structure: invalid ids never entitled; a Worker-verified
+ * active subscription is. SCHOOL_PAUSED untouched. */
+(async () => {
+  assert.deepStrictEqual(await s.checkUniversityEntitlement('bogus'), { entitled: false });
+  const okFetch = async () => ({ ok: true, json: async () => ({ entitled: true }) });
+  assert.deepStrictEqual(await s.checkUniversityEntitlement('cs_test123', okFetch), { entitled: true });
+  const noFetch = async () => ({ ok: true, json: async () => ({ entitled: false }) });
+  assert.deepStrictEqual(await s.checkUniversityEntitlement('cs_test123', noFetch), { entitled: false });
+  assert.strictEqual(s.SCHOOL_PAUSED, true, 'checkout still paused');
+  console.log('school.test.js OK: 7 modules, 40 lessons (37 + capstone), 4 free, paid modules paused, no checkout link, entitlement structure');
+})().catch(e => { console.error(e); process.exit(1); });

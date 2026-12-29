@@ -123,7 +123,7 @@
       var idx = randInt(TAROT_DECK.length);
       if (used[idx]) continue;
       used[idx] = true;
-      picked.push({ card: TAROT_DECK[idx], reversed: randInt(2) === 1 });
+      picked.push({ card: TAROT_DECK[idx], cardIndex: idx, reversed: randInt(2) === 1 });
     }
     return picked;
   }
@@ -619,7 +619,7 @@
     charged: "You are entering the year charged. The reading is about aim, because power is not your problem."
   };
   var GOAL_LINE = {
-    stability: "Your stated goal is stability, so every month is read against one question: does this make life calmer or louder?",
+    stability: "Your stated goal is stability, so the reading is weighed against one question: does this make life calmer or louder? The full reading breaks the year down month by month against that.",
     growth: "Your stated goal is growth, so the reading tracks leverage — where effort multiplies instead of just adding.",
     "love-goal": "Your stated goal is real connection, so the reading watches for being chosen versus auditioning.",
     freedom: "Your stated goal is freedom, so the reading marks the exits and the doors worth keeping open."
@@ -631,6 +631,12 @@
     var focus = FOCUS[a.focus] || FOCUS.self;
     var z = a.sign || zodiacFor(parseDateInput(a.birth).month, parseDateInput(a.birth).day);
     var draw = drawDistinct(1)[0];
+    /* Persist the quiz answers + theme card NOW, while they exist:
+       checkout later reads the saved record, and the result screen is
+       about to replace the DOM the answers lived in. */
+    if (window.FatePaid && window.FatePaid.save && window.FatePaid.quizReadingPayload) {
+      window.FatePaid.save(window.FatePaid.quizReadingPayload(a, draw));
+    }
     $("quiz-body").innerHTML =
       '<p class="quiz-q">' + (a.name ? escapeHtml(a.name) + ", here" : "Here") + " is your 2027 " +
       focus.label.toLowerCase() + " preview.</p>" +
@@ -639,13 +645,13 @@
     $("year-result").innerHTML =
       cardHtml(draw, "Your 2027 theme card") +
       '<p style="margin-top:16px">' + GOAL_LINE[a.goal] + " For " + focus.line +
-      ", this card sets the tone of the year — the full reading breaks it down month by month.</p>" +
-      '<div class="locked"><p class="blur" aria-hidden="true">January opens with a decision you have been postponing, and by spring the pattern around ' +
-      focus.label.toLowerCase() + " shifts in a way that surprises even you. The turning point arrives mid-year, when a person from your past reappears with an offer that is not what it first seems…</p>" +
+      ", this card sets the tone of the year.</p>" +
+      '<div class="locked">' +
       (window.FateFunnel && window.FateFunnel.archetypeFor
         ? '<p><strong>Your 2027 archetype: ' + escapeHtml(window.FateFunnel.archetypeFor(z.name.toLowerCase(), a.focus).label) + "</strong> — free, yours to claim and send.</p>"
         : "") +
-      "<p><strong>Your full 12-month 2027 " + focus.label + " reading is available as the $4.99 one-off Council of Masters reading</strong> — month-by-month cards, key windows, compatibility notes, and your personal theme for the year — personalized and generated instantly on this site after checkout. One payment, no subscription or auto-renewal.</p>" +
+      "<p><strong>Your full 2027 " + focus.label + " reading is available as the $4.99 one-off Council of Masters reading</strong> — all six astrologers and all eight tarot masters run on your sign, your theme card, and your question, compared side by side with the doctrine differences mapped, and it breaks your 2027 down month by month: twelve computed months from your own chart — each month's New Moon and the house it falls in, the Jupiter–Saturn backdrop, and the strongest transiting contact, weighed against your focus. Personalized and generated instantly on this site after checkout. One payment, no subscription or auto-renewal.</p>" +
+      '<div class="sample-month"><p><strong>Sample month — January 2027, from a sample Scorpio-rising chart with a money focus</strong> (real output of the same forecast engine, on a stated sample chart — yours is computed from your chart):</p><p class="muted">New Moon in Capricorn in your 3rd house (messages and siblings) on 7 January: the month\'s seed is planted there. The Sun moves through your 3rd house (messages and siblings). Jupiter in Leo works your 10th house (career and public standing), retrograde. Saturn in Aries works your 6th house (health and daily work). Strongest contact: transiting Sun Sextile your natal Saturn (orb 0.3°), timed to mid-month. For your chosen focus — money and resources — no major factor lands in that house this month; the month\'s weight falls on messages and siblings instead.</p></div>' +
       '<button type="button" class="btn btn-gold" data-checkout-interest="full-reading">Get the Council of Masters — $4.99</button><p class="tiny" data-checkout-status aria-live="polite"></p></div>' +
       '<div class="quiz-nav"><button type="button" class="link-btn" id="quiz-restart">Retake the quiz</button>' +
       '<a class="link-btn" href="#free" style="text-decoration:none">Pull a free pile instead</a></div>';

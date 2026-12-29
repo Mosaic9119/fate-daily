@@ -12,3 +12,21 @@ compatibility_date = "2026-12-24"
 # dataset = "fate_daily_events"
 # or in the dashboard: Worker > Settings > Bindings > Analytics Engine.
 # Until bound, POST /event returns 501 counted:false and nothing is counted.
+
+# Email subscribers (declared, not yet bound — creating the namespace is
+# Mosaic's deploy-side step): run
+#   wrangler kv namespace create SUBSCRIBERS
+# then uncomment and fill in the id:
+# [[kv_namespaces]]
+# binding = "SUBSCRIBERS"
+# id = "<namespace id from the create command>"
+#
+# Inner Circle commons board (same deploy-side step):
+#   wrangler kv namespace create CIRCLE
+# then uncomment:
+# [[kv_namespaces]]
+# binding = "CIRCLE"
+# id = "<namespace id from the create command>"
+# or in the dashboard: Worker > Settings > Bindings > KV Namespace,
+# variable name SUBSCRIBERS. Until bound, POST /subscribe returns
+# 501 stored:false and the site honestly offers the email fallback.

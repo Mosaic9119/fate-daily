@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Emporium — Fate Daily</title>
+<meta name="description" content="The Emporium: Fate Daily's real digital products — the Council of Masters reading, the complete 78-card digital deck, the Archives library, the University, and Fate Daily Editions.">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="shop.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html">Fate Daily</a>
+  <nav>
+    <a href="index.html#empire">Empire</a>
+    <a href="index.html#council">Council of Masters</a>
+    <a href="school.html">The University</a>
+    <a href="archives.html">The Archives</a>
+    <a href="deck.html">The Deck</a>
+  </nav>
+</header>
+<main class="panel">
+  <p class="eyebrow">The Emporium</p>
+  <h1>Only what exists, at its real price</h1>
+  <div id="shop-app"></div>
+</main>
+<footer class="site-footer">
+  <p><a href="index.html">Fate Daily</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+  <p class="muted">For entertainment only.</p>
+</footer>
+<script src="astro.js"></script>
+<script src="shop.js"></script>
+<script>
+  (function () {
+    var el = document.getElementById("shop-app");
+    if (el && window.FateShop) window.FateShop.render(el, new Date());
+  })();
+</script>
+</body>
+</html>

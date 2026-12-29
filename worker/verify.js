@@ -19,6 +19,12 @@
  *                      an Analytics Engine binding named EVENTS exists;
  *                      otherwise 501 {counted:false} — never fake counts.
  *                      No personal data, cookies, or identifiers accepted.
+ *   POST /subscribe -> email signup for the daily verdict: validates the
+ *                      address, stores {email, sign, focus, at} in a KV
+ *                      binding named SUBSCRIBERS. If the binding is not
+ *                      configured, 501 {stored:false} — never a fake
+ *                      "you're on the list". (Replaces the old mailto
+ *                      signup, which stored nothing at all.)
  */
 const PRICE_CENTS = 499;
 const PRODUCT = "full-masters-reading";
@@ -52,6 +58,18 @@ function sessionIsPaid(s) {
     s.currency === "usd" && s.metadata && s.metadata.product === PRODUCT);
 }
 
+/* University entitlement (structure built 2026-12-28; NOT activated —
+ * no school checkout endpoint exists and SCHOOL_PAUSED stays true in
+ * school.js). A session entitles only if it is a completed subscription
+ * checkout whose metadata names the University product AND the
+ * subscription itself is active or trialing at Stripe. */
+const SCHOOL_PRODUCT = "school-subscription";
+function sessionIsEntitled(s) {
+  return !!(s && s.mode === "subscription" && s.status === "complete" &&
+    s.metadata && s.metadata.product === SCHOOL_PRODUCT &&
+    s.subscription && (s.subscription.status === "active" || s.subscription.status === "trialing"));
+}
+
 async function verifyWebhookSignature(payload, header, secret) {
   if (!header || !secret) return false;
   const parts = Object.fromEntries(header.split(",").map((p) => p.split("=")));
@@ -68,6 +86,11 @@ async function verifyWebhookSignature(payload, header, secret) {
 
 const EVENT_NAMES = new Set(["comparison_complete", "paid_offer_click",
   "checkout_start", "purchase_success"]);
+
+function validateEmail(email) {
+  return typeof email === "string" && email.length <= 254 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
 
 export default {
   async fetch(request, env) {
@@ -98,6 +121,66 @@ export default {
           throw e;
         }
       }
+      if (url.pathname === "/school-verify" && request.method === "GET") {
+        const id = url.searchParams.get("session_id") || "";
+        if (!/^cs_[A-Za-z0-9_]+$/.test(id)) return json({ entitled: false }, 400);
+        try {
+          const s = await stripe(env, "/checkout/sessions/" + id + "?expand[]=subscription");
+          return json({ entitled: sessionIsEntitled(s) });
+        } catch (e) {
+          if (String(e.message).includes("404")) return json({ entitled: false });
+          throw e;
+        }
+      }
+      if (url.pathname === "/circle" && request.method === "GET") {
+        if (!env.CIRCLE || typeof env.CIRCLE.get !== "function") {
+          return json({ configured: false, error: "circle store not configured" }, 501);
+        }
+        let ids = [];
+        try { ids = JSON.parse((await env.CIRCLE.get("circle:index")) || "[]"); } catch (e) { ids = []; }
+        const messages = [];
+        for (const id of ids.slice(-50)) {
+          try {
+            const m = JSON.parse((await env.CIRCLE.get("circle:msg:" + id)) || "null");
+            if (m && !m.hidden) messages.push({ id: m.id, name: m.name, text: m.text, at: m.at });
+          } catch (e) { /* skip unreadable entries */ }
+        }
+        return json({ configured: true, messages: messages });
+      }
+      if (url.pathname === "/circle" && request.method === "POST") {
+        if (!env.CIRCLE || typeof env.CIRCLE.put !== "function") {
+          return json({ posted: false, error: "circle store not configured" }, 501);
+        }
+        let body = {};
+        try { body = JSON.parse((await request.text()).slice(0, 2000)); } catch (e) { /* handled below */ }
+        const text = typeof body.text === "string" ? body.text.trim().slice(0, 500) : "";
+        if (text.length < 2) return json({ posted: false, error: "message too short" }, 400);
+        const name = (typeof body.name === "string" && body.name.trim())
+          ? body.name.trim().slice(0, 40) : "Anonymous reader";
+        const id = "m" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+        const msg = { id: id, name: name, text: text, at: new Date().toISOString(), reports: 0, hidden: false };
+        await env.CIRCLE.put("circle:msg:" + id, JSON.stringify(msg));
+        let ids = [];
+        try { ids = JSON.parse((await env.CIRCLE.get("circle:index")) || "[]"); } catch (e) { ids = []; }
+        ids.push(id);
+        await env.CIRCLE.put("circle:index", JSON.stringify(ids.slice(-200)));
+        return json({ posted: true, id: id });
+      }
+      if (url.pathname === "/circle/report" && request.method === "POST") {
+        if (!env.CIRCLE || typeof env.CIRCLE.get !== "function") {
+          return json({ reported: false, error: "circle store not configured" }, 501);
+        }
+        let body = {};
+        try { body = JSON.parse((await request.text()).slice(0, 200)); } catch (e) { /* handled below */ }
+        const id = typeof body.id === "string" ? body.id : "";
+        const raw = id ? await env.CIRCLE.get("circle:msg:" + id) : null;
+        if (!raw) return json({ reported: false, error: "no such message" }, 404);
+        const msg = JSON.parse(raw);
+        msg.reports = (msg.reports || 0) + 1;
+        if (msg.reports >= 3) msg.hidden = true; /* moderation: 3 reports hide pending review */
+        await env.CIRCLE.put("circle:msg:" + id, JSON.stringify(msg));
+        return json({ reported: true, hidden: !!msg.hidden });
+      }
       if (url.pathname === "/webhook" && request.method === "POST") {
         const payload = await request.text();
         const ok = await verifyWebhookSignature(
@@ -119,10 +202,25 @@ export default {
         env.EVENTS.writeDataPoint({ blobs: [name], doubles: [1], indexes: [name] });
         return json({ counted: true }, 204);
       }
+      if (url.pathname === "/subscribe" && request.method === "POST") {
+        let body = {};
+        try { body = JSON.parse((await request.text()).slice(0, 1000)); } catch (e) { /* handled below */ }
+        const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+        if (!validateEmail(email)) return json({ stored: false, error: "invalid email" }, 400);
+        if (!env.SUBSCRIBERS || typeof env.SUBSCRIBERS.put !== "function") {
+          return json({ stored: false, error: "subscriber store not configured" }, 501);
+        }
+        const clean = (v) => typeof v === "string" ? v.slice(0, 40) : "";
+        await env.SUBSCRIBERS.put("sub:" + email, JSON.stringify({
+          email: email, sign: clean(body.sign), focus: clean(body.focus),
+          at: new Date().toISOString()
+        }));
+        return json({ stored: true });
+      }
       return json({ error: "not found" }, 404);
     } catch (e) {
       return json({ error: "verification unavailable" }, 502);
     }
   }
 };
-export { sessionIsPaid, verifyWebhookSignature, EVENT_NAMES };
+export { sessionIsPaid, sessionIsEntitled, verifyWebhookSignature, EVENT_NAMES, validateEmail };

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Fate Daily Deck — all 78 cards — Fate Daily</title>
+<meta name="description" content="The complete Fate Daily tarot deck: all 78 cards with upright and reversed meanings — the same deck the Arcana's spreads and the eight masters read with.">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .deck-grid{display:grid;gap:12px;margin:16px 0}
+  @media(min-width:700px){.deck-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(min-width:1024px){.deck-grid{grid-template-columns:repeat(3,1fr)}}
+  .deck-card{border:1px solid rgba(227,197,101,.3);border-radius:12px;padding:.8rem 1rem;background:rgba(11,16,38,.55)}
+  .deck-card h3{margin:.2rem 0 .4rem}
+  #deck-search{width:100%;max-width:40ch}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html">Fate Daily</a>
+  <nav>
+    <a href="index.html#tarot-greats">The Arcana</a>
+    <a href="shop.html">The Emporium</a>
+    <a href="archives.html">The Archives</a>
+    <a href="school.html">The University</a>
+  </nav>
+</header>
+<main class="panel">
+  <p class="eyebrow">The Arcana</p>
+  <h1>The Fate Daily Deck — all 78 cards</h1>
+  <p>This is the complete deck every spread and every tarot master on this site reads with: 22 trumps, 56 suit cards, each with its upright and reversed meaning as the site's readers use them. Free to browse and study.</p>
+  <label>Search the deck <input type="search" id="deck-search" placeholder="e.g. Tower, Cups, Queen…"></label>
+  <p class="muted" id="deck-count"></p>
+  <div class="deck-grid" id="deck-grid"></div>
+</main>
+<footer class="site-footer">
+  <p><a href="index.html">Fate Daily</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+  <p class="muted">For entertainment only.</p>
+</footer>
+<script src="deck.js"></script>
+<script>
+  (function () {
+    var grid = document.getElementById("deck-grid");
+    var count = document.getElementById("deck-count");
+    var search = document.getElementById("deck-search");
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    function render(filter) {
+      var cards = window.TAROT_DECK.filter(function (c) {
+        if (!filter) return true;
+        var f = filter.toLowerCase();
+        return c.name.toLowerCase().includes(f) || (c.suit || "").toLowerCase().includes(f) ||
+          c.arcana.toLowerCase().includes(f);
+      });
+      count.textContent = cards.length + " of 78 cards";
+      grid.innerHTML = cards.map(function (c) {
+        return '<article class="deck-card"><p class="eyebrow">' + esc(c.arcana) + (c.suit ? " · " + esc(c.suit) : "") + '</p>' +
+          "<h3>" + esc(c.name) + "</h3>" +
+          '<p><b>Upright:</b> ' + esc(c.upright) + "</p>" +
+          '<p class="muted"><b>Reversed:</b> ' + esc(c.reversed) + "</p></article>";
+      }).join("");
+    }
+    search.addEventListener("input", function () { render(search.value); });
+    render("");
+  })();
+</script>
+</body>
+</html>

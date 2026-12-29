@@ -74,14 +74,17 @@ assert.strictEqual(evil.card, undefined);
 assert.strictEqual(evil.flow, undefined);
 assert.strictEqual(evil.focus, "person");
 
-// Email signup is an honest mailto; paid checkout is the live Stripe link.
+// Email signup is an honest mailto; paid checkout goes via the verify Worker.
+const funnelSrcEarly = require("fs").readFileSync(__dirname + "/funnel.js", "utf8");
 const mail = F.waitlistMailto({ email: "a@b.com", interest: "full-reading", signName: "Scorpio" });
 assert.ok(mail.startsWith("mailto:fatedailyapp@gmail.com?"));
 assert.ok(decodeURIComponent(mail).includes("$4.99"));
-assert.strictEqual(F.CHECKOUT_URL, "https://buy.stripe.com/4gMaEX1Pp7O5e2U3f2awo00");
+assert.strictEqual(F.WORKER_URL, "https://fate-daily-verify.fatedailyapp.workers.dev");
+assert.strictEqual(F.SERVICES_URL, "https://fate-daily-services.fatedailyapp.workers.dev");
+assert.ok(!funnelSrcEarly.includes("buy.stripe.com"), "no ungated Payment Link in funnel");
 assert.ok(!/I chose/i.test(decodeURIComponent(mail)), "email signup carries no side choice");
 
-console.log("funnel.test.js: all passing (" + F.SIGNS.length + " signs x " + F.FOCUSES.length + " focuses, compat pairs, share/send URLs, param sanitising, mailto email signup, live Stripe checkout)");
+console.log("funnel.test.js: all passing (" + F.SIGNS.length + " signs x " + F.FOCUSES.length + " focuses, compat pairs, share/send URLs, param sanitising, mailto email signup, Worker checkout)");
 
 const fs = require("fs");
 const funnelSrc = fs.readFileSync(__dirname + "/funnel.js", "utf8");
@@ -95,8 +98,25 @@ assert.ok(funnelSrc.includes("all six astrologers") && funnelSrc.includes("eight
 const css = fs.readFileSync(__dirname + "/styles.css", "utf8");
 assert.ok(/\.verdict-vs\{[^}]*top:0/.test(css) && !/\.verdict-vs\{[^}]*top:50%/.test(css), "compared badge on top border, not over text");
 const analytics = require("./analytics.js");
-assert.strictEqual(analytics.enabled, false, "analytics sends nothing until Cloudflare token/automatic enabled");
-for (const ev of ["comparison_complete","paid_offer_click","checkout_start"]) {
+assert.deepStrictEqual(analytics.sent.slice().sort(), ["checkout_start","comparison_complete","paid_offer_click","purchase_success"], "only four name-only stages leave the device");
+for (const ev of ["comparison_complete","paid_offer_click","checkout_start","purchase_success"]) {
   assert.ok(analytics.allowed.includes(ev), "analytics allowlist includes " + ev);
-  assert.ok(funnelSrc.includes('track("' + ev + '"'), "funnel tracks " + ev);
+  if (ev !== "purchase_success") assert.ok(funnelSrc.includes('track("' + ev + '"'), "funnel tracks " + ev);
 }
+
+// Defect 5 regression: the signup payload builder for the Worker's
+// /subscribe route (the old mailto-only signup stored nothing).
+assert.deepStrictEqual(F.buildSubscribePayload("  A@B.com ", { sign: "Leo", focus: "Money" }),
+  { email: "a@b.com", sign: "Leo", focus: "Money" });
+assert.strictEqual(F.buildSubscribePayload("not-an-email", {}), null);
+assert.strictEqual(F.buildSubscribePayload("", {}), null);
+assert.deepStrictEqual(F.buildSubscribePayload("a@b.com"), { email: "a@b.com", sign: "", focus: "" });
+console.log("funnel.test.js subscribe payload OK");
+
+// Purchase CTA hold (Astra work order A): the hold mechanism exists and
+// is RESTORED (false) now that the P0 regression suites pass; the paid
+// CTA renders normally.
+assert.strictEqual(F.CHECKOUT_HOLD, false, "CTA hold restored after regression pass");
+assert.ok(funnelSrc.includes("Sales are paused while we verify the paid delivery"),
+  "hold branch swaps the CTA for the free comparison + pause notice");
+console.log("funnel.test.js CTA hold OK");

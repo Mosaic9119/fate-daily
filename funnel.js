@@ -11,8 +11,11 @@
  *   fate-daily-verify Worker (Stripe Checkout Session); reading.html
  *   verifies payment via the Worker before generating, from details
  *   saved on-device before checkout (Stripe emails the receipt).
-   The daily email signup is a plain
- *   mailto (see below), not a stored signup. Nothing here fakes analytics.
+   The daily email signup POSTs to the
+ *   verify Worker's /subscribe route, which stores the address in KV;
+ *   if the store is unreachable or not yet configured, the UI says so
+ *   and offers a plain mailto as an explicit fallback — it never claims
+ *   a signup that did not happen. Nothing here fakes analytics.
  * - Measurement is local and inspectable: URL parameters (utm_*, ref),
  *   data-event attributes, a window.FateDailyEvents array, a
  *   "fate-daily:event" CustomEvent, and a capped on-device event log in
@@ -31,7 +34,17 @@
   "use strict";
 
   var WAITLIST_EMAIL = "fatedailyapp@gmail.com";
+  /* PURCHASE CTA HOLD (Astra work order, 2026-12-28): sales were held
+   * while the paid delivery was repaired, so no one could buy a broken
+   * reading. The hold was RESTORED (false) in the same work order once
+   * the P0 regression suites passed (paid/forecast/places/worker/matrix
+   * tests, 2026-12-28). Set true to pause selling again: every checkout
+   * entry point swaps to the free comparison CTA with a pause notice. */
+  var CHECKOUT_HOLD = false;
   var WORKER_URL = "https://fate-daily-verify.fatedailyapp.workers.dev";
+  /* /subscribe lives on the services Worker (split 2026-12-28 so the
+   * payment Workers Stripe secrets are never disturbed by a redeploy). */
+  var SERVICES_URL = "https://fate-daily-services.fatedailyapp.workers.dev";
   var SITE_HOST = "fatedaily.app";
 
   var SIGNS = [
@@ -432,9 +445,9 @@
     });
   }
 
-  /* The email signup is a mailto, labelled as such in the UI. Nothing is stored
-   * by this site; the visitor's own email app sends the message, and only
-   * if they press send. */
+  /* Fallback only: if the Worker's /subscribe store cannot be reached,
+   * the UI offers this mailto explicitly as a fallback. It is no longer
+   * the signup mechanism — /subscribe stores the address server-side. */
   function waitlistMailto(opts) {
     opts = opts || {};
     var interest = opts.interest === "full-reading"
@@ -456,14 +469,25 @@
       "&body=" + encodeURIComponent(lines.join("\n"));
   }
 
+  /* Pure payload builder for the /subscribe POST — exported for tests.
+   * Returns null when the address is not a plausible email. */
+  function buildSubscribePayload(email, extra) {
+    var e = String(email == null ? "" : email).trim().toLowerCase();
+    if (e.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return null;
+    extra = extra || {};
+    return { email: e,
+      sign: typeof extra.sign === "string" ? extra.sign.slice(0, 40) : "",
+      focus: typeof extra.focus === "string" ? extra.focus.slice(0, 40) : "" };
+  }
+
   var api = {
     SIGNS: SIGNS, FOCUSES: FOCUSES, ASTRO_MASTERS: ASTRO_MASTERS, TAROT_MASTERS: TAROT_MASTERS,
-    WAITLIST_EMAIL: WAITLIST_EMAIL, WORKER_URL: WORKER_URL, SITE_HOST: SITE_HOST,
+    WAITLIST_EMAIL: WAITLIST_EMAIL, WORKER_URL: WORKER_URL, SERVICES_URL: SERVICES_URL, CHECKOUT_HOLD: CHECKOUT_HOLD, SITE_HOST: SITE_HOST,
     hashString: hashString, signById: signById, focusById: focusById,
     todayKey: todayKey, verdictFor: verdictFor, compatVerdict: compatVerdict, archetypeFor: archetypeFor,
     parseParams: parseParams, buildUrl: buildUrl,
     verdictShareUrl: verdictShareUrl, compatSendUrl: compatSendUrl,
-    waitlistMailto: waitlistMailto
+    waitlistMailto: waitlistMailto, buildSubscribePayload: buildSubscribePayload
   };
 
   /* ---------------- Browser UI (skipped under Node tests) ---------------- */
@@ -575,22 +599,26 @@
       '<div class="paid-sample"><p class="tiny">Illustrative sample dossier entry \u2014 not a calculated reading, not your placements:</p>' +
       '<table class="dossier-table">' + table + '</table>' +
       '<p class="tiny">Your dossier uses your computed placements and question. Modern interpretations in each historical tradition, clearly distinguished from the sources themselves; no invented quotations.</p></div>' +
-      '<p><button type="button" class="btn btn-gold" data-event="checkout_click" data-checkout-interest="full-reading">Get the Council of Masters \u2014 $4.99</button></p>' +
-      '<p class="tiny" data-checkout-status aria-live="polite"></p>' +
-      '<p class="tiny">One payment, no subscription or auto-renewal. Secure checkout by Stripe; personalized reading instantly on this site, receipt by email.</p></div>';
+      (CHECKOUT_HOLD
+        ? '<p><strong>Sales are paused while we verify the paid delivery.</strong> ' +
+          'The free comparison above is the same method the Council uses \u2014 run it as often as you like.</p>' +
+          '<p><a class="btn" href="#compare">Run the free comparison</a></p></div>'
+        : '<p><button type="button" class="btn btn-gold" data-event="checkout_click" data-checkout-interest="full-reading">Get the Council of Masters \u2014 $4.99</button></p>' +
+          '<p class="tiny" data-checkout-status aria-live="polite"></p>' +
+          '<p class="tiny">One payment, no subscription or auto-renewal. Secure checkout by Stripe; personalized reading instantly on this site, receipt by email.</p></div>');
   }
   function waitlistHtml(context) {
     return '<div class="waitlist-box">' +
       '<h3>Tomorrow\'s verdict, by email</h3>' +
-      '<p class="muted">One verdict a day by email. ' +
-      'Honest mechanics: there is no list software behind this yet. The button opens your own email app ' +
-      'with a message to ' + WAITLIST_EMAIL + ' — nothing is stored on this site, and you are not added ' +
-      'until you press send.</p>' +
+      '<p class="muted">One verdict a day by email. Tap Join and your address is stored by our ' +
+      'signup service — that is the whole of it. Reply to any email to be removed. If the signup ' +
+      'service cannot be reached, we will say so and offer an email link instead; we never claim ' +
+      'a signup that did not happen.</p>' +
       '<form class="waitlist-form" data-waitlist="' + esc(context) + '">' +
       '<label for="waitlist-email">Your email</label>' +
       '<div class="waitlist-row">' +
       '<input type="email" id="waitlist-email" name="email" autocomplete="email" placeholder="you@example.com" required>' +
-      '<button type="submit" class="btn btn-gold" data-event="waitlist_mailto_open">Open email to join</button>' +
+      '<button type="submit" class="btn btn-gold" data-event="waitlist_subscribe">Join the list</button>' +
       '</div><p class="tiny" aria-live="polite" data-waitlist-note></p></form></div>';
   }
 
@@ -967,18 +995,39 @@
         var emailInput = form.querySelector("input[type='email']");
         var email = emailInput ? emailInput.value.trim() : "";
         var noteEl = form.querySelector("[data-waitlist-note]");
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          if (noteEl) noteEl.textContent = "Enter a valid email so the message can name it — or just email " + WAITLIST_EMAIL + " directly.";
+        var payload = buildSubscribePayload(email, {
+          sign: state.verdict ? state.verdict.signName : "",
+          focus: state.verdict ? state.verdict.focusLabel : ""
+        });
+        if (!payload) {
+          if (noteEl) noteEl.textContent = "Enter a valid email address — or just email " + WAITLIST_EMAIL + " directly.";
           return;
         }
-        track("capture_intent", { method: "mailto", context: form.getAttribute("data-waitlist") });
-        track("waitlist_mailto_open", { context: form.getAttribute("data-waitlist") });
-        if (noteEl) noteEl.textContent = "Opening your email app. You are on the list only once you press send there — this site stored nothing.";
-        window.location.href = waitlistMailto({
-          email: email,
-          signName: state.verdict ? state.verdict.signName : null,
-          focusLabel: state.verdict ? state.verdict.focusLabel : null,
-        });
+        var context = form.getAttribute("data-waitlist");
+        track("capture_intent", { method: "worker", context: context });
+        if (noteEl) noteEl.textContent = "Joining…";
+        function fallback() {
+          track("waitlist_mailto_open", { context: context, fallback: true });
+          if (noteEl) noteEl.innerHTML = "The signup service could not be reached, so nothing was stored. " +
+            '<a href="' + esc(waitlistMailto({
+              email: email,
+              signName: state.verdict ? state.verdict.signName : null,
+              focusLabel: state.verdict ? state.verdict.focusLabel : null
+            })) + '">Email us to join instead</a> — you are added once you press send there.';
+        }
+        fetch(SERVICES_URL + "/subscribe", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload)
+        }).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            if (res.ok && data && data.stored === true) {
+              track("waitlist_subscribed", { context: context });
+              if (noteEl) noteEl.textContent = "You're on the list — one verdict a day, by email. Reply to any email to be removed.";
+              if (emailInput) emailInput.value = "";
+            } else { fallback(); }
+          });
+        }).catch(fallback);
       });
     });
   }

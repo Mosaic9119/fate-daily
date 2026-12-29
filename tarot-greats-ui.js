@@ -12,9 +12,9 @@
   }
   var cardSel = $("tg-card");
   if (!cardSel) return;
-  deck.forEach(function (card, i) {
+  deck.forEach(function (card) {
     var opt = document.createElement("option");
-    opt.value = i; opt.textContent = card.name;
+    opt.value = card.name; opt.textContent = card.name;
     cardSel.appendChild(opt);
   });
   var today = new Date();
@@ -30,7 +30,7 @@
 
   function render() {
     var out = $("tg-result");
-    var card = deck[Number(cardSel.value)];
+    var card = deck.filter(function (c) { return c.name === cardSel.value; })[0] || deck[0];
     var reversed = $("tg-orientation").value === "reversed";
     var r = T.interpret(card, {
       reversed: reversed,
@@ -66,7 +66,7 @@
 
   $("tg-pull").addEventListener("click", function () {
     var p = T.pull(deck, $("tg-day").value, $("tg-person").value);
-    cardSel.value = deck.indexOf(p.card);
+    cardSel.value = p.card.name;
     $("tg-orientation").value = p.reversed ? "reversed" : "upright";
     render();
   });

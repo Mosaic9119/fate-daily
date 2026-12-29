@@ -14,6 +14,23 @@
   "use strict";
   var SCHOOL_PRICE = "paused";
   var SCHOOL_PAUSED = true;
+  /* University entitlement STRUCTURE (built 2026-12-28; activation
+   * untouched — SCHOOL_PAUSED stays true and no checkout exists).
+   * When enrollment is approved and a checkout is created, the buyer
+   * returns with a Stripe session id and this check asks the verify
+   * Worker's /school-verify endpoint whether that session is a paid,
+   * active University subscription. Until then it simply answers
+   * "not entitled" for any input, which is the truth. */
+  var SCHOOL_WORKER_URL = "https://fate-daily-verify.fatedailyapp.workers.dev";
+  function checkUniversityEntitlement(sessionId, fetchImpl) {
+    if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId || "")) return Promise.resolve({ entitled: false });
+    var f = fetchImpl || (typeof fetch !== "undefined" ? fetch : null);
+    if (!f) return Promise.resolve({ entitled: false });
+    return f(SCHOOL_WORKER_URL + "/school-verify?session_id=" + encodeURIComponent(sessionId))
+      .then(function (res) { return res.ok ? res.json() : { entitled: false }; })
+      .then(function (data) { return { entitled: !!(data && data.entitled === true) }; })
+      .catch(function () { return { entitled: false }; });
+  }
   var SCHOOL_CHECKOUT_URL = ""; /* paused: do not publish a checkout link */
   var OWNER_KEY = "fate-daily:school-owner:v1";
 
@@ -49,9 +66,9 @@
   var OWNER_UNLOCKED = detectOwner();
   function isLocked(mod) { return !mod.free && !OWNER_UNLOCKED; }
 
-  function L(id, title, mins, intro, steps, compare, exercise, quiz) {
+  function L(id, title, mins, intro, steps, compare, exercise, quiz, refs) {
     return { id: id, title: title, mins: mins, intro: intro, steps: steps,
-             compare: compare, exercise: exercise, quiz: quiz };
+             compare: compare, exercise: exercise, quiz: quiz, refs: refs || [] };
   }
   function Q(q, options, answer, why) {
     return { q: q, options: options, answer: answer, why: why };
@@ -168,7 +185,8 @@
       "Write three questions. Sort them: natal, horary, electional. Notice how the sorting already changes the method.",
       Q("In horary, who does the Moon co-signify?",
         ["The astrologer", "The querent, and the flow of the matter by its applying aspects", "Nobody"],
-        1, "The Moon's applying aspects narrate how the matter unfolds. That is core Lilly doctrine.")),
+        1, "The Moon's applying aspects narrate how the matter unfolds. That is core Lilly doctrine."),
+      [{ label: "Lilly, Christian Astrology (1647) — read it entire in the Archives", href: "archives.html#christian-astrology" }]),
     L("a5", "Revival and the modern turn: theosophy, psychology, and the newspaper Sun sign", 8,
       ["Astrology's modern revival began in nineteenth-century England with figures such as Alan Leo, who popularised a theosophically coloured, character-centred astrology and helped spread the idea that the chart describes the soul's tendencies. In the twentieth century, psychological astrologers — Dane Rudhyar most influentially, then Liz Greene, Howard Sasportas, and many others — reframed the chart as a map of psyche and growth, drawing on Jungian language: complexes, individuation, the shadow. Prediction softened into pattern; fate softened into potential.",
        "Meanwhile the Sun-sign column, popularised in newspapers in the 1930s, taught the public that astrology meant twelve monthly forecasts. It is the youngest and thinnest layer of the art, and the one most beginners arrive with. The late twentieth and early twenty-first centuries then recovered the older layers: translations of Valens, Dorotheus, and other Hellenistic and medieval authors made whole-sign houses, sect, lots, and profections available again, and traditional and modern astrologers now argue — or, in this school, compare — with the sources open.",
@@ -198,7 +216,8 @@
       "Write a Ptolemaic paragraph on your chart: temperament first, one dominant planet, no events predicted. Notice the discipline.",
       Q("What grounds Ptolemy's astrology?",
         ["Dream interpretation", "Natural philosophy: planetary qualities of hot, cold, wet, and dry acting as causes", "Tarot correspondences"],
-        1, "The Tetrabiblos is a physics of influence. That is why it ruled textbooks for a millennium.")),
+        1, "The Tetrabiblos is a physics of influence. That is why it ruled textbooks for a millennium."),
+      [{ label: "Ptolemy, Tetrabiblos, Book I — read it entire in the Archives", href: "archives.html#tetrabiblos@BOOK THE FIRST" }]),
     L("s2", "Vettius Valens: time-lords and the chapters of a life", 9,
       ["Vettius Valens, a practising astrologer of the second century CE who travelled and collected charts, left the Anthologies — nine books of technique and worked examples, including well over a hundred example nativities. He is the closest thing antiquity gives us to a working professional's notebook: lots, profections, zodiacal releasing, eminence, illness, marriage, and the fortunes of specific lives, with honest admissions where techniques failed him.",
        "His signature method is timing by time-lords. In annual profections the Ascendant advances one sign per year of life, and the ruler of the profected sign becomes lord of the year, activated along with its natal condition. In zodiacal releasing, periods are handed from sign to sign from the Lot of Fortune or Spirit, with sub-periods inside them; the quality of each period follows the condition of its sign's ruler in the birth chart. A life, for Valens, is a book of chapters, and the natal chart tells you how each chapter's ruler is placed to deliver.",
@@ -516,8 +535,8 @@
         ["Guaranteed prediction", "Insight: archetype, myth, story, and self-knowledge", "Card-game strategy"],
         1, "Seventy-Eight Degrees of Wisdom taught the modern world to read tarot for insight. Prediction is not her doctrine."))
     ]},
-  { id: "practice", title: "Module 7 — Practice: Reading Whole, Comparing Doctrines", free: false,
-    blurb: "Put it together: a full chart workflow, a full spread workflow, and the comparison lab that is Fate Daily's signature.",
+  { id: "practice", title: "Module 7 — Advanced Practice: Reading Whole, Comparing Doctrines, Capstone", free: false,
+    blurb: "Put it together: a full chart workflow, a full spread workflow, the comparison lab, two worked case studies, and the capstone final assessment.",
     lessons: [
     L("p1", "Reading a birth chart whole, in order", 9,
       ["A whole-chart reading has an order, and order is what separates reading from riffing. Begin with the chart's frame: Ascendant and its ruler, sect, the Moon's phase and place, the dominant planets by dignity and angularity. Then temperament in Ptolemy's manner. Then topics in Dorotheus's manner: livelihood, partnership, children, illness, travel, each from its places, significators, and lots. Then timing in Valens's manner: profection and lord of the year, zodiacal releasing chapters. Then, and only then, the modern psychological layer: pattern, wound, choice, growth.",
@@ -554,7 +573,53 @@
       "Write your first lab entry today: your Rising ruler in Ptolemy and in modern doctrine; one card in Marseille and in Smith. Keep both pages.",
       Q("What is the school's core discipline?",
         ["Picking one true doctrine forever", "Reading in labelled doctrines and comparing interpretations, differences highlighted", "Memorising keywords only"],
-        1, "Comparisons of interpretations, doctrine differences highlighted. That is Fate Daily, and now it is your practice too."))
+        1, "Comparisons of interpretations, doctrine differences highlighted. That is Fate Daily, and now it is your practice too.")),
+    L("p4", "Case study I: one chart, three centuries of method", 12,
+      ["The case (a teaching chart, stated in full so you can follow every step): Scorpio rises. Mercury, ruler of the eighth and eleventh, stands in Sagittarius in the second, in detriment, opposing Jupiter in Gemini in the eighth, also in detriment — the two in mutual reception by domicile, each in the other's sign. The Sun, ruler of the tenth, stands in Capricorn in the third, in Saturn's domicile; Saturn itself stands in Aries in the sixth, in its fall. The Moon in Virgo in the eleventh applies to Mars in Virgo. The question brought to the chart: a career matter — will the native's work be recognised?",
+       "Read it in Ptolemy's manner first: natures and dignities before events. Mercury and Jupiter, the two planets of mind and judgement, are both weakened by place yet rescue each other by reception — an exchange of dignities Ptolemy would weigh heavily: the native's judgement and their fortunes are entangled, each carried by the other. Read it in Valens's manner next: the tenth is Leo, its ruler the Sun in Saturn's house-sign — advancement runs through Saturnine channels: slowness, hierarchy, endurance; and Saturn in the sixth in fall says the daily labour itself is where the cost is paid. Read it in the modern manner last: an opposition across the money axis (second–eighth) between two detrimented planets in reception describes earning through other people's resources while one's own judgement feels discounted — a pattern to work with, not a fate to suffer.",
+       "Notice what the case teaches: the three readings do not compete. Ptolemy grades the instruments, Valens assigns the topic and its terms, the modern layer names the lived pattern. A reading that mixes the layers without labels produces mush; a reading that sequences and labels them produces judgement."],
+      ["State the chart's facts first: rulers, places, dignities, receptions, applications.",
+       "Ptolemy's pass: natures, dignities, reception — what the instruments can do.",
+       "Valens's pass: topic houses and their rulers — where the matter lives and on what terms.",
+       "Modern pass: the pattern as lived, in psychological language, labelled as modern.",
+       "Close by comparing: where the layers agree, where they divide the labour."],
+      "Mutual reception by domicile between two detrimented planets is the case's hinge: Hellenistic doctrine treats reception as real mitigation — each planet is received into the other's house — while a purely dignity-counting modern shorthand ('both in detriment = bad') misses the exchange entirely. Doctrine is in the details.",
+      "Re-read the case chart changing ONE fact: put Jupiter in Sagittarius (domicile) instead of Gemini. Write three sentences on what changes in each layer. Precision about what a single placement carries is the whole craft.",
+      Q("In the case chart, why is the Mercury–Jupiter opposition not read as simple mutual damage?",
+        ["Because oppositions do not matter in Hellenistic astrology", "Because the two are in mutual reception by domicile — each in the other's sign — which traditional doctrine counts as mitigation and exchange", "Because Mercury is never harmed"],
+        1, "Reception changes the judgement: detriment describes each planet's local condition; reception describes their working relationship. Both facts, kept separate, make the reading."),
+      [{ label: "Valens, Anthology — the catalogue entry and sourcing note in the Archives", href: "archives.html#anthology" },
+       { label: "Ptolemy, Tetrabiblos — dignities and natures, in the Archives", href: "archives.html#tetrabiblos@BOOK THE FIRST" }]),
+    L("p5", "Case study II: one spread, three schools of tarot", 11,
+      ["The case: the question is whether to accept a demanding new role. A three-card spread — situation, obstacle, counsel — is drawn from the deck this school uses: The Moon, the Eight of Swords, the Star. Before any school speaks, do the whole-spread pass: two trumps of three — the matter is large; no courts — no single person dominates it; one pip, a sword — the obstacle is stated in the suit of mind and conflict; the trump sequence runs Moon (XVIII) to Star (XVII) — backwards in number, a deliberate descent before renewal, which the Marseille eye notices before any keyword is consulted.",
+       "Etteilla's school reads by keyword and position: the Moon — deception, hidden enemies, flux; the Eight of Swords — criticism, illness of circumstance, a passing crisis; the Star — hope, but in Etteilla's sterner register, loss and nakedness before fortune. His counsel: the role conceals more than it shows; proceed only with the terms exposed. Smith's school reads the scenes: a woman blindfolded and bound among planted swords, water at her feet and a castle behind her — she is not caged by the swords; the bonds are loose, the ground is wet but walkable. Counsel: the obstacle is a story of helplessness the picture itself contradicts. Pollack's school reads for insight: the Moon is the unconscious at work — dreams and unease are data here, not noise; the Star after it is the self restored by honesty about the dark. Counsel: name what the Moon is showing before deciding.",
+       "Three schools, one spread, three different counsels — and each is traceable to its method: keyword-and-position, picture-reading, archetypal insight. The comparative reader's job is not to average them but to show the querent which instrument produced which note, and let the question decide which instrument fits."],
+      ["Whole-spread pass first: trump count, suits, courts, number sequence.",
+       "Read the spread entire in one school, without borrowing from another.",
+       "Repeat in a second and third school, each on its own terms.",
+       "Compare explicitly: same card, different method, different counsel — and why.",
+       "Close with the querent's question, not the schools' contest: which reading serves it?"],
+      "The schools differ at the root: Etteilla reads a received keyword system tied to position and reversal; the Smith tradition reads the pictured scene as narrative evidence; Pollack reads the card as a mirror for the querent's inner state. Same deck, three epistemologies. Knowing which one you are using is the difference between reading and improvising.",
+      "Take the same three cards and write the reading a fourth way: Jodorowsky's Marseille composition reading — gaze, direction, and what the figures face. Four paragraphs, four schools, one spread. File it with the case.",
+      Q("What does the comparative method require when schools disagree?",
+        ["Average the meanings into one blended answer", "Show which method produced which reading, labelled, and let the question decide the instrument", "Always prefer the oldest school"],
+        1, "Comparison is not blending. Labelled methods, honestly contrasted, are the school's signature from Module 1 to the capstone.")),
+    L("p6", "The capstone: final assessment", 15,
+      ["The capstone is a complete, written, comparative reading — the school's final assessment and the piece of work this whole course exists to produce. Choose ONE: (a) a natal chart you can compute in full (birth date, time, and place known), read whole in the order of lesson p1, with at least two doctrinal layers labelled and compared, one timing technique applied and named, and every factual claim about the chart checkable from the placements you print at the head of the reading; or (b) a tarot spread of at least five cards, read whole in the order of lesson p2, in two schools, compared, with the whole-spread pass (trumps, suits, courts, sequence) done before any card meaning.",
+       "Assessment criteria — the same standards Fate Daily publishes by: (1) Calculation before interpretation: placements and draws stated, correct, and sourced to the method that produced them. (2) Doctrine labelled: every interpretive claim carries its school; no blended mush. (3) Comparison present: where the layers agree, where they differ, and what each is for. (4) Counsel honest: what the querent can do, with limits stated — no guaranteed outcomes, no medical, legal, or financial advice. (5) Sources cited: at least two primary sources named by work, book, and chapter, of the kind the Archives carries. A capstone that fails (1) fails outright, however beautiful the prose: in this school, the sky is computed first.",
+       "Submit your capstone to the Peer Review lab on this site (it lives on the school page, on-device): score two other readers' work against the five criteria before you finalise your own — assessing others against a rubric is the fastest way to internalise it. When your capstone meets all five criteria, mark this lesson done. That is graduation: not a certificate the site sells you, but a standard you can demonstrate. The comparison lab (p3) remains your ongoing practice."],
+      ["Choose the chart or the spread; state every placement or draw up front.",
+       "Write the reading in labelled doctrinal layers, in the taught order.",
+       "Add the comparison section: agreement, divergence, purpose of each layer.",
+       "Cite two primary sources by work, book, and chapter.",
+       "Score two peer pieces in the Peer Review lab against the five criteria; then finalise and mark done."],
+      "The capstone's doctrine is the school's doctrine: interpretations are compared, never crowned. The assessment rewards the reader who can hold Ptolemy and Pollack in one document without confusing them — and who computes before they interpret.",
+      "Begin the capstone today with step one only: print the placements (or the draw) and check every one against its source method. The reading you write next week stands on that page.",
+      Q("A capstone with beautiful prose but wrong placements…",
+        ["Passes — interpretation is what matters", "Fails outright: calculation comes before interpretation in this school", "Passes if the counsel is kind"],
+        1, "Calculate first, sources second, interpret third. That order is the school's founding rule and its final standard."),
+      [{ label: "The Archives — primary sources for your citations", href: "archives.html" },
+       { label: "Lilly, Christian Astrology — a model of cited method, in the Archives", href: "archives.html#christian-astrology" }])
     ]}
   ];
 
@@ -672,6 +737,12 @@
       h += "<h3>How to read it, step by step</h3><ol>";
       lesson.steps.forEach(function (s) { h += "<li>" + esc(s) + "</li>"; });
       h += "</ol>";
+      if (lesson.refs && lesson.refs.length) {
+        h += '<div class="refs"><h3>Primary sources — read them in the Archives</h3><ul>' +
+          lesson.refs.map(function (r) {
+            return '<li><a href="' + esc(r.href) + '">' + esc(r.label) + "</a></li>";
+          }).join("") + "</ul></div>";
+      }
       h += '<div class="compare"><h3>Doctrine comparison</h3><p>' + esc(lesson.compare) + "</p></div>";
       h += '<div class="exercise"><h3>Exercise</h3><p>' + esc(lesson.exercise) + "</p></div>";
       h += '<div class="quiz" data-quiz="' + lesson.id + '"><h3>Check yourself</h3>' +
@@ -838,7 +909,7 @@
               SCHOOL_PRICE: SCHOOL_PRICE, SCHOOL_PAUSED: SCHOOL_PAUSED, SCHOOL_CHECKOUT_URL: SCHOOL_CHECKOUT_URL,
               OWNER_KEY: OWNER_KEY, OWNER_UNLOCKED: OWNER_UNLOCKED,
               ownerFromSearch: ownerFromSearch, resolveOwner: resolveOwner,
-              isLocked: isLocked,
+              isLocked: isLocked, checkUniversityEntitlement: checkUniversityEntitlement,
               totalLessons: totalLessons, freeLessons: freeLessons, TABS: TABS, tabFromHash: tabFromHash };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document !== "undefined") {

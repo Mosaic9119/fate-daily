@@ -13,9 +13,9 @@
  * Comparisons of interpretations / doctrine differences — no debate/vote.
  */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.FatePaid = factory();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./places.js"), require("./forecast.js"));
+  else root.FatePaid = factory(root.FatePlaces, root.FateForecast);
+})(typeof self !== "undefined" ? self : this, function (Places, Forecast) {
   "use strict";
   var KEY = "fate-daily:pending-reading:v1";
   var WORKER_URL = "https://fate-daily-verify.fatedailyapp.workers.dev";
@@ -58,6 +58,10 @@
     if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) birthDate = "";
     var birthTime = clean(input.birthTime, 5);
     if (!/^\d{2}:\d{2}$/.test(birthTime)) birthTime = "";
+    /* Place coherence: a custom place is defined by its fixed offset, so
+       any IANA zone carried over from an earlier preset record must not
+       survive on it (buildReading prefers tz when the record has one). */
+    if (clean(input.placeName, 80) === "Custom place") input = Object.assign({}, input, { tz: "" });
     return {
       v: 1,
       savedAt: input.savedAt || new Date().toISOString(),
@@ -69,10 +73,15 @@
       otherSign: SIGNS.indexOf(clean(input.otherSign,20).toLowerCase()) >= 0
         ? clean(input.otherSign,20).toLowerCase() : "",
       cardName: clean(input.cardName, 60),
+      cardId: (Number.isInteger(input.cardId) && input.cardId >= 0 && input.cardId < 78) ? input.cardId : null,
       reversed: !!input.reversed,
+      yearAhead: !!input.yearAhead,
+      year: (Number.isInteger(input.year) && input.year >= 2020 && input.year <= 2100) ? input.year : null,
       birthDate: birthDate,
       birthTime: birthTime,
       timeKnown: !!input.timeKnown && !!birthTime,
+      placeName: clean(input.placeName, 80),
+      tz: /^[A-Za-z_]+\/[A-Za-z_]+$/.test(clean(input.tz, 60)) ? clean(input.tz, 60) : "",
       lat: num(input.lat), lon: num(input.lon),
       offsetHours: num(input.offsetHours),
       date: /^\d{4}-\d{2}-\d{2}$/.test(clean(input.date,10)) ? clean(input.date,10) : ""
@@ -80,6 +89,18 @@
   }
   function hasData(d) {
     return !!(d && (d.sign || d.birthDate || d.question || d.person || d.cardName));
+  }
+  /* The tarot card <select> once stored the deck INDEX ("0") as the card
+     name, which made Tarot.interpret throw and silently dropped all eight
+     tarot masters from the paid reading. Map a bare index back to the
+     card's name; pass real names through unchanged. */
+  function cardNameFromSelectValue(v, deckList) {
+    var s = v == null ? "" : String(v).trim();
+    if (/^\d+$/.test(s) && deckList && deckList.length) {
+      var card = deckList[Number(s)];
+      if (card && card.name) return card.name;
+    }
+    return s;
   }
   function merge(base, extra) {
     var a = normalize(base || {}), b = normalize(extra || {}), out = {};
@@ -111,9 +132,41 @@
     } catch (e) { return null; }
   }
 
+  /* Map the 2027 quiz's in-memory answers + theme-card draw into the
+     saved reading shape. Pure and exported so the handoff is testable:
+     before this existed, app.js never called save() at all and checkout
+     persisted an empty record (paid readings fell back to Capricorn). */
+  function quizReadingPayload(answers, draw) {
+    answers = answers || {};
+    var signName = answers.sign && answers.sign.name ? answers.sign.name
+      : (typeof answers.sign === "string" ? answers.sign : "");
+    var focus = clean(answers.focus, 20).toLowerCase();
+    return {
+      sign: signName.toLowerCase(),
+      focus: focus,
+      focusLabel: FOCUS_LABEL[focus] || "",
+      birthDate: answers.birth || "",
+      person: answers.name || "",
+      cardName: draw && draw.card ? draw.card.name : "",
+      cardId: draw && Number.isInteger(draw.cardIndex) ? draw.cardIndex : null,
+      reversed: !!(draw && draw.reversed),
+      yearAhead: true,
+      year: 2027,
+      date: new Date().toISOString().slice(0, 10)
+    };
+  }
+
   /* Sign-based six masters, personalized to sign + question/person.
      Used when no birth date was given; chart-based readings (real computed
      placements via FateGreats) replace these when a birth date exists. */
+  var SIGN_SOURCE = {
+    "Ptolemy": "Tetrabiblos, Book I — the natures and qualities of the planets",
+    "Vettius Valens": "Anthology, Book IV, chapter 11 — annual profections and the lord of the year",
+    "Dorotheus of Sidon": "Carmen Astrologicum, Book V — elections and interrogations",
+    "Manilius": "Astronomica, Book II — the twelve places of the chart",
+    "Abu Ma'shar": "Great Introduction — natures and dignities; On the Great Conjunctions — the great cycles",
+    "William Lilly": "Christian Astrology, Book I — significators and dignities; Book II, chapters XIX–XXI — judgment of questions"
+  };
   function signMasters(d) {
     var m = SIGN_META[d.sign] || SIGN_META.capricorn;
     var who = d.person ? d.person : "you";
@@ -121,36 +174,36 @@
     var other = d.otherSign ? SIGN_META[d.otherSign] : null;
     var pair = other ? " against " + other.name + " (" + other.element + ", ruled by " + other.ruler + ")" : "";
     return [
-      { name:"Ptolemy", work:"Tetrabiblos, 2nd century",
+      { name:"Ptolemy", work:"Tetrabiblos, 2nd century", source: SIGN_SOURCE["Ptolemy"],
         method:"Natural causes: temperament, element, benefic and malefic condition",
         reading:"Ptolemy reads " + m.name + pair + " by nature first. An " + m.element +
           " sign ruled by " + m.ruler + " does not change its temperament because the week is hard: your gift is " +
           m.gift + ", and on " + q + " that gift is the instrument, not the obstacle. Where the matter resists, he would look for excess of the element — " +
           m.shadow + " — and counsel measure before force. For " + who + ", the natural reading is steady: work with the temperament you were given, correct its excess, and the outcome follows the cause." },
-      { name:"Vettius Valens", work:"Anthologies, 2nd century",
+      { name:"Vettius Valens", source: SIGN_SOURCE["Vettius Valens"], work:"Anthologies, 2nd century",
         method:"Fate and lived cases: lot, profection, time-lords",
         reading:"Valens asks what the year has allotted, not what you wish it had. For " + m.name +
           " on " + q + ", he would weigh the lot before the longing: some doors are timed, and knocking early only bruises the hand. His cases teach the same lesson — " +
           m.gift + " pays out on the lot's schedule. If " + who + " feels delayed, Valens reads delay as allotment, not refusal, and tells you to keep accounts of what actually arrives rather than what was promised." },
-      { name:"Dorotheus of Sidon", work:"Verse manual, 1st century",
+      { name:"Dorotheus of Sidon", source: SIGN_SOURCE["Dorotheus of Sidon"], work:"Verse manual, 1st century",
         method:"Houses and elections: choosing the right moment to begin",
         reading:"Dorotheus turns " + q + " into an election: not whether, but when and how you begin. For " + m.name +
           ", ruled by " + m.ruler + ", he would choose a beginning that flatters the ruler and the " + m.element +
           " triplicity, and avoid starting in anger or haste — " + m.shadow + " is exactly the false start his verses warn against. Elect the hour, state the aim plainly to " + who +
           ", and a well-chosen beginning carries half the matter by itself." },
-      { name:"Manilius", work:"Astronomica, 1st century",
+      { name:"Manilius", source: SIGN_SOURCE["Manilius"], work:"Astronomica, 1st century",
         method:"The woven cosmos: signs as fates in an ordered whole",
         reading:"Manilius sees " + m.name + " as one thread in a woven sky" + pair +
           ". On " + q + " he would not isolate your thread: pull here and " + who +
           " moves there. Your pattern in the weave is " + m.gift + "; the knot in it is " + m.shadow +
           ". His counsel is patience with a craftsman's eye — find where your thread actually crosses the other life, tend that crossing, and stop pulling at ends that were never tied to you." },
-      { name:"Abu Ma'shar", work:"Great Introduction, 9th century",
+      { name:"Abu Ma'shar", source: SIGN_SOURCE["Abu Ma'shar"], work:"Great Introduction, 9th century",
         method:"Cycles and conjunctions: the long rhythm behind a day",
         reading:"Abu Ma'shar places " + q + " inside cycles longer than your mood. " + m.name +
           ", ruled by " + m.ruler + ", is in a turning whose scale you cannot feel from inside one week. He would ask whether this is a gathering period or a spending one for " + who +
           ", and judge today's setback by the period, not the day. " + m.gift +
           " compounds across a cycle; " + m.shadow + " is how a good cycle gets wasted. Small deeds, honestly repeated, are his arithmetic." },
-      { name:"William Lilly", work:"Christian Astrology, 1647",
+      { name:"William Lilly", source: SIGN_SOURCE["William Lilly"], work:"Christian Astrology, 1647",
         method:"Horary judgment: significators and a direct answer",
         reading:"Lilly judges the question as asked: " + q + ". You are signified by " + m.ruler +
           ", ruler of " + m.name + (other ? ", and " + who + " by " + other.ruler + ", ruler of " + other.name : "") +
@@ -184,23 +237,92 @@
   function buildReading(input, deps) {
     deps = deps || {};
     var d = normalize(input || {});
+    /* Records saved before the card fix may hold a deck index ("0") as
+       the card name; heal them here so every consumer sees a real name. */
+    if (d.cardName) d.cardName = cardNameFromSelectValue(d.cardName, deps.deck);
     var today = d.date || new Date().toISOString().slice(0, 10);
-    var basis = "sign", chart = null, masters = null, consensus = null;
+    var basis = "sign", chart = null, masters = null, consensus = null, dossier = null, forecast = null;
     if (d.birthDate && deps.Astro && deps.Greats) {
       var p = d.birthDate.split("-").map(Number);
       var hm = d.birthTime ? d.birthTime.split(":").map(Number) : [12, 0];
-      var off = d.offsetHours != null ? d.offsetHours : 0;
-      var birthUtc = new Date(Date.UTC(p[0], p[1] - 1, p[2], hm[0], hm[1]) - off * 3600000);
+      /* Birth instant: prefer the saved IANA timezone (DST-correct via
+         places.js), then a fixed custom-place offset. If the birth TIME
+         is known but no place/zone/offset was saved, NEVER fall back to
+         0°N 0°E UTC silently (that was the wrong-Ascendant defect):
+         compute the planets for noon with the angles withheld and flag
+         placeMissing so the page can ask for the birthplace. */
+      var birthUtc, timeForChart = d.timeKnown, placeMissing = false;
+      if (d.timeKnown && d.tz && Places) {
+        birthUtc = Places.localToUtc(p[0], p[1], p[2], hm[0], hm[1], d.tz);
+      } else if (d.timeKnown && d.offsetHours != null) {
+        birthUtc = new Date(Date.UTC(p[0], p[1] - 1, p[2], hm[0], hm[1]) - d.offsetHours * 3600000);
+      } else if (d.timeKnown) {
+        birthUtc = new Date(Date.UTC(p[0], p[1] - 1, p[2], 12, 0));
+        timeForChart = false; placeMissing = true;
+      } else {
+        birthUtc = new Date(Date.UTC(p[0], p[1] - 1, p[2], 12, 0));
+      }
       chart = deps.Astro.natalChart(birthUtc,
-        d.lat != null ? d.lat : 0, d.lon != null ? d.lon : 0, d.timeKnown);
+        d.lat != null ? d.lat : 0, d.lon != null ? d.lon : 0, timeForChart);
+      chart.placeMissing = placeMissing;
+      /* The year-ahead forecast (the 2027 quiz product): twelve months
+         computed from THIS chart — new moons, solar houses, slow-planet
+         backdrop, strongest transits, focus-house hits. Built only when
+         the record asks for it; never fabricated when no chart exists. */
+      var Fc = deps.Forecast || Forecast;
+      if (d.yearAhead && Fc) {
+        try { forecast = Fc.computeForecast(chart, d.year || 2027, d.focus); }
+        catch (e) { forecast = null; }
+      }
       var sun = chart.planets.filter(function (x) { return x.name === "Sun"; })[0];
       if (sun && !d.sign) d.sign = sun.sign.toLowerCase();
       var cardForGreats = d.cardName || null;
-      var g = deps.Greats.interpret(chart, birthUtc, today, cardForGreats);
+      var g = deps.Greats.interpret(chart, birthUtc, today, cardForGreats,
+        { question: d.question, focus: d.focus, person: d.person });
       masters = g.masters; consensus = g.consensus; basis = "chart";
+      /* The advertised dossier: one computed entry on the house of the
+         buyer's question — placement, house, condition, technique,
+         authority, source, interpretation, method disagreement. */
+      if (g.topic && g.topic.ruler && deps.Greats.SIGN_RULER) {
+        var t = g.topic, ruler = t.ruler, SR = deps.Greats.SIGN_RULER;
+        var domiciled = SR[ruler.sign] === ruler.name;
+        dossier = {
+          topic: t.label, house: t.house,
+          placement: ruler.name + " at " + ruler.formatted,
+          houseText: "House " + t.house + " — " + t.label +
+            " (whole-sign house of " + t.sign + ", from your Ascendant)",
+          condition: (domiciled
+              ? ruler.name + " stands in its own domicile in " + ruler.sign +
+                ": strong essential dignity in traditional rulership. "
+              : ruler.name + " stands in " + ruler.sign + ", the domicile of " +
+                SR[ruler.sign] + ". ") +
+            (ruler.retrograde ? "Retrograde: its action turns inward and repeats."
+              : "Direct in motion, neither retrograde nor combust-checked here."),
+          technique: g.profection
+            ? "Annual profection: at age " + g.profection.age + " the year activates house " +
+              g.profection.house + " (" + g.profection.sign + "), and " + g.profection.lord +
+              " is lord of the year" +
+              (g.profection.house === t.house
+                ? " — the very house of your question, so the year itself carries this matter."
+                : " — so this matter is read against a year themed on " + g.profection.topic + ".")
+            : "Annual profection needs a birth time; without one the year-theme cannot be set.",
+          authority: "Vettius Valens for the natal year; William Lilly for the question as asked",
+          source: "Valens, Anthology, Book IV, chapter 11 (annual profections); " +
+            "Lilly, Christian Astrology, Book II, chapters XIX–XXI (judgment of questions)",
+          interpretation: ruler.name + " rules the house of " + t.label + " from your " +
+            (ruler.house ? ruler.house + " house" : "chart") + ", and the council reads this day as " +
+            g.consensus.toneWord + " overall; the testimony on your question is carried by " +
+            ruler.name + "'s condition above and by each master's passage on the matter below.",
+          disagreement: "Valens reads the matter from the natal chart and its profected year; " +
+            "Lilly would not start there for a specific question — his method casts a horary chart " +
+            "for the moment of asking and judges by significators, reception and applying aspects. " +
+            "The dossier keeps the two inputs separate rather than blending them."
+        };
+      }
       chart = { planets: chart.planets, ascendant: chart.ascendant,
         midheaven: chart.midheaven, sect: g.sect, lot: g.lot,
-        profection: g.profection, moonPhase: g.moonPhase };
+        profection: g.profection, moonPhase: g.moonPhase,
+        placeMissing: chart.placeMissing, placeName: d.placeName || "" };
     }
     if (!masters) {
       if (!d.sign) d.sign = "capricorn";
@@ -215,22 +337,49 @@
         cardName = pulled.card.name; reversed = pulled.reversed;
       }
       if (cardName) {
+        var tarotOpts = {
+          reversed: reversed,
+          question: d.question || d.focusLabel || "",
+          person: d.person || (d.sign ? SIGN_META[d.sign].name : ""),
+          dayISO: today
+        };
         try {
-          tarot = deps.Tarot.interpret(cardName, {
-            reversed: reversed,
-            question: d.question || d.focusLabel || "",
-            person: d.person || (d.sign ? SIGN_META[d.sign].name : ""),
-            dayISO: today
-          });
-        } catch (e) { tarot = null; }
+          tarot = deps.Tarot.interpret(cardName, tarotOpts);
+        } catch (e) {
+          /* A saved name the deck no longer knows (e.g. a legacy index
+             string) must not silently erase the whole tarot section:
+             fall back to the deterministic pull for this person+day. */
+          tarot = null;
+          if (deps.deck && deps.deck.length && deps.Tarot.pull) {
+            try {
+              var rescue = deps.Tarot.pull(deps.deck, today,
+                (d.person || "") + "|" + (d.question || d.focus || d.sign));
+              tarotOpts.reversed = rescue.reversed;
+              tarot = deps.Tarot.interpret(rescue.card.name, tarotOpts);
+            } catch (e2) { tarot = null; }
+          }
+        }
+      }
+    }
+    /* Persist the selected card by ID + orientation alongside its name,
+       so the record survives deck renames and ID 0 (The Fool) is never
+       mistaken for "no card" downstream. */
+    if (deps.deck && d.cardName && d.cardId == null) {
+      for (var ci = 0; ci < deps.deck.length; ci++) {
+        if (deps.deck[ci].name === d.cardName) { d.cardId = ci; break; }
+      }
+    }
+    if (tarot && tarot.card && d.cardId == null && deps.deck) {
+      for (var cj = 0; cj < deps.deck.length; cj++) {
+        if (deps.deck[cj].name === tarot.card.name) { d.cardId = cj; break; }
       }
     }
     return {
-      data: d, date: today, basis: basis, chart: chart,
+      data: d, date: today, basis: basis, chart: chart, dossier: dossier,
       signName: d.sign ? SIGN_META[d.sign].name : "",
       masters: masters, consensus: consensus,
       modern: modernReading(d),
-      doctrineMap: DOCTRINE_MAP, tarot: tarot
+      doctrineMap: DOCTRINE_MAP, tarot: tarot, forecast: forecast
     };
   }
 
@@ -298,10 +447,33 @@
     out.lat = val("greats-lat") || val("chart-lat") || "";
     out.lon = val("greats-lon") || val("chart-lon") || "";
     out.offsetHours = val("greats-offset") || val("chart-offset") || "";
+    /* The birthplace the visitor actually picked lives in the city
+       <select>s (indices into the shared CITIES table). Resolve the
+       first select that exists on this page so the place — name, IANA
+       timezone, coordinates — survives checkout. cmp-b is the OTHER
+       person in a comparison, so it is never used here. */
+    if (Places) {
+      var cityPairs = [["greats-city", "greats"], ["chart-city", "chart"], ["cmp-a-city", "cmp-a"]];
+      for (var ci = 0; ci < cityPairs.length; ci++) {
+        var sel = document.getElementById(cityPairs[ci][0]);
+        if (!sel) continue;
+        var place = Places.resolvePlace(sel.value, {
+          lat: val(cityPairs[ci][1] + "-lat"), lon: val(cityPairs[ci][1] + "-lon"),
+          offsetHours: val(cityPairs[ci][1] + "-offset")
+        });
+        if (place) {
+          out.placeName = place.name; out.tz = place.tz || "";
+          out.lat = place.lat; out.lon = place.lon;
+          out.offsetHours = place.offsetHours != null ? place.offsetHours : "";
+        }
+        break;
+      }
+    }
     out.person = val("tg-person") || val("greats-name") || val("cmp-b-name") || "";
     out.question = val("tg-question") || "";
     var tgCard = val("tg-card");
-    if (tgCard) out.cardName = tgCard;
+    if (tgCard) out.cardName = cardNameFromSelectValue(tgCard,
+      typeof TAROT_DECK !== "undefined" ? TAROT_DECK : null);
     var orient = val("tg-orientation");
     if (orient) out.reversed = /rev/i.test(orient);
     return out;
@@ -359,7 +531,9 @@
       (m.method ? '<p class="verdict-doctrine">' + esc(m.method) + '</p>' : "") +
       '<p class="verdict-body">' + esc(m.reading) + '</p>' +
       (m.keyFactors ? '<p class="verdict-method"><span>Key factors</span> ' +
-        esc(m.keyFactors.join(" · ")) + '</p>' : "") + '</article>';
+        esc(m.keyFactors.join(" · ")) + '</p>' : "") +
+      (m.source ? '<p class="verdict-method"><span>Method source</span> ' +
+        esc(m.source) + '</p>' : "") + '</article>';
   }
   function renderReading(el, r) {
     var d = r.data;
@@ -379,8 +553,28 @@
           return esc(p.name) + " " + esc(p.formatted) + (p.house ? " (house " + p.house + ")" : "");
         }).join(" · ") +
         (r.chart.ascendant ? " · Ascendant " + esc(r.chart.ascendant.formatted) : " · Ascendant withheld (birth time unknown)") +
-        '</p></div>';
+        '</p>' +
+        (r.chart.placeMissing
+          ? '<p class="notice">Your birthplace was not saved with this reading, so your Rising sign, houses, Lot of Fortune and profection are withheld rather than guessed. Add your birthplace in the re-personalize form below and regenerate — the chart will use your real local time.</p>'
+          : (r.chart.placeName ? '<p class="tiny">Birthplace: ' + esc(r.chart.placeName) + ' — local birth time converted with its real timezone.</p>' : "")) +
+        '</div>';
     }
+    if (r.dossier) {
+      var dz = r.dossier;
+      var dRows = [["Placement", dz.placement], ["House", dz.houseText],
+        ["Condition / dignity", dz.condition], ["Activated technique", dz.technique],
+        ["Historical authority", dz.authority], ["Primary source", dz.source],
+        ["Interpretation", dz.interpretation], ["Method disagreement", dz.disagreement]];
+      html += '<div class="doctrine-box"><p class="verdict-label">Your dossier — the house of ' +
+        esc(dz.topic) + '</p><table class="dossier-table">' +
+        dRows.map(function (row) {
+          return '<tr><th scope="row">' + esc(row[0]) + '</th><td>' + esc(row[1]) + '</td></tr>';
+        }).join("") + '</table></div>';
+    }
+    html += '<p class="tiny">Read the primary sources behind these methods in the Archives: ' +
+      '<a href="archives.html#tetrabiblos@BOOK THE FIRST">Ptolemy, Tetrabiblos</a> · ' +
+      '<a href="archives.html#christian-astrology">Lilly, Christian Astrology</a> · ' +
+      '<a href="archives.html#anthology">Valens, Anthology (catalogue + Editions)</a>.</p>';
     html += '<div class="verdict-pair">' + r.masters.map(masterHtml).join("") + '</div>';
     if (r.consensus && r.consensus.summary) {
       html += '<div class="doctrine-box"><p class="verdict-label">Where they agree, where they differ</p>' +
@@ -398,6 +592,25 @@
         esc(r.tarot.card.name) + (r.tarot.card.reversed ? " reversed" : "") + ', compared.</h2>' +
         '<p class="muted">' + esc(r.tarot.consensus.summary) + '</p>' +
         '<div class="verdict-pair">' + r.tarot.masters.map(masterHtml).join("") + '</div>';
+    }
+    if (r.forecast) {
+      html += '<h2 class="verdict-headline">Your ' + r.forecast.year + ', month by month.</h2>' +
+        '<p class="muted">Computed from your chart: each month\'s New Moon, the Sun\'s house, ' +
+        'the Jupiter–Saturn backdrop, and the strongest transiting contact, read against your chosen focus. ' +
+        esc(r.forecast.houseBasis) + '.</p>' +
+        r.forecast.months.map(function (m) {
+          return '<div class="doctrine-box"><p class="verdict-label">' + esc(m.label) + '</p>' +
+            '<p class="muted">' + esc(m.theme) + '</p></div>';
+        }).join("");
+    } else if (d.yearAhead) {
+      html += '<div class="doctrine-box"><p class="verdict-label">Your year ahead</p>' +
+        '<p class="muted">The month-by-month forecast is computed from a birth chart. Add your birth date ' +
+        '(and, for exact houses, your birth time and place) in the re-personalize form below and regenerate — ' +
+        'the twelve months will be built from your real chart, not a sign template.</p></div>';
+    }
+    if (typeof window !== "undefined" && window.FateJournal && window.FateJournal.saveReading) {
+      html += '<p><button type="button" id="rf-journal-save">Save this reading to your Book of Fate</button> ' +
+        '<span class="tiny" id="rf-journal-saved"></span></p>';
     }
     html += '<p class="tiny">Keep this page bookmarked, link private — it re-verifies your payment, then regenerates here from the details saved on this device. ' +
       'Questions or a duplicate charge: <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a>. ' +
@@ -424,6 +637,18 @@
       '<label>Person on your mind (optional) <input id="rf-person" type="text" maxlength="80" value="' + esc(d.person || "") + '"></label>' +
       '<label>Birth date (optional, for your computed chart) <input id="rf-birth" type="date" value="' + esc(d.birthDate || "") + '"></label>' +
       '<label>Birth time (optional) <input id="rf-time" type="time" value="' + esc(d.birthTime || "") + '"></label>' +
+      (Places ? '<label>Birthplace <select id="rf-city">' +
+        Places.CITIES.map(function (c, i) {
+          var selIdx = d.placeName === "Custom place" ? Places.CUSTOM_INDEX
+            : Places.indexOfName(d.placeName || "");
+          return '<option value="' + i + '"' + (i === (selIdx >= 0 ? selIdx : 0) ? " selected" : "") + '>' +
+            esc(c[0]) + '</option>';
+        }).join("") + '</select></label>' +
+        '<div id="rf-custom"' + (d.placeName === "Custom place" ? "" : " hidden") + '>' +
+        '<label>Latitude <input id="rf-lat" type="number" step="0.0001" value="' + esc(d.lat != null ? d.lat : "") + '"></label>' +
+        '<label>Longitude (west is negative) <input id="rf-lon" type="number" step="0.0001" value="' + esc(d.lon != null ? d.lon : "") + '"></label>' +
+        '<label>UTC offset in hours <input id="rf-offset" type="number" step="0.25" value="' + esc(d.offsetHours != null ? d.offsetHours : "") + '"></label></div>'
+        : "") +
       '<p><button type="submit" class="btn btn-gold">Generate my personalized reading</button></p>' +
       '<p class="tiny" id="rf-note" aria-live="polite"></p></form>';
   }
@@ -450,7 +675,17 @@
     };
     var formHost = document.getElementById("reading-form-host");
     function show(data) {
-      renderReading(el, buildReading(data, deps));
+      var reading = buildReading(data, deps);
+      renderReading(el, reading);
+      var saveBtn = document.getElementById("rf-journal-save");
+      if (saveBtn && window.FateJournal && window.FateJournal.saveReading) {
+        saveBtn.addEventListener("click", function () {
+          window.FateJournal.saveReading(reading);
+          var note = document.getElementById("rf-journal-saved");
+          if (note) note.textContent = "Saved — find it in your Book of Fate (journal.html).";
+          saveBtn.disabled = true;
+        });
+      }
       if (formHost) formHost.innerHTML =
         '<details class="verdict-depth"><summary>Change your details / re-personalize</summary>' +
         formHtml(normalize(data)) + '</details>';
@@ -459,13 +694,27 @@
     function bindForm() {
       var form = document.getElementById("reading-form");
       if (!form) return;
+      var rfCity = document.getElementById("rf-city");
+      if (rfCity && Places) {
+        rfCity.addEventListener("change", function () {
+          var custom = document.getElementById("rf-custom");
+          if (custom) custom.hidden = Number(rfCity.value) !== Places.CUSTOM_INDEX;
+        });
+      }
       form.addEventListener("submit", function (ev) {
         ev.preventDefault();
+        var place = (rfCity && Places) ? Places.resolvePlace(rfCity.value, {
+          lat: val("rf-lat"), lon: val("rf-lon"), offsetHours: val("rf-offset")
+        }) : null;
         var data = save({
           sign: val("rf-sign"), focus: val("rf-focus"),
           question: val("rf-question"), person: val("rf-person"),
           birthDate: val("rf-birth"), birthTime: val("rf-time"),
-          timeKnown: !!val("rf-time")
+          timeKnown: !!val("rf-time"),
+          placeName: place ? place.name : "",
+          tz: place ? (place.tz || "") : "",
+          lat: place ? place.lat : "", lon: place ? place.lon : "",
+          offsetHours: place && place.offsetHours != null ? place.offsetHours : ""
         });
         if (!data || (!data.sign && !data.birthDate)) {
           var note = document.getElementById("rf-note");
@@ -527,5 +776,7 @@
     verifySession: verifySession,
     SIGNS: SIGNS, SIGN_META: SIGN_META, normalize: normalize, merge: merge,
     hasData: hasData, save: save, load: load, signMasters: signMasters,
+    cardNameFromSelectValue: cardNameFromSelectValue,
+    quizReadingPayload: quizReadingPayload,
     modernReading: modernReading, buildReading: buildReading };
 });

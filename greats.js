@@ -54,6 +54,17 @@
     "home and parents", "children and pleasure", "illness and servants",
     "marriage and partners", "death and others' money", "travel and belief",
     "career and honour", "friends and hopes", "enemies and confinement"];
+  var ORDINAL = ["first", "second", "third", "fourth", "fifth", "sixth",
+    "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"];
+  /* Where each master's method is set out (method sources, never quotations). */
+  var SOURCE = {
+    ptolemy: "Tetrabiblos, Book I — the natures and qualities of the planets",
+    valens: "Anthology, Book IV, chapter 11 — annual profections and the lord of the year",
+    dorotheus: "Carmen Astrologicum, Book V — elections and interrogations",
+    manilius: "Astronomica, Book II — the twelve places of the chart",
+    abumashar: "Great Introduction — natures and dignities; On the Great Conjunctions — the great cycles",
+    lilly: "Christian Astrology, Book I — significators and dignities; Book II, chapters XIX–XXI — judgment of questions"
+  };
   var BENEFIC = { Venus: 1, Jupiter: 1 }, MALEFIC = { Mars: 1, Saturn: 1 };
 
   function byName(chart) {
@@ -149,7 +160,8 @@
 
   /* Six interpretations of the same computed day. Each master weights the
      same factors by his own doctrine; readings cite the actual placements. */
-  function interpret(chart, birthDate, dateISO, card) {
+  function interpret(chart, birthDate, dateISO, card, opts) {
+    opts = opts || {};
     var p = byName(chart);
     var sect = sectOf(chart);
     var lot = lotOfFortune(chart, sect);
@@ -171,6 +183,36 @@
     var profHit = prof ? hits.filter(function (h) {
       return h.transit === prof.lord || h.natal === prof.lord;
     })[0] : null;
+
+    /* The buyer's question/focus, when the caller supplies one (the paid
+       flow does; the free UI passes nothing). Mapped to its whole-sign
+       topic house so every master can address the matter itself, not
+       just the day. Without an Ascendant the house has no sign/ruler,
+       and the passages say so rather than inventing one. */
+    var FOCUS_HOUSE = { person: 7, love: 7, money: 2, career: 10, self: 1 };
+    var topicHouse = FOCUS_HOUSE[String(opts.focus || "").toLowerCase()] || null;
+    if (!topicHouse && opts.question) {
+      var ql = String(opts.question).toLowerCase();
+      if (/career|job|work|business|promotion|boss/.test(ql)) topicHouse = 10;
+      else if (/money|income|debt|pay|rent|afford/.test(ql)) topicHouse = 2;
+      else if (/love|marry|marriage|partner|relationship|come back|return|ex\b/.test(ql)) topicHouse = 7;
+      else topicHouse = 1;
+    }
+    var topic = null;
+    if (topicHouse) {
+      var tSign = chart.ascendant
+        ? A.SIGNS[(Math.floor(chart.ascendant.lon / 30) + topicHouse - 1) % 12] : null;
+      var tRulerName = tSign ? SIGN_RULER[tSign] : null;
+      topic = { house: topicHouse, label: HOUSE_TOPIC[topicHouse - 1],
+        sign: tSign, rulerName: tRulerName,
+        ruler: tRulerName ? p[tRulerName] : null,
+        hits: tRulerName ? hits.filter(function (h) { return h.natal === tRulerName; }) : [],
+        question: opts.question || "", person: opts.person || "" };
+    }
+    function topicLead() {
+      return " On the matter you asked about — " + topic.label + " (the " +
+        ORDINAL[topic.house - 1] + " house" + (topic.sign ? " of " + topic.sign : "") + "): ";
+    }
 
     function hitPhrase(h) {
       return "transiting " + h.transit + " " + h.aspect.toLowerCase() +
@@ -208,7 +250,20 @@
         (maleficHits.length
           ? "The malefics mark where the body and temper must be governed, not indulged."
           : "No malefic afflicts you today; the day is yours to use plainly.");
+      if (topic) {
+        text += topicLead() + (topic.ruler
+          ? topic.rulerName + ", who rules that place, stands in " + topic.ruler.sign +
+            (topic.ruler.house ? " in your " + ORDINAL[topic.ruler.house - 1] + " house" : "") +
+            (topic.ruler.retrograde ? ", retrograde, so its action turns inward and repeats itself" : "") +
+            ". By nature " + topic.rulerName + " is " +
+            (BENEFIC[topic.rulerName] ? "a benefic, inclined to assist what is begun in measure"
+              : MALEFIC[topic.rulerName] ? "a malefic, inclined to test, delay and exact a price"
+              : "neutral, taking its colour from the planets that aspect it") +
+            " — so judge the matter first by that condition, and only then by the day's weather."
+          : "that place cannot be set without a birth time, so its ruler's condition cannot be weighed; the temperament above is the whole of the natural testimony.");
+      }
       masters.push({ id: "ptolemy", name: "Ptolemy", work: "Tetrabiblos, 2nd century",
+        source: SOURCE.ptolemy,
         method: "Systematic natural astrology: sect, benefics and malefics, temperament",
         tone: tone, reading: text,
         keyFactors: ["Sect: " + (sect || "unknown"), "Temperament: " + elem.dominant,
@@ -235,7 +290,25 @@
         (top.length ? "The day's chief testimony is " + hitPhrase(top[0]) +
           ". I have seen this pattern in charts of people at a turning — it rarely passes unnoticed."
           : "No testimony presses today. Even fate rests between chapters.");
+      if (topic) {
+        text += topicLead() + (prof
+          ? (prof.house === topic.house
+              ? "this year the profection reaches that very house — the year itself is given to " +
+                topic.label + ", and " + prof.lord + ", lord of the year, keeps its accounts. "
+              : prof.lord === topic.rulerName
+                ? "the lord of the year, " + prof.lord + ", is also the ruler of that place, " +
+                  "so the year's allotment runs straight through " + topic.label + ". "
+                : "the profected house this year is the " + ORDINAL[prof.house - 1] +
+                  ", not the " + ORDINAL[topic.house - 1] + ", so " + topic.label +
+                  " moves on the year's schedule, through " + prof.lord + ", not on demand. ")
+          : "without a birth time the year's allotment to the house of " + topic.label +
+            " cannot be timed; what can be said is by the ruler's condition alone. ") +
+          (topic.hits.length
+            ? "Today " + hitPhrase(topic.hits[0]) + " — the ruler of that place is stirred, and in the cases such days are when the matter knocks."
+            : "Today nothing stirs the ruler of that place; the matter keeps the year's pace, not the day's.");
+      }
       masters.push({ id: "valens", name: "Vettius Valens", work: "Anthologies, 2nd century",
+        source: SOURCE.valens,
         method: "Fate through lots, annual profections and lived cases",
         tone: tone, reading: text,
         keyFactors: prof ? ["Age " + prof.age + " profection: house " + prof.house + " " + prof.sign,
@@ -264,7 +337,20 @@
           : tone > -0.35
             ? "Elect only small, reversible things today; keep great beginnings for a stronger hour."
             : "Do not elect this day for beginnings. Finish, repair, and wait for the Moon to change her company.");
+      if (topic) {
+        var tTone = sum(topic.hits);
+        text += topicLead() + (!topic.ruler
+          ? "an election for this matter needs the ruler of its place, and that needs a birth time; until then, elect nothing weighty in it."
+          : !topic.hits.length
+            ? "no planet contacts " + topic.rulerName + ", ruler of that place, today; elect by the Moon instead, and keep the beginning modest."
+            : tTone >= 0.35
+              ? topic.rulerName + ", ruler of that place, is well contacted today — " + hitPhrase(topic.hits[0]) + ". Elect this day to begin in this matter, and begin cleanly."
+              : tTone > -0.35
+                ? topic.rulerName + ", ruler of that place, is mixed in its contacts today — " + hitPhrase(topic.hits[0]) + ". Begin only what can be revised."
+                : topic.rulerName + ", ruler of that place, is afflicted today — " + hitPhrase(topic.hits[0]) + ". Do not elect this day for this matter; prepare it, and wait.");
+      }
       masters.push({ id: "dorotheus", name: "Dorotheus of Sidon", work: "Carmen Astrologicum, 1st century",
+        source: SOURCE.dorotheus,
         method: "Houses, triplicity rulers and choosing the right day (elections)",
         tone: tone, reading: text,
         keyFactors: ["Triplicity ruler: " + tripRuler,
@@ -287,7 +373,14 @@
           : "No knot tightens in the cord today; the spheres turn smooth. ") +
         (card ? "And the card drawn for this day, " + card + ", falls like a star into the pattern. " : "") +
         "Man does not command the heavens; he learns their measure, and walks in step.";
+      if (topic) {
+        text += " And in the weave, the " + ORDINAL[topic.house - 1] + " place — " + topic.label +
+          (topic.sign ? ", under " + topic.sign : "") + " — is the knot your question pulls at; its thread runs to " +
+          (topic.rulerName || "a ruler the unknown hour hides") +
+          ", and where that thread crosses the turning sky, the pattern tightens or loosens for you.";
+      }
       masters.push({ id: "manilius", name: "Manilius", work: "Astronomica, 1st century",
+        source: SOURCE.manilius,
         method: "The cosmos as epic order: signs as fates, read in verse",
         tone: tone, reading: text,
         keyFactors: ["Sun in " + p.Sun.sign + ", Moon in " + p.Moon.sign,
@@ -316,7 +409,25 @@
           : tone > -0.35
             ? "The cycles are neutral today; small deeds, honestly done, compound."
             : "The cycle presses against you today. Endure without spending your strength — periods turn.");
+      if (topic) {
+        var tSlow = topic.hits.filter(function (h) {
+          return ["Jupiter", "Saturn", "Uranus", "Neptune"].indexOf(h.transit) >= 0;
+        });
+        text += topicLead() + (prof
+          ? "within the twelve-year wheel, that place stands " +
+            (prof.house === topic.house
+              ? "exactly where this year's profection falls — the cycle speaks to it directly this year"
+              : ((topic.house - prof.house + 12) % 12) + " places from this year's profected place, so the cycle reaches it " +
+                (((topic.house - prof.house + 12) % 12) <= 3 ? "soon and strongly"
+                  : ((topic.house - prof.house + 12) % 12) <= 6 ? "in its middle course" : "late in the turn")) + "."
+          : "its place in the twelve-year wheel cannot be set without a birth time.") +
+          (tSlow.length
+            ? " A slow planet presses the ruler of that place today — " + hitPhrase(tSlow[0]) +
+              " — so this matter belongs to the long account, not to the day's ledger."
+            : "");
+      }
       masters.push({ id: "abumashar", name: "Abu Ma'shar", work: "Great Introduction, 9th century",
+        source: SOURCE.abumashar,
         method: "Planetary cycles and conjunctions: the long rhythm behind a day",
         tone: tone, reading: text,
         keyFactors: ["Slow-planet contacts: " + slow.length,
@@ -348,7 +459,21 @@
           : tone > -0.35
             ? "Judgment: proceed with caution, in writing, with witnesses. The testimonies are mixed."
             : "Judgment: do not proceed today. Wait for the Moon to apply to a benefic, then ask again.");
+      if (topic) {
+        var tApp = topic.hits.filter(function (h) { return h.applying; })[0];
+        text += " On your question itself — " + topic.label + ": " +
+          (topic.ruler
+            ? "the significator of that place is " + topic.rulerName + " in " + topic.ruler.sign +
+              (topic.ruler.house ? ", placed in your " + ORDINAL[topic.ruler.house - 1] + " house" : "") + ". "
+            : "that place has no set significator without a birth time, so I judge it by the Moon's testimony above. ") +
+          (tApp
+            ? "It is stirred by " + hitPhrase(tApp) + " — applying, so the matter can still be moved by your hand. Judgment on this point: act, and put the terms in writing."
+            : topic.hits.length
+              ? "Its contacts today are separating, so the matter is already passing. Judgment on this point: do not chase it; let it return on better testimony."
+              : "No testimony perfects upon it today. Judgment on this point: the matter sleeps — ask again when the Moon has changed her company.");
+      }
       masters.push({ id: "lilly", name: "William Lilly", work: "Christian Astrology, 1647",
+        source: SOURCE.lilly,
         method: "Horary judgment: significators, applying aspects, a direct answer",
         tone: tone, reading: text,
         keyFactors: [ascRuler ? "Significator: " + ascRuler : "No significator (no birth time)",
@@ -378,7 +503,7 @@
           : "They genuinely disagree — the day carries both a gift and a warning, and each master seizes the part his method sees first.") +
       " " + agree + " of 6 lean with the consensus.";
 
-    return { date: dateISO, sect: sect, lot: lot, profection: prof,
+    return { date: dateISO, sect: sect, lot: lot, profection: prof, topic: topic,
       element: elem, transiting: day.transiting, hits: hits.slice(0, 10),
       moonPhase: day.moonPhase, masters: masters,
       consensus: { averageTone: Math.round(avg * 100) / 100, toneWord: toneWord(avg),

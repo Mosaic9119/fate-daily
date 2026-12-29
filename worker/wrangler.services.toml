@@ -1,0 +1,14 @@
+name = "fate-daily-services"
+main = "services.js"
+compatibility_date = "2026-12-24"
+# Services Worker: /subscribe + /circle only. Split from fate-daily-verify
+# 2026-12-28 so the payment Worker's Stripe secrets (which live in its
+# deployed version) are never disturbed by a redeploy. No secrets here.
+
+[[kv_namespaces]]
+binding = "SUBSCRIBERS"
+id = "f675d18860f7492ab1e7c4a25720ab04"
+
+[[kv_namespaces]]
+binding = "CIRCLE"
+id = "d394310ddb224a1f8d501319594c41fc"

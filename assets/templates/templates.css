@@ -1,0 +1,62 @@
+/* Fate Daily — Midnight Imperial social templates (1080 x 1350, 4:5)
+   Palette: #140D20 bg · #D4AF67 gold · #E8DCC4 parchment · #301B49 violet
+   Pirata One for short headings only; body in clean serif/sans.
+   Slots are marked with data-slot attributes and {{DOUBLE_BRACE}} text. */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0B0714;font-family:Georgia,"Times New Roman",serif}
+.card{
+  position:relative;width:1080px;height:1350px;overflow:hidden;
+  background:
+    radial-gradient(900px 620px at 85% -5%,rgba(96,58,164,.35),transparent 62%),
+    radial-gradient(760px 560px at -10% 100%,rgba(48,27,73,.65),transparent 62%),
+    linear-gradient(180deg,#1E1130,#140D20 60%,#140D20);
+  color:#E8DCC4;padding:84px 76px;
+}
+.card::before{content:"";position:absolute;inset:26px;border:2px solid rgba(212,175,103,.85);pointer-events:none}
+.card::after{content:"";position:absolute;inset:40px;border:1px solid rgba(212,175,103,.45);pointer-events:none}
+.emblem{display:block;width:104px;height:104px;margin:0 auto 26px}
+.eyebrow{
+  font-family:Arial,Helvetica,sans-serif;font-size:25px;font-weight:700;
+  letter-spacing:.34em;text-transform:uppercase;color:#D4AF67;text-align:center;
+}
+h1{
+  font-family:"Pirata One",Georgia,serif;font-weight:400;text-align:center;
+  font-size:92px;line-height:1.05;color:#EAD9AE;margin:26px 0 10px;
+}
+.rule{width:180px;height:2px;background:linear-gradient(90deg,transparent,#D4AF67,transparent);margin:30px auto}
+.lede{font-size:36px;line-height:1.45;text-align:center;color:#E8DCC4;max-width:24em;margin:0 auto}
+.master-row{display:flex;gap:30px;align-items:flex-start;padding:34px 6px}
+.master-row + .master-row{border-top:1px solid rgba(212,175,103,.45)}
+.master-row img{
+  flex:0 0 168px;width:168px;height:212px;object-fit:cover;object-position:top;
+  border-radius:84px 84px 16px 16px;border:1px solid rgba(212,175,103,.7);
+}
+.master-name{font-family:"Pirata One",Georgia,serif;font-size:52px;color:#EAD9AE;line-height:1.1}
+.source{
+  font-family:Arial,Helvetica,sans-serif;font-size:21px;font-weight:700;
+  letter-spacing:.22em;text-transform:uppercase;color:#D4AF67;margin:8px 0 14px;
+}
+.master-row p,.body-copy{font-size:31px;line-height:1.5;color:#E8DCC4}
+.vs{
+  text-align:center;font-family:"Pirata One",Georgia,serif;font-size:44px;color:#140D20;
+  width:84px;height:84px;line-height:84px;border-radius:50%;margin:2px auto;
+  background:linear-gradient(180deg,#EAD9AE,#D4AF67);
+}
+figure{margin:8px 0 30px;border:1px solid rgba(212,175,103,.55)}
+figure img{width:100%;height:520px;object-fit:cover;display:block}
+figcaption{
+  padding:16px 22px;font-size:24px;color:#C2B498;background:rgba(24,15,38,.9);
+  border-top:1px solid rgba(212,175,103,.35);
+}
+.passage{font-style:italic;font-size:35px;line-height:1.55;color:#E8DCC4}
+.attribution{margin-top:22px;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#D4AF67}
+.event-date{
+  text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:27px;font-weight:700;
+  letter-spacing:.3em;text-transform:uppercase;color:#D4AF67;margin-top:6px;
+}
+.footer{
+  position:absolute;left:76px;right:76px;bottom:64px;text-align:center;
+  font-family:Arial,Helvetica,sans-serif;font-size:23px;font-weight:700;
+  letter-spacing:.3em;text-transform:uppercase;color:#D4AF67;
+}
+.prompt{text-align:center;font-size:30px;color:#C2B498;margin-top:34px}

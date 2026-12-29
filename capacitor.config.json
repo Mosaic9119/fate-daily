@@ -1,0 +1,20 @@
+{
+  "appId": "com.fatedaily.app",
+  "appName": "Fate Daily",
+  "webDir": "www",
+  "backgroundColor": "#0d0a1a",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "always"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#0d0a1a",
+      "showSpinner": false
+    }
+  }
+}

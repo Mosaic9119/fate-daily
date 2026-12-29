@@ -1,13 +1,14 @@
-/* Fate Daily Shop concept: crystals, amulets and ritual objects timed
-   1-2 weeks BEFORE the astrological window they are for, so they arrive
-   before Mercury retrograde, an eclipse, a Venus or Mars transit.
-   HONEST STATE: concept only. No inventory, no prices, nothing for sale.
-   Product slots are placeholders with an affiliate-ready shape: fill
-   affiliateUrl + merchant + disclosure when a real partner exists and
-   the card becomes a labelled affiliate link. Never invent a price.
-   Windows are computed in-browser from astro.js longitudes (approximate,
-   labelled as such): Mercury retrograde stations, Venus/Mars sign
-   ingresses, New/Full Moons, eclipse-season flags near the lunar nodes. */
+/* The Emporium — Fate Daily's shopfront for REAL digital products only.
+   Lawful digital goods, no physical inventory, no invented prices, and
+   no checkout except the site's own verified Council flow (linked, not
+   duplicated). Every product below exists today: the Council reading
+   (live, $4.99 via the verified Worker checkout), the complete digital
+   78-card deck (free, in the Arcana and at deck.html), the Archives
+   library (free), the University (Module 1 free; enrollment paused —
+   stated, never sold around), and Fate Daily Editions (translations
+   in progress, ledger public in the Archives). The astrological
+   windows engine is retained: upcoming stations, ingresses and
+   lunations computed in-browser from astro.js, labelled approximate. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(require("./astro.js"));
   else root.FateShop = factory(root.FateAstro);
@@ -16,40 +17,30 @@
   var DAY = 86400000;
   var ADVERTISE_MIN_DAYS = 7, ADVERTISE_MAX_DAYS = 14;
 
-  /* Placeholder catalogue. price/inventory intentionally absent. */
+  /* The real catalogue: digital products that exist today. price is
+     present only where a real price exists; href always resolves to a
+     working page or flow on this site. */
   var PRODUCTS = [
-    { id: "mercury-clarity-kit", kind: "crystal", name: "Mercury clarity crystal (placeholder)",
-      forWindows: ["mercury-retrograde"], tradition: "Fluorite / clear quartz in modern crystal lore for focus and clear communication.",
-      affiliateUrl: "", merchant: "", status: "placeholder" },
-    { id: "mercury-amulet", kind: "amulet", name: "Mercury amulet (placeholder)",
-      forWindows: ["mercury-retrograde"], tradition: "Planetary amulets are an old electional practice: made or chosen under the planet's hour and dignity.",
-      affiliateUrl: "", merchant: "", status: "placeholder" },
-    { id: "eclipse-grounding-stone", kind: "crystal", name: "Eclipse grounding stone (placeholder)",
-      forWindows: ["eclipse", "full-moon", "new-moon"], tradition: "Black tourmaline / obsidian in modern lore for grounding through intense lunations.",
-      affiliateUrl: "", merchant: "", status: "placeholder" },
-    { id: "venus-rose-quartz", kind: "crystal", name: "Venus rose quartz (placeholder)",
-      forWindows: ["venus-ingress"], tradition: "Rose quartz in modern lore for love and softness; Venus rules Taurus and Libra.",
-      affiliateUrl: "", merchant: "", status: "placeholder" },
-    { id: "venus-amulet", kind: "amulet", name: "Venus amulet (placeholder)",
-      forWindows: ["venus-ingress"], tradition: "Copper is Venus's metal in the old planetary-metal correspondence.",
-      affiliateUrl: "", merchant: "", status: "placeholder" },
-    { id: "mars-carnelian", kind: "crystal", name: "Mars carnelian (placeholder)",
-      forWindows: ["mars-ingress"], tradition: "Carnelian / red jasper in modern lore for drive and courage; Mars rules Aries and Scorpio.",
-      affiliateUrl: "", merchant: "", status: "placeholder" },
-    { id: "mars-iron-amulet", kind: "amulet", name: "Mars amulet (placeholder)",
-      forWindows: ["mars-ingress"], tradition: "Iron is Mars's metal in the old planetary-metal correspondence.",
-      affiliateUrl: "", merchant: "", status: "placeholder" },
-    { id: "moon-selenite", kind: "crystal", name: "Moon selenite (placeholder)",
-      forWindows: ["new-moon", "full-moon"], tradition: "Selenite / moonstone in modern lore, named for the Moon herself.",
-      affiliateUrl: "", merchant: "", status: "placeholder" },
-    { id: "ritual-candle-set", kind: "ritual", name: "Planetary candle set (placeholder)",
-      forWindows: ["mercury-retrograde", "eclipse", "venus-ingress", "mars-ingress", "new-moon", "full-moon"],
-      tradition: "Coloured candles by planetary correspondence, a staple of modern ritual practice.",
-      affiliateUrl: "", merchant: "", status: "placeholder" },
-    { id: "tarot-cloth-deck", kind: "ritual", name: "Tarot cloth and deck (placeholder)",
-      forWindows: ["new-moon", "full-moon", "eclipse"],
-      tradition: "A reading cloth and a Marseille or Waite-Smith deck, for the School practice lessons.",
-      affiliateUrl: "", merchant: "", status: "placeholder" }
+    { id: "council-reading", kind: "reading", name: "Council of Masters reading",
+      price: 4.99, status: "available", href: "index.html#pricing",
+      blurb: "The $4.99 one-off comparative reading: six astrologers and eight tarot masters on your chart and question, plus the twelve-month forecast for year-ahead buyers. Sold only through the verified checkout on the home page — this card links there; it does not take payment itself.",
+      forWindows: ["mercury-retrograde", "mercury-direct", "eclipse", "new-moon", "full-moon"] },
+    { id: "digital-deck", kind: "deck", name: "The Fate Daily Deck — 78 cards, digital",
+      price: 0, status: "available", href: "deck.html",
+      blurb: "The complete deck the Arcana reads with: all 78 cards with their upright and reversed meanings, browsable and searchable. Free, digital, yours to study with — the same deck behind every spread on this site.",
+      forWindows: ["new-moon", "full-moon", "eclipse"] },
+    { id: "archives-library", kind: "library", name: "The Archives library",
+      price: 0, status: "available", href: "archives.html",
+      blurb: "Primary sources reproduced entire from public-domain editions — the Tetrabiblos and Christian Astrology in full today, with the catalogue's sourcing notes for the rest.",
+      forWindows: ["venus-ingress", "mars-ingress"] },
+    { id: "university", kind: "course", name: "The University — full school",
+      price: null, status: "paused", href: "school.html",
+      blurb: "Forty lessons across seven modules with the capstone. Module 1 is free now. Enrollment is paused — no price is printed because none can be charged until paid access verifies end to end.",
+      forWindows: [] },
+    { id: "editions", kind: "translations", name: "Fate Daily Editions — our own translations",
+      price: null, status: "in-progress", href: "archives.html#editions",
+      blurb: "Where no lawful complete English edition exists, we translate the primary works ourselves from public-domain originals — interlinear, with the completeness ledger public in the Archives. In progress; nothing here is sold or promised by a date.",
+      forWindows: [] }
   ];
 
   function meanNodeLon(date) { /* mean lunar node, degrees */
@@ -119,38 +110,41 @@
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   function productHTML(p) {
-    var cta = p.affiliateUrl
-      ? '<a class="btn btn-gold" href="' + esc(p.affiliateUrl) + '" rel="sponsored noopener" target="_blank">View at ' + esc(p.merchant || "partner") + '</a>' +
-        '<p class="tiny">Affiliate link: Fate Daily may earn a commission at no extra cost to you.</p>'
-      : '<p class="shop-status">Placeholder — not for sale yet. No price, no inventory.</p>';
+    var cta;
+    if (p.status === "available" && p.price != null && p.price > 0) {
+      cta = '<p class="shop-status">$' + p.price.toFixed(2) + ' — one payment</p>' +
+        '<a class="btn btn-gold" href="' + esc(p.href) + '">Get it on the home page</a>' +
+        '<p class="tiny">Checkout runs through the verified Council flow; this card never takes payment itself.</p>';
+    } else if (p.status === "available") {
+      cta = '<p class="shop-status">Free</p><a class="btn" href="' + esc(p.href) + '">Open it</a>';
+    } else if (p.status === "paused") {
+      cta = '<p class="shop-status">Enrollment paused — not for sale today</p>' +
+        '<a class="btn" href="' + esc(p.href) + '">Study the free module</a>';
+    } else {
+      cta = '<p class="shop-status">In progress — see the public ledger</p>' +
+        '<a class="btn" href="' + esc(p.href) + '">Follow the work</a>';
+    }
     return '<article class="shop-card"><p class="eyebrow">' + esc(p.kind) + '</p><h3>' + esc(p.name) +
-      '</h3><p class="muted">' + esc(p.tradition) + '</p>' + cta + '</article>';
+      '</h3><p class="muted">' + esc(p.blurb) + '</p>' + cta + '</article>';
   }
   function render(el, now) {
     now = now || new Date();
     var windows = upcomingWindows(now, 180).slice(0, 12);
-    var html = '<p class="notice"><strong>Concept, honestly:</strong> nothing here is for sale yet — ' +
-      'no inventory, no prices. The idea: crystals, amulets and ritual objects shown ' +
-      '<strong>one to two weeks before</strong> the astrological window they are for, so they arrive in time. ' +
-      'When real partners exist, cards become clearly labelled affiliate links. ' +
-      'Crystal and amulet lore is tradition and entertainment, not a medical or guaranteed claim.</p>';
-    html += '<h3>Upcoming windows — advertise 1–2 weeks ahead</h3><div class="shop-windows">';
-    windows.forEach(function (w) {
-      var st = windowStatus(w, now);
-      html += '<article class="shop-window"><p class="eyebrow">' + esc(w.type.replace(/-/g, " ")) +
-        (st === "advertise-now" ? ' · advertise now' : "") + '</p><h4>' + esc(w.title) + '</h4>' +
-        '<p class="muted">' + fmt(w.date) + ' · ' + esc(w.note) + '</p>' +
-        '<p class="tiny">Show products ' + fmt(w.advertiseFrom) + ' – ' + fmt(w.advertiseUntil) +
-        ' (14–7 days before).</p></article>';
-    });
-    html += '</div><h3>For the next window</h3>';
-    var next = windows.filter(function (w) { return productsFor(w.type).length; })[0];
-    if (next) {
-      html += '<p class="muted">' + esc(next.title) + ', ' + fmt(next.date) + ':</p><div class="shop-grid">' +
-        productsFor(next.type).map(productHTML).join("") + '</div>';
-    }
-    html += '<h3>Full placeholder catalogue</h3><div class="shop-grid">' +
+    var html = '<p class="notice"><strong>The Emporium sells only what exists:</strong> digital products, ' +
+      'lawful editions, real prices. No physical inventory, no placeholder goods, and the only checkout ' +
+      'is the verified Council flow on the home page.</p>';
+    html += '<h3>The catalogue</h3><div class="shop-grid">' +
       PRODUCTS.map(productHTML).join("") + '</div>';
+    html += '<h3>The sky ahead — computed windows</h3>' +
+      '<p class="muted">Stations, ingresses and lunations for the next six months, computed in your browser ' +
+      '(approximate, from the same ephemeris the readings use). Readers time questions, spreads and study ' +
+      'to these; the Emporium invents no urgency around them.</p><div class="shop-windows">';
+    windows.forEach(function (w) {
+      html += '<article class="shop-window"><p class="eyebrow">' + esc(w.type.replace(/-/g, " ")) +
+        '</p><h4>' + esc(w.title) + '</h4>' +
+        '<p class="muted">' + fmt(w.date) + ' · ' + esc(w.note) + '</p></article>';
+    });
+    html += '</div>';
     el.innerHTML = html;
     return windows;
   }

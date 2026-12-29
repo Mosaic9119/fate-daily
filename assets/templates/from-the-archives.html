@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>From the Archives — Fate Daily template</title>
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="templates.css">
+</head>
+<body>
+<!-- Series template: FROM THE ARCHIVES. Manuscript first, passage second,
+     modern interpretation clearly labelled as modern. Verify every passage
+     against the source before posting; never invent a quotation. -->
+<article class="card">
+  <svg class="emblem" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#D4AF67" stroke-width="2.4"><circle cx="50" cy="50" r="34"/><ellipse cx="50" cy="50" rx="44" ry="16"/><ellipse cx="50" cy="50" rx="44" ry="16" transform="rotate(60 50 50)"/><ellipse cx="50" cy="50" rx="44" ry="16" transform="rotate(120 50 50)"/><circle cx="50" cy="50" r="5" fill="#D4AF67"/></g></svg>
+  <p class="eyebrow">From the Archives</p>
+  <h1 data-slot="headline">{{HEADLINE — e.g. The Tetrabiblos}}</h1>
+  <div class="rule"></div>
+  <figure>
+    <img src="../tetrabiblos-manuscript.jpg" alt="" data-slot="manuscript-image">
+    <figcaption data-slot="manuscript-caption">{{MANUSCRIPT — work, book, chapter, holding library if known.}}</figcaption>
+  </figure>
+  <p class="passage" data-slot="passage">{{VERIFIED PASSAGE or faithful paraphrase — label which one it is.}}</p>
+  <p class="attribution" data-slot="attribution">Source · {{AUTHOR · WORK · BOOK/CHAPTER}}</p>
+  <p class="body-copy" style="margin-top:26px" data-slot="explanation">{{EXPLANATION — what the passage meant in its own doctrine, and why it still matters.}}</p>
+  <p class="footer">Fate Daily · fatedaily.app</p>
+</article>
+</body>
+</html>
