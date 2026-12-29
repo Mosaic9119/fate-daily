@@ -28,6 +28,11 @@ def check(page, name, room):
     page.goto(f"https://local.test/{file}.html#{fragment}")
     if room != "emporium":
         page.wait_for_selector(f'body[data-room="{room}"]', timeout=5000)
+    # WebKit may still be painting the previous room on same-page hash changes.
+    page.wait_for_function("""room => {
+        const el = room === 'emporium' ? document.querySelector('main') : document.body;
+        return getComputedStyle(el, '::before').backgroundImage.includes('/' + room + '.webp');
+    }""", arg=room, timeout=10000)
     page.evaluate("""async room => {
         const el = room === 'emporium' ? document.querySelector('main') : document.body;
         const bg = getComputedStyle(el, '::before').backgroundImage;

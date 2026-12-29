@@ -1,12 +1,12 @@
-[data-room="observatory"] { --art: url("assets/rooms/observatory.webp"); }
-[data-room="oracle"] { --art: url("assets/rooms/oracle.webp"); }
-[data-room="arcana"] { --art: url("assets/rooms/arcana.webp"); }
-[data-room="synastry"] { --art: url("assets/rooms/synastry.webp"); }
-[data-room="university"] { --art: url("assets/rooms/university.webp"); }
-[data-room="archives"] { --art: url("assets/rooms/archives.webp"); }
-[data-room="editions"] { --art: url("assets/rooms/editions.webp"); }
-[data-room="journal"] { --art: url("assets/rooms/journal.webp"); }
-[data-room="circle"] { --art: url("assets/rooms/circle.webp"); }
+[data-room="observatory"]::before { --art: url("assets/rooms/observatory.webp"); }
+[data-room="oracle"]::before { --art: url("assets/rooms/oracle.webp"); }
+[data-room="arcana"]::before { --art: url("assets/rooms/arcana.webp"); }
+[data-room="synastry"]::before { --art: url("assets/rooms/synastry.webp"); }
+[data-room="university"]::before { --art: url("assets/rooms/university.webp"); }
+[data-room="archives"]::before { --art: url("assets/rooms/archives.webp"); }
+[data-room="editions"]::before { --art: url("assets/rooms/editions.webp"); }
+[data-room="journal"]::before { --art: url("assets/rooms/journal.webp"); }
+[data-room="circle"]::before { --art: url("assets/rooms/circle.webp"); }
 
 body[data-room] {
   --entrance: clamp(130px, 25svh, 280px);
