@@ -44,3 +44,11 @@ body:has(#shop-app) .site-header a {color:#e8dcc4;text-decoration:none;line-heig
 body:has(#shop-app) .site-header .brand {font-family:Cinzel,Georgia,serif;font-size:1.35rem;color:#d4af67;font-weight:700;}
 body:has(#shop-app) .site-header nav a {padding:6px 8px;font-size:.9rem;}
 body:has(#shop-app) .site-header a:hover,body:has(#shop-app) .site-header a:focus-visible {color:#fff;outline:1px solid #d4af67;outline-offset:3px;}
+
+/* Astra: reveal the approved Emporium entrance before the catalog. */
+@media(max-width:699px){
+  body:has(#shop-app) {background-size:100% auto; background-image:linear-gradient(transparent 75vw,#081323 150vw),url("assets/rooms/emporium.webp");}
+  body:has(#shop-app) main.panel {margin-top:clamp(100px,32vw,200px);}
+  body:has(#shop-app) .site-header nav {gap:4px 10px;}
+  body:has(#shop-app) .site-header nav a {display:inline-flex;align-items:center;min-height:40px;flex:0 0 auto;}
+}
