@@ -6,3 +6,34 @@
 .shop-status{color:var(--gold);font-weight:700}
 @media(min-width:700px){.shop-windows,.shop-grid{grid-template-columns:repeat(2,1fr)}}
 @media(min-width:1024px){.shop-grid{grid-template-columns:repeat(3,1fr)}}
+
+/* Emporium room: original illustration asset to be installed at this path. */
+body:has(#shop-app) {
+  background-color:#142b4a;
+  background-image:linear-gradient(rgba(8,19,35,.30),rgba(8,19,35,.76)),url("assets/rooms/emporium.webp");
+  background-position:center top;
+  background-size:cover;
+  background-repeat:no-repeat;
+  min-height:100vh;
+}
+body:has(#shop-app) main.panel {
+  background:rgba(12,28,49,.83);
+  border:1px solid rgba(212,175,103,.48);
+  max-width:1100px;
+  margin:clamp(24px,8vw,100px) auto;
+  padding:clamp(16px,4vw,48px);
+  width:calc(100% - 32px);
+  box-sizing:border-box;
+}
+body:has(#shop-app) .shop-window,
+body:has(#shop-app) .shop-card {
+  background:rgba(14,32,55,.94);
+  border-color:rgba(212,175,103,.48);
+  color:#e8dcc4;
+}
+body:has(#shop-app) .site-header {flex-wrap:wrap;gap:12px;}
+body:has(#shop-app) .site-header nav {display:flex;flex-wrap:wrap;gap:12px;min-width:0;}
+@media(max-width:699px){
+  body:has(#shop-app) {background-size:auto 100vh;}
+  body:has(#shop-app) .site-header nav {width:100%;}
+}
