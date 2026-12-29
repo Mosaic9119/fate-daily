@@ -36,14 +36,14 @@ body{
 .logo-mark{width:22px;height:22px;color:var(--gold)}
 .topbar nav{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none}
 .topbar nav::-webkit-scrollbar{display:none}
-.topbar nav a{color:var(--muted);text-decoration:none;font-size:.92rem;white-space:nowrap;transition:color .2s}
+.topbar nav a{color:var(--muted);text-decoration:none;font-size:.92rem;white-space:nowrap;flex-shrink:0;transition:color .2s}
 /* Production fix (Dec 29): on phone widths the brand and the link row can never overlap —
    the bar wraps: wordmark on its own row, links on a full-width scrollable row beneath. */
 @media (max-width:700px){
   .topbar{flex-wrap:wrap;row-gap:8px}
   .logo{flex:0 0 auto}
-  .topbar nav{flex:1 1 100%;order:2;gap:14px;padding-top:8px;border-top:1px solid rgba(212,175,103,.18)}
-  .topbar nav a{font-size:.9rem;padding:2px 0}
+  .topbar nav{flex:1 1 100%;order:2;gap:14px;padding-top:8px;border-top:1px solid rgba(212,175,103,.18);-webkit-overflow-scrolling:touch}
+  .topbar nav a{font-size:.9rem;padding:2px 0;flex:0 0 auto}
 }
 .topbar nav a:hover{color:var(--text)}
 .nav-cta{color:var(--gold)!important;font-weight:700}
@@ -767,15 +767,3 @@ html,body{overflow-x:clip!important;max-width:100vw}
 *{min-width:0}
 img,video,table{max-width:100%}
 .dossier-wrap,.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-
-/* Production mobile navigation: prevent flex shrink from overlapping labels. */
-@media(max-width:1100px){
- .topbar{flex-wrap:wrap; height:auto; gap:8px; overflow:visible;}
- .topbar .logo,.topbar .logo-mark{flex:none;}
- .topbar nav{display:flex; flex:0 0 100%; width:100%; flex-wrap:wrap; gap:4px 12px; overflow:visible;}
- .topbar nav a{flex:0 0 auto; min-width:max-content; display:inline-flex; align-items:center; min-height:40px; padding:4px 2px;}
-}
-@media(max-width:699px){
- .site-tabs{flex-wrap:wrap; overflow:visible; gap:6px; padding:8px 12px;}
- .site-tabs [role=tab]{flex:1 0 auto; min-height:44px; padding:8px 12px; font-size:.9rem;}
-}
