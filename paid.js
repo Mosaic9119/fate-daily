@@ -47,6 +47,20 @@
   }
   function num(v) { var n = parseFloat(v); return isFinite(n) ? n : null; }
 
+  /* Dependencies are ALSO resolved lazily, at call time, from the page
+     globals: index.html loads paid.js BEFORE places.js, so a Places
+     captured by the factory at load time was permanently undefined on
+     that page and checkout saved every birthplace blank (Perplexity
+     verification, Dec 29). The factory arguments remain the first
+     choice (Node tests and reading.html's load order both supply them). */
+  function pageGlobal(name) {
+    var g = typeof window !== "undefined" ? window
+      : (typeof globalThis !== "undefined" ? globalThis : null);
+    return g ? g[name] : undefined;
+  }
+  function placesApi() { return Places || pageGlobal("FatePlaces") || null; }
+  function forecastApi() { return Forecast || pageGlobal("FateForecast") || null; }
+
   /* Normalize anything the funnel/forms hand us into one saved shape. */
   function normalize(input) {
     input = input || {};
@@ -252,8 +266,9 @@
          compute the planets for noon with the angles withheld and flag
          placeMissing so the page can ask for the birthplace. */
       var birthUtc, timeForChart = d.timeKnown, placeMissing = false;
-      if (d.timeKnown && d.tz && Places) {
-        birthUtc = Places.localToUtc(p[0], p[1], p[2], hm[0], hm[1], d.tz);
+      var Pl0 = placesApi();
+      if (d.timeKnown && d.tz && Pl0) {
+        birthUtc = Pl0.localToUtc(p[0], p[1], p[2], hm[0], hm[1], d.tz);
       } else if (d.timeKnown && d.offsetHours != null) {
         birthUtc = new Date(Date.UTC(p[0], p[1] - 1, p[2], hm[0], hm[1]) - d.offsetHours * 3600000);
       } else if (d.timeKnown) {
@@ -269,7 +284,7 @@
          computed from THIS chart — new moons, solar houses, slow-planet
          backdrop, strongest transits, focus-house hits. Built only when
          the record asks for it; never fabricated when no chart exists. */
-      var Fc = deps.Forecast || Forecast;
+      var Fc = deps.Forecast || forecastApi();
       if (d.yearAhead && Fc) {
         try { forecast = Fc.computeForecast(chart, d.year || 2027, d.focus); }
         catch (e) { forecast = null; }
@@ -448,34 +463,55 @@
     out.lon = val("greats-lon") || val("chart-lon") || "";
     out.offsetHours = val("greats-offset") || val("chart-offset") || "";
     /* The birthplace the visitor actually picked lives in the city
-       <select>s (indices into the shared CITIES table). Resolve the
-       first select that exists on this page so the place — name, IANA
-       timezone, coordinates — survives checkout. cmp-b is the OTHER
-       person in a comparison, so it is never used here. */
-    if (Places) {
+       <select>s (indices into the shared CITIES table). Resolve every
+       select on the page and prefer the one the visitor actually moved
+       — a non-default preset, or a filled-in custom place — over
+       another form's untouched default: first-select-wins saved one
+       form's default city for a chart set in another form, and on
+       index.html (paid.js loads before places.js) the factory-captured
+       Places was undefined, so NO place was saved at all (Perplexity
+       verification, Dec 29: "checkout saves the place as blank"; the
+       paid page then omitted the Rising sign and houses). cmp-b is the
+       OTHER person in a comparison, so it is never used here. */
+    var Pl = placesApi();
+    if (Pl) {
       var cityPairs = [["greats-city", "greats"], ["chart-city", "chart"], ["cmp-a-city", "cmp-a"]];
+      var chosen = null, chosenScore = -1;
       for (var ci = 0; ci < cityPairs.length; ci++) {
         var sel = document.getElementById(cityPairs[ci][0]);
         if (!sel) continue;
-        var place = Places.resolvePlace(sel.value, {
+        var place = Pl.resolvePlace(sel.value, {
           lat: val(cityPairs[ci][1] + "-lat"), lon: val(cityPairs[ci][1] + "-lon"),
           offsetHours: val(cityPairs[ci][1] + "-offset")
         });
-        if (place) {
-          out.placeName = place.name; out.tz = place.tz || "";
-          out.lat = place.lat; out.lon = place.lon;
-          out.offsetHours = place.offsetHours != null ? place.offsetHours : "";
-        }
-        break;
+        if (!place) continue;
+        var sIdx = parseInt(sel.value, 10);
+        var score = place.name === "Custom place" ? 2 : (sIdx > 0 ? 1 : 0);
+        if (score > chosenScore) { chosen = place; chosenScore = score; }
+      }
+      if (chosen) {
+        out.placeName = chosen.name; out.tz = chosen.tz || "";
+        out.lat = chosen.lat; out.lon = chosen.lon;
+        out.offsetHours = chosen.offsetHours != null ? chosen.offsetHours : "";
       }
     }
     out.person = val("tg-person") || val("greats-name") || val("cmp-b-name") || "";
     out.question = val("tg-question") || "";
-    var tgCard = val("tg-card");
-    if (tgCard) out.cardName = cardNameFromSelectValue(tgCard,
-      typeof TAROT_DECK !== "undefined" ? TAROT_DECK : null);
-    var orient = val("tg-orientation");
-    if (orient) out.reversed = /rev/i.test(orient);
+    /* The tarot card is gathered ONLY when the visitor actually used
+       the Tarot Greats section (tarot-greats-ui marks #tg-card
+       data-touched on change / pull / submit). The unguarded version
+       read the select's untouched default — "The Fool", its first
+       option — on EVERY checkout click, and merge() then overwrote
+       the card the 2027 quiz had drawn and saved (Perplexity
+       verification, Dec 29: the quiz drew Three of Swords, the paid
+       page read The Fool). */
+    var tgSel = typeof document !== "undefined" && document.getElementById("tg-card");
+    if (tgSel && tgSel.getAttribute && tgSel.getAttribute("data-touched") === "1" && tgSel.value) {
+      out.cardName = cardNameFromSelectValue(tgSel.value,
+        typeof TAROT_DECK !== "undefined" ? TAROT_DECK : null);
+      var orient = val("tg-orientation");
+      if (orient) out.reversed = /rev/i.test(orient);
+    }
     return out;
   }
   function trackStage(name) {
@@ -620,6 +656,7 @@
 
   function formHtml(d) {
     d = d || {};
+    var Places = placesApi();
     var signOpts = '<option value="">Pick your sign</option>' + SIGNS.map(function (s) {
       return '<option value="' + s + '"' + (d.sign === s ? " selected" : "") + '>' +
         SIGN_META[s].name + '</option>';
@@ -695,15 +732,16 @@
       var form = document.getElementById("reading-form");
       if (!form) return;
       var rfCity = document.getElementById("rf-city");
-      if (rfCity && Places) {
+      var Pl2 = placesApi();
+      if (rfCity && Pl2) {
         rfCity.addEventListener("change", function () {
           var custom = document.getElementById("rf-custom");
-          if (custom) custom.hidden = Number(rfCity.value) !== Places.CUSTOM_INDEX;
+          if (custom) custom.hidden = Number(rfCity.value) !== Pl2.CUSTOM_INDEX;
         });
       }
       form.addEventListener("submit", function (ev) {
         ev.preventDefault();
-        var place = (rfCity && Places) ? Places.resolvePlace(rfCity.value, {
+        var place = (rfCity && Pl2) ? Pl2.resolvePlace(rfCity.value, {
           lat: val("rf-lat"), lon: val("rf-lon"), offsetHours: val("rf-offset")
         }) : null;
         var data = save({
@@ -778,5 +816,6 @@
     hasData: hasData, save: save, load: load, signMasters: signMasters,
     cardNameFromSelectValue: cardNameFromSelectValue,
     quizReadingPayload: quizReadingPayload,
+    gatherFromPage: gatherFromPage,
     modernReading: modernReading, buildReading: buildReading };
 });

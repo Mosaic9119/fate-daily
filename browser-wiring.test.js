@@ -1,0 +1,130 @@
+/* browser-wiring.test.js — the seams the Node unit tests cannot see.
+ *
+ * Perplexity's independent verification (Dec 29) failed the LIVE site on
+ * three points that every require()-based suite passed, because all three
+ * lived in browser load order and DOM state:
+ *   1. The 2027 quiz drew Three of Swords; the paid page read The Fool —
+ *      the checkout click re-gathered the page and the Tarot Greats
+ *      select's untouched default overwrote the quiz's saved card.
+ *   2. Checkout saved the birthplace blank — index.html loads paid.js
+ *      BEFORE places.js, so the factory-captured Places was permanently
+ *      undefined there and no city select was ever resolved.
+ *   3. The paid page's 2027 forecast was empty — forecast.js looked for
+ *      a bare `Astro` global that astro.js never sets (it publishes
+ *      FateAstro), so FateForecast was undefined in the browser.
+ * This suite loads the real scripts into a vm sandbox in each page's
+ * real <script> order, with a stub DOM, and asserts the whole path. */
+const assert = require("assert");
+const fs = require("fs"), vm = require("vm"), path = require("path");
+
+function makeSandbox() {
+  const sandbox = {
+    console, Promise, URLSearchParams, Intl, setTimeout, clearTimeout
+  };
+  sandbox.window = sandbox;
+  sandbox.self = sandbox;
+  sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  return sandbox;
+}
+function load(sandbox, files) {
+  files.forEach(function (f) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8"),
+      sandbox, { filename: f });
+  });
+}
+function fakeEl(value, attrs) {
+  return {
+    value: value == null ? "" : String(value),
+    getAttribute: function (k) { return attrs && attrs[k] != null ? attrs[k] : null; },
+    setAttribute: function () {},
+    addEventListener: function () {}
+  };
+}
+function stubStorage(sandbox) {
+  const store = {};
+  sandbox.localStorage = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; }
+  };
+}
+
+/* ---- Seam 3 + the reading.html path: scripts in reading.html order.
+ * forecast.js must find the ephemeris under the name astro.js actually
+ * publishes, and buildReading must deliver the 12-month forecast. ---- */
+(function () {
+  const s = makeSandbox();
+  load(s, ["deck.js", "places.js", "astro.js", "greats.js",
+    "tarot-greats.js", "forecast.js", "journal.js", "paid.js"]);
+  assert.ok(s.FateForecast, "FateForecast is defined in the browser (was undefined: forecast.js looked for a bare `Astro` global)");
+  assert.strictEqual(typeof s.FateForecast.computeForecast, "function");
+  const r = s.FatePaid.buildReading({
+    birthDate: "1990-06-15", birthTime: "08:30", timeKnown: true,
+    placeName: "Fargo, ND", tz: "America/Chicago", lat: 46.8772, lon: -96.7898,
+    focus: "money", yearAhead: true, year: 2027,
+    cardName: "Three of Swords", date: "2026-12-29"
+  }, { Astro: s.FateAstro, Greats: s.FateGreats, Tarot: s.FateTarotGreats, deck: s.TAROT_DECK });
+  assert.ok(r.forecast && r.forecast.months.length === 12,
+    "paid page delivers the real 12-month forecast (was null -> 'add your birth date' note)");
+  assert.ok(r.chart && r.chart.ascendant, "Ascendant computed from the saved birthplace");
+  assert.strictEqual(r.tarot.card.name, "Three of Swords");
+  assert.strictEqual(r.tarot.masters.length, 8);
+})();
+
+/* ---- Seams 1 + 2: scripts in index.html order (paid.js FIRST, as the
+ * page shipped), then the checkout gather against a stub DOM where the
+ * visitor set the CHART form's city to New York, never touched the
+ * Tarot Greats select (defaulting to The Fool), and already saved a
+ * quiz record whose theme card is Three of Swords. ---- */
+(function () {
+  const s = makeSandbox();
+  load(s, ["paid.js", "deck.js", "places.js", "astro.js", "forecast.js"]);
+  stubStorage(s);
+  const els = {
+    "greats-city": fakeEl("0"),          // untouched default (Fargo)
+    "chart-city": fakeEl("6"),           // visitor chose New York here
+    "tg-card": fakeEl("The Fool")        // untouched Tarot Greats default
+  };
+  s.document = {
+    getElementById: (id) => els[id] || null,
+    addEventListener: () => {}
+  };
+  s.location = { search: "" };
+  const P = s.FatePaid;
+  assert.ok(P, "FatePaid loaded");
+
+  const out = P.gatherFromPage();
+  assert.ok(!out.cardName,
+    "untouched #tg-card default is NOT gathered (was 'The Fool', overwriting the quiz card)");
+  assert.strictEqual(out.placeName, "New York, NY",
+    "the city the visitor actually picked survives checkout (was blank: Places undefined at paid.js load)");
+  assert.strictEqual(out.tz, "America/New_York");
+  assert.strictEqual(out.lat, 40.7128);
+  assert.strictEqual(out.lon, -74.0060);
+
+  /* The exact Perplexity sequence: quiz saves its draw, then the
+   * checkout click saves gatherFromPage() over it. */
+  const deck = s.TAROT_DECK;
+  const sow = deck.filter((c) => c.name === "Three of Swords")[0];
+  P.save(P.quizReadingPayload(
+    { focus: "money", sign: { name: "Scorpio" }, birth: "1990-06-15", name: "Alex" },
+    { card: sow, cardIndex: deck.indexOf(sow), reversed: false }));
+  P.save(P.gatherFromPage());
+  const rec = P.load();
+  assert.strictEqual(rec.cardName, "Three of Swords",
+    "quiz-drawn card survives the checkout gather (paid page read The Fool)");
+  assert.strictEqual(rec.placeName, "New York, NY", "birthplace survives the checkout gather");
+  assert.strictEqual(rec.tz, "America/New_York");
+  assert.strictEqual(rec.yearAhead, true);
+
+  /* A card the visitor genuinely picks in Tarot Greats (data-touched)
+   * still gathers, with its orientation. */
+  els["tg-card"] = fakeEl("The Tower", { "data-touched": "1" });
+  els["tg-orientation"] = fakeEl("reversed");
+  const out2 = P.gatherFromPage();
+  assert.strictEqual(out2.cardName, "The Tower");
+  assert.strictEqual(out2.reversed, true);
+})();
+
+console.log("browser-wiring.test.js OK");

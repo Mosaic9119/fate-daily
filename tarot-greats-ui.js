@@ -12,6 +12,13 @@
   }
   var cardSel = $("tg-card");
   if (!cardSel) return;
+  /* Mark the card select as genuinely chosen by the visitor. paid.js's
+   * checkout gather trusts #tg-card only when data-touched is set, so
+   * this select's untouched default (the first option, The Fool) can
+   * never overwrite a card another flow already saved — e.g. the theme
+   * card the 2027 quiz drew (Perplexity verification, Dec 29). */
+  function markCardTouched() { cardSel.setAttribute("data-touched", "1"); }
+  cardSel.addEventListener("change", markCardTouched);
   deck.forEach(function (card) {
     var opt = document.createElement("option");
     opt.value = card.name; opt.textContent = card.name;
@@ -67,11 +74,13 @@
   $("tg-pull").addEventListener("click", function () {
     var p = T.pull(deck, $("tg-day").value, $("tg-person").value);
     cardSel.value = p.card.name;
+    markCardTouched();
     $("tg-orientation").value = p.reversed ? "reversed" : "upright";
     render();
   });
   $("tg-form").addEventListener("submit", function (e) {
     e.preventDefault();
+    markCardTouched();
     render();
   });
 })();

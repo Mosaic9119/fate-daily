@@ -151,8 +151,13 @@
   if (typeof module !== "undefined" && module.exports) {
     api = create(require("./astro.js"));
     module.exports = api;
-  } else if (global.Astro) {
-    api = create(global.Astro);
+  } else if (global.FateAstro || global.Astro) {
+    /* astro.js publishes its API as FateAstro — it never set a bare
+     * `Astro` global. Checking only for that name left FateForecast
+     * undefined in the browser, so the paid page's 12-month forecast
+     * silently came out empty (Perplexity verification, Dec 29), while
+     * the Node tests — which use the require() branch above — passed. */
+    api = create(global.FateAstro || global.Astro);
   }
   if (api) global.FateForecast = api;
 })(typeof window !== "undefined" ? window : globalThis);
