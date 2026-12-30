@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Archives — Fate Daily</title>
 <meta name="description" content="The Fate Daily Archives: primary sources of the astrological tradition, reproduced entire from public-domain editions — Ptolemy's Tetrabiblos and Lilly's Christian Astrology in full.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Cinzel:wght@500;600;700;800&family=Cinzel+Decorative:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=IM+Fell+English:ital@0;1&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <style>
   .archive-work{border:1px solid rgba(227,197,101,.35);border-radius:12px;padding:1rem 1.1rem;margin:0 0 1rem;background:rgba(11,16,38,.55)}
@@ -16,35 +19,28 @@
   .archive-section h4{margin:1.6rem 0 .4rem;color:#e3c565}
   @media (max-width:640px){.archive-toc{columns:1}}
 </style>
-<link rel="stylesheet" href="rooms.css">
-<script src="rooms.js" defer></script>
 </head>
-<body data-room="archives">
+<body>
 <header class="site-header">
   <a class="brand" href="index.html">Fate Daily</a>
   <nav>
     <a href="index.html#empire">Empire</a>
     <a href="index.html#council">Council of Masters</a>
     <a href="school.html">The University</a>
-    <a href="#editions">Editions</a>
     <a href="journal.html">Book of Fate</a>
   </nav>
 </header>
-<main>
-  <section class="panel" id="library">
+<main class="panel">
   <p class="eyebrow">The Archives</p>
   <h1>Manuscripts before horoscopes</h1>
   <p>Every interpretation in the Council of Masters traces to a text that can be opened: a book, a chapter, a passage. This library reproduces those sources <b>entire</b>, from public-domain editions, so a reader can check the doctrine against the page it came from. Where a work's text cannot lawfully be reproduced entire, the catalogue says so and says why — nothing here is excerpted, summarised, or invented.</p>
   <div id="archives-list"></div>
   <div id="archives-reader" aria-live="polite"></div>
-  </section>
-  <section class="panel" id="editions">
   <img class="section-banner" src="assets/rooms/editions.webp" alt="Editions — the press room, where the translations are set in type" loading="lazy">
-  <h2>Fate Daily Editions — our own translations</h2>
+  <h2 id="editions">Fate Daily Editions — our own translations</h2>
   <p>Where no lawful complete English edition of a primary work exists, we translate it ourselves from a verified public-domain original — original text beside English, segment by segment, uncertain readings flagged, and a public completeness ledger per work. Every translation is labelled AI-assisted and carries its editorial status. Nothing is invented to fill a gap; what cannot yet be translated says why, here.</p>
   <div id="editions-list"></div>
   <div id="editions-reader" aria-live="polite"></div>
-  </section>
 </main>
 <footer class="site-footer">
   <p><a href="index.html">Fate Daily</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>

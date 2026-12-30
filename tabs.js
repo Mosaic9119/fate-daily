@@ -20,7 +20,7 @@
       '<h2>Learn it from the pioneers.</h2>' +
       '<p class="muted">Beginner astrology and tarot taught through the doctrines of the most notable themselves: ' +
       'Chaldeans and Babylonians to Lilly, Mamluk cards to Pollack, houses, nodes, aspects, dignities, ' +
-      'and how each master actually read, step by step. 37 lessons, first module free.</p>' +
+      'and how each master actually read, step by step. 40 lessons, first module free.</p>' +
       '<p><a class="btn btn-gold" href="school.html">Open the School — first module free</a></p>' +
       '<p class="tiny">Paid modules are paused while access is being built properly. The $4.99 Council of Masters stays on the Reading tab.</p>' +
       '</section>';
@@ -89,11 +89,19 @@
         else window.scrollTo(0, 0);
       }
     }
+    /* Tab changes are real history entries (Dec 29 navigation brief, item 5):
+       Back walks the tabs before it leaves the page. pushState fires no
+       hashchange, so activation happens here directly; popstate below
+       re-activates on traversal without pushing again. */
+    function pushTab(name) {
+      if (location.hash === "#" + name) return;
+      try { history.pushState(null, "", "#" + name); } catch (e) {}
+    }
     bar.addEventListener("click", function (ev) {
       var btn = ev.target.closest ? ev.target.closest("[data-tab]") : null;
       if (!btn) return;
       var name = activate(btn.getAttribute("data-tab"));
-      try { history.replaceState(null, "", "#" + name); } catch (e) {}
+      pushTab(name);
       window.scrollTo(0, 0);
     });
     bar.addEventListener("keydown", function (ev) {
@@ -101,7 +109,7 @@
       var cur = GROUPS.map(function (g) { return g.id; })
         .indexOf(bar.querySelector('[aria-selected="true"]').getAttribute("data-tab"));
       var next = GROUPS[(cur + (ev.key === "ArrowRight" ? 1 : GROUPS.length - 1)) % GROUPS.length].id;
-      activate(next, true);
+      pushTab(activate(next, true));
     });
     /* In-page anchor links (nav, hero) open the owning tab first. */
     document.addEventListener("click", function (ev) {
@@ -115,6 +123,8 @@
       }
     });
     window.addEventListener("hashchange", function () { fromHash(true); });
+    /* Back/Forward: re-activate whichever tab the restored hash names. */
+    window.addEventListener("popstate", function () { fromHash(true); });
     fromHash(false);
   }
 

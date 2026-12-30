@@ -57,6 +57,11 @@ body{
 }
 .topbar nav a:hover{color:var(--text)}
 .nav-cta{color:var(--gold)!important;font-weight:700}
+/* Anchor jumps land below the sticky header, never underneath it
+   (Dec 29 navigation brief, item 6). Phone headers wrap to two rows
+   (~105px); wide screens keep one row (~57px). */
+section[id],div[id]{scroll-margin-top:124px}
+@media (min-width:701px){section[id],div[id]{scroll-margin-top:84px}}
 main{max-width:780px;margin:0 auto;padding:0 16px 44px}
 
 /* Scroll reveals */
