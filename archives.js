@@ -111,6 +111,132 @@
         return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
       });
     }
+    /* ---- repaired tables ----
+     * Tables whose extraction collapsed into running text have been
+     * verified against their source mathematics (see the repair ledger
+     * in posts/DAILY-LOG.md, 2026-12-30) and are stored in the text as
+     * [[TABLE]] blocks: caption:/head: lines, then one row per line,
+     * cells separated by |. Rendered here as real tables. */
+    function tableBlockHtml(inner) {
+      var caption = "", head = [], rows = [];
+      inner.split("\n").forEach(function (line) {
+        var t = line.trim();
+        if (!t) return;
+        if (t.indexOf("caption: ") === 0) caption = t.slice(9);
+        else if (t.indexOf("head: ") === 0) head = t.slice(6).split("|").map(function (x) { return x.trim(); });
+        else rows.push(t.split("|").map(function (x) { return x.trim(); }));
+      });
+      var html = '<div class="archive-table-wrap"><table class="archive-table">';
+      if (caption) html += "<caption>" + esc(caption) + "</caption>";
+      if (head.length) html += "<thead><tr>" + head.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr></thead>";
+      html += "<tbody>" + rows.map(function (r) {
+        return "<tr>" + r.map(function (c, j) {
+          return j === 0 ? '<th scope="row">' + esc(c) + "</th>" : "<td>" + esc(c) + "</td>";
+        }).join("") + "</tr>";
+      }).join("") + "</tbody></table></div>";
+      return html;
+    }
+
+    /* ---- prose reflow (display only) ----
+     * The source texts are hard-wrapped at the printed page's line
+     * length, so the raw text renders as ragged fragments. For display,
+     * wrapped lines are joined into flowing paragraphs. Search and
+     * section-splitting keep the raw text untouched. Deliberately NOT
+     * joined: title-page stacks and other short-line blocks, chapter
+     * headings, data-dense lines (worked examples, direction lists,
+     * the unrepaired speculum), list items, and index entries (kept
+     * line-per-entry). Scan furniture (the "Compliments of
+     * www.worldastrology.net" watermark and its page numbers, and
+     * Gutenberg [Pg n] markers) is dropped for display; a sentence
+     * split across a page break is rejoined when it plainly continues
+     * (previous line ends without terminal punctuation and the next
+     * begins with a small letter). End-of-line hyphens: dropped when
+     * the next line starts with a small letter (a split word), kept
+     * when it starts with a capital (a split compound). */
+    function isFurnitureLine(t) {
+      return /^Compliments of( \| | )?www\.worldastrology\.net$/.test(t) ||
+        /^Compliments of$/.test(t) ||
+        /^www\. ?worldastrology\.net$/.test(t) ||
+        /^\[(Pg )?\d+\]$/.test(t);
+    }
+    function numericTokens(t) { return (t.match(/\d+/g) || []).length; }
+    function isDataLine(t) { return numericTokens(t) >= 4 && t.length < 80; }
+    function isIndexLine(t) { return /,/.test(t) && /\d{1,3}\.?$/.test(t) || /\.{4,}/.test(t); }
+    function isShouty(t) {
+      var letters = t.replace(/[^A-Za-z]/g, "");
+      if (!letters || t.length > 64) return false;
+      return letters.replace(/[^A-Z]/g, "").length / letters.length >= 0.7;
+    }
+    function joinable(prev, next) {
+      return !/[.!?:;"\u201d']$/.test(prev) && /^[a-z]/.test(next);
+    }
+    function reflowHtml(text) {
+      var raw = String(text).split("\n");
+      var furniture = raw.map(function (ln) { return isFurnitureLine(ln.trim()); });
+      /* A standalone page number belongs to the scan furniture when a
+       * Compliments watermark line is near it — the scan sometimes
+       * interleaves the number a few lines from the watermark, with a
+       * line or two of text in between. Four-digit years are never
+       * furniture. */
+      raw.forEach(function (ln, i) {
+        if (!/^\d{1,3}$/.test(ln.trim())) return;
+        [-1, 1].forEach(function (dir) {
+          var seen = 0;
+          for (var k = i + dir; k >= 0 && k < raw.length && Math.abs(k - i) <= 12; k += dir) {
+            if (furniture[k]) { if (/Compliments|worldastrology/.test(raw[k])) furniture[i] = true; break; }
+            if (raw[k].trim()) { seen++; if (seen > 3) break; }
+          }
+        });
+      });
+      var items = [], gapFurniture = false;
+      raw.forEach(function (ln, i) {
+        if (furniture[i]) { gapFurniture = true; return; }
+        var t = ln.replace(/\[Pg \d+\]\s?/g, "").trim();
+        if (!t) { items.push({ blank: true, soft: gapFurniture }); gapFurniture = false; return; }
+        items.push({ t: t, soft: gapFurniture });
+        gapFurniture = false;
+      });
+      var blocks = [], cur = [];
+      items.forEach(function (it) {
+        if (it.blank) {
+          if (it.soft) return;
+          if (cur.length) { blocks.push(cur); cur = []; }
+          return;
+        }
+        if (it.soft && cur.length && !joinable(cur[cur.length - 1], it.t)) { blocks.push(cur); cur = []; }
+        cur.push(it.t);
+      });
+      if (cur.length) blocks.push(cur);
+      function renderBlock(lines) {
+        if (lines.length === 1) return "<p>" + esc(lines[0]) + "</p>";
+        var dataCount = lines.filter(isDataLine).length;
+        var indexCount = lines.filter(isIndexLine).length;
+        var allShort = lines.every(function (l) { return l.length <= 46; });
+        var preserve = (lines.length >= 3 && allShort) || dataCount * 2 >= lines.length || indexCount * 5 >= lines.length * 2;
+        if (preserve) return "<p>" + lines.map(esc).join("<br>") + "</p>";
+        var segs = [], seg = "";
+        function flush() { if (seg) { segs.push(seg); seg = ""; } }
+        lines.forEach(function (ln, idx) {
+          if (idx === 0) { seg = ln; return; }
+          var prev = lines[idx - 1];
+          if (isShouty(ln) || isDataLine(ln) || /^(\d{1,2}[.)]|[A-Z]\.)\s/.test(ln)) { flush(); seg = ln; return; }
+          if (/-\s*$/.test(prev) && /^[a-z]/.test(ln)) seg = seg.replace(/-\s*$/, "") + ln;
+          else if (/[-\u2014]$/.test(prev)) seg += ln;
+          else seg += " " + ln;
+        });
+        flush();
+        return "<p>" + segs.map(esc).join("<br>") + "</p>";
+      }
+      return blocks.map(renderBlock).join("");
+    }
+
+    function sectionBodyHtml(text) {
+      var parts = String(text).split(/\[\[TABLE\]\]([\s\S]*?)\[\[\/TABLE\]\]/g);
+      return parts.map(function (p, i) {
+        return i % 2 ? tableBlockHtml(p) : reflowHtml(p);
+      }).join("");
+    }
+
     listEl.innerHTML = WORKS.map(function (w) {
       var action = w.status === "included"
         ? '<button type="button" data-read="' + w.id + '">Read the full text</button>'
@@ -143,7 +269,7 @@
           '<button type="submit">Search</button></form><div id="archive-hits"></div>' +
           '<nav class="archive-toc"><ol>' + toc + "</ol></nav>" +
           sections.map(function (s, i) {
-            return '<section class="archive-section" id="archive-sec-' + i + '"><h4>' + esc(s.heading) + "</h4><pre>" + esc(s.text) + "</pre></section>";
+            return '<section class="archive-section" id="archive-sec-' + i + '"><h4>' + esc(s.heading) + '</h4><div class="archive-flow">' + sectionBodyHtml(s.text) + "</div></section>";
           }).join("");
         var form = readerEl.querySelector(".archive-search");
         form.addEventListener("submit", function (ev) {
