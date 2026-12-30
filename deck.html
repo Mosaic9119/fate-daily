@@ -11,12 +11,12 @@
   @media(min-width:700px){.deck-grid{grid-template-columns:repeat(2,1fr)}}
   @media(min-width:1024px){.deck-grid{grid-template-columns:repeat(3,1fr)}}
   .deck-card{border:1px solid rgba(227,197,101,.3);border-radius:12px;padding:.8rem 1rem;background:rgba(11,16,38,.55)}
+  .deck-art{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;border:1px solid rgba(227,197,101,.35);margin-bottom:.4rem}
   .deck-card h3{margin:.2rem 0 .4rem}
   #deck-search{width:100%;max-width:40ch}
 </style>
-<link rel="stylesheet" href="rooms.css">
 </head>
-<body data-room="arcana">
+<body>
 <header class="site-header">
   <a class="brand" href="index.html">Fate Daily</a>
   <nav>
@@ -30,6 +30,7 @@
   <p class="eyebrow">The Arcana</p>
   <h1>The Fate Daily Deck — all 78 cards</h1>
   <p>This is the complete deck every spread and every tarot master on this site reads with: 22 trumps, 56 suit cards, each with its upright and reversed meaning as the site's readers use them. Free to browse and study.</p>
+  <p class="muted">Artwork: Astra's illustrated deck — engraved gold on midnight navy, drawn text-free; every title and meaning on this page is typeset by the site.</p>
   <label>Search the deck <input type="search" id="deck-search" placeholder="e.g. Tower, Cups, Queen…"></label>
   <p class="muted" id="deck-count"></p>
   <div class="deck-grid" id="deck-grid"></div>
@@ -39,6 +40,7 @@
   <p class="muted">For entertainment only.</p>
 </footer>
 <script src="deck.js"></script>
+<script src="card-art.js"></script>
 <script>
   (function () {
     var grid = document.getElementById("deck-grid");
@@ -58,7 +60,10 @@
       });
       count.textContent = cards.length + " of 78 cards";
       grid.innerHTML = cards.map(function (c) {
-        return '<article class="deck-card"><p class="eyebrow">' + esc(c.arcana) + (c.suit ? " · " + esc(c.suit) : "") + '</p>' +
+        var art = (typeof FateCardArt !== "undefined" && FateCardArt.face) ? FateCardArt.face(c.id) : null;
+        return '<article class="deck-card">' +
+          (art ? '<img class="deck-art" src="' + art + '" alt="' + esc(c.name) + ' — Fate Daily deck artwork by Astra" loading="lazy" onerror="this.remove()">' : "") +
+          '<p class="eyebrow">' + esc(c.arcana) + (c.suit ? " · " + esc(c.suit) : "") + '</p>' +
           "<h3>" + esc(c.name) + "</h3>" +
           '<p><b>Upright:</b> ' + esc(c.upright) + "</p>" +
           '<p class="muted"><b>Reversed:</b> ' + esc(c.reversed) + "</p></article>";
@@ -68,6 +73,5 @@
     render("");
   })();
 </script>
-<script src="rooms.js" defer></script>
 </body>
 </html>

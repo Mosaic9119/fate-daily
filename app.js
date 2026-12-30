@@ -139,6 +139,18 @@
     if (card.arcana === "Major") return ROMAN[card.id] || "✦";
     return SUIT_GLYPH[card.suit] || "✦";
   }
+  function glyphClass(card) {
+    return card.arcana === "Major" ? "glyph glyph-major" : "glyph glyph-suit";
+  }
+  /* Astra's illustrated face for a card, layered over the typeset glyph
+     face: if the image fails to load it removes itself and the glyph
+     face underneath remains (graceful fallback). */
+  function cardArtImg(card, cls) {
+    if (typeof FateCardArt === "undefined" || !FateCardArt.face) return "";
+    var src = FateCardArt.face(card.id);
+    if (!src) return "";
+    return '<img class="' + cls + '" src="' + src + '" alt="" loading="lazy" onerror="this.remove()">';
+  }
   function bluntLine(draw) {
     var base = draw.card.arcana === "Major"
       ? (MAJOR_BLUNT[draw.card.name] || "Pay attention. That is the whole reading.")
@@ -150,7 +162,8 @@
     var meaning = draw.reversed ? c.reversed : c.upright;
     return '<div class="reading-card">' +
       '<div class="tarot-face' + (draw.reversed ? " reversed" : "") + '" aria-hidden="true">' +
-      '<span class="glyph">' + cardGlyph(c) + '</span><span class="face-name">' + escapeHtml(c.name) + "</span></div>" +
+      cardArtImg(c, "card-art") +
+      '<span class="' + glyphClass(c) + '">' + cardGlyph(c) + '</span><span class="face-name">' + escapeHtml(c.name) + "</span></div>" +
       "<div>" +
       (heading ? '<p class="orientation">' + escapeHtml(heading) + "</p>" : "") +
       "<h3>" + escapeHtml(c.name) + "</h3>" +
@@ -158,6 +171,20 @@
       '<p class="card-blunt">' + escapeHtml(bluntLine(draw)) + "</p>" +
       "<p>" + escapeHtml(meaning) + "</p>" +
       "</div></div>";
+  }
+
+  /* ---------- What the traditions say (free draw, Majors first) ---------- */
+  function traditionsHtml(draw) {
+    if (typeof FateTraditions === "undefined" || !FateTraditions.linesFor) return "";
+    var lines = FateTraditions.linesFor(draw.card, draw.reversed);
+    if (!lines) return "";
+    var items = lines.map(function (l) {
+      return '<li><strong>' + escapeHtml(l.name) + '</strong> <span class="tradition-lens">' +
+        escapeHtml(l.lens) + '</span><br>' + escapeHtml(l.line) + "</li>";
+    }).join("");
+    return '<div class="traditions"><h4>What the traditions say</h4>' +
+      '<p class="muted">One card, eight traditions — modern readings in each master\'s doctrine, not quotations. Where they agree, and where they split, is the reading.</p>' +
+      '<ul class="traditions-list">' + items + "</ul></div>";
   }
 
   /* ---------- Starfield + parallax ---------- */
@@ -276,7 +303,8 @@
       btn.innerHTML =
         '<span class="pile-inner">' +
         '<span class="side back"><span class="pile-label">' + PILE_NAMES[i] + "</span></span>" +
-        '<span class="side front"><span class="glyph">' + cardGlyph(draw.card) + "</span>" +
+        '<span class="side front' + (draw.reversed ? " is-reversed" : "") + '">' + cardArtImg(draw.card, "card-art") +
+        '<span class="' + glyphClass(draw.card) + '">' + cardGlyph(draw.card) + "</span>" +
         '<span class="front-name">' + escapeHtml(draw.card.name) + "</span>" +
         '<span class="front-orient">' + (draw.reversed ? "Reversed" : "Upright") + "</span></span>" +
         "</span>";
@@ -325,7 +353,7 @@
     });
     pileStatus.textContent = "You picked the " + PILE_NAMES[i].toLowerCase() + ". Here is what it says.";
     setTimeout(function () {
-      $("pull-result").innerHTML = cardHtml(lastDraw, "Your card");
+      $("pull-result").innerHTML = cardHtml(lastDraw, "Your card") + traditionsHtml(lastDraw);
       buildShareCard(lastDraw);
       $("share-wrap").hidden = false;
     }, 620);

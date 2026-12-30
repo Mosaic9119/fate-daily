@@ -1,0 +1,639 @@
+{
+  "version": "original-navy-gold-2026-12-29",
+  "faces": 78,
+  "backs": 1,
+  "artwork": [
+    {
+      "filename": "fate-daily-00-fool.webp",
+      "id": 0,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 748694,
+      "sha256": "6ccf7770b2679cc46b156367c02c4021f2d99c5cea47a4c5e6d54f82983c0cf8"
+    },
+    {
+      "filename": "fate-daily-01-magician.webp",
+      "id": 1,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 713020,
+      "sha256": "c391369849d76e8746d854c4ca37898b256bb2f150e0146704b6db7f72cd79d5"
+    },
+    {
+      "filename": "fate-daily-02-high-priestess.webp",
+      "id": 2,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 740080,
+      "sha256": "eb97ec21fcbda93e9f57adba9f4b293d21ca7e3a4a75ae0c5da22fccd4fd578f"
+    },
+    {
+      "filename": "fate-daily-03-empress.webp",
+      "id": 3,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 604038,
+      "sha256": "48c0fcc2a19ab2c046f4ccfda6afdae9d0163e0efe75489dac4f4bda55a5b365"
+    },
+    {
+      "filename": "fate-daily-04-emperor.webp",
+      "id": 4,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 698306,
+      "sha256": "925b0f3c906c916b517ca86dbbb0ee4ea10f8390d77a6122ca2a1dd9337e4164"
+    },
+    {
+      "filename": "fate-daily-05-hierophant.webp",
+      "id": 5,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 780658,
+      "sha256": "75b74dccf3dbc3d60c40c4a90b66e4d72dd7ce6fee4543f8a4bc47bbd33732bc"
+    },
+    {
+      "filename": "fate-daily-06-lovers.webp",
+      "id": 6,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 807204,
+      "sha256": "94c2cddec77ec7ec80d2c856ca0e26f8d85dac75503903c3a1efa4858341d9b8"
+    },
+    {
+      "filename": "fate-daily-07-chariot.webp",
+      "id": 7,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 728444,
+      "sha256": "c4808657ad3756ec5e1176e8b5da9b078e24acf249c5f92579eac81b4352b729"
+    },
+    {
+      "filename": "fate-daily-08-strength.webp",
+      "id": 8,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 785660,
+      "sha256": "5109a492686c55775d828d3cb9400b66a7de709eb6c9fd5a848fb101f2b5bba6"
+    },
+    {
+      "filename": "fate-daily-09-hermit.webp",
+      "id": 9,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 640022,
+      "sha256": "6b47216bff4ba85a727c5c8498c5eb2e30ce441272bad0f42ff723aadd0c13f4"
+    },
+    {
+      "filename": "fate-daily-10-wheel-of-fortune.webp",
+      "id": 10,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 671672,
+      "sha256": "7cc95dfee98cb48ff57d6a8a2fae3dc262c72560c11007c5c08b77e1d1dc8fb3"
+    },
+    {
+      "filename": "fate-daily-11-justice.webp",
+      "id": 11,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 707446,
+      "sha256": "879f28c335fd7ceaae618ec699249c9d2661e3a121eca6e01fcbf4ea6bcddf1c"
+    },
+    {
+      "filename": "fate-daily-12-hanged-man.webp",
+      "id": 12,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 609148,
+      "sha256": "4bdf44d9ba82239f2b6fbcbb442570e50532ad9d53bc4804b52f0b225c052a2a"
+    },
+    {
+      "filename": "fate-daily-13-death.webp",
+      "id": 13,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 715856,
+      "sha256": "6251c470abe9cf4cd88774ebadff49cb637ec71fc8084e25bffff226922a22b6"
+    },
+    {
+      "filename": "fate-daily-14-temperance.webp",
+      "id": 14,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 756542,
+      "sha256": "0314e8621742d9575325773e28baf84ad474087182a442a1d92b9b6bb1f404b8"
+    },
+    {
+      "filename": "fate-daily-15-devil.webp",
+      "id": 15,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 635512,
+      "sha256": "1f10f0849f7df898b32fa325cd7b871027c871dd114c5c3bea74980adda94228"
+    },
+    {
+      "filename": "fate-daily-16-tower.webp",
+      "id": 16,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 666678,
+      "sha256": "910eb6ba9f9e15b64e94f778fa74c502c82bafa23e618dc95ea077f47b0fcbad"
+    },
+    {
+      "filename": "fate-daily-17-star.webp",
+      "id": 17,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 614028,
+      "sha256": "8d1a2942cad48b8e4757b7fbe5d44a308671065dc2a09354c1381f4cf328b79a"
+    },
+    {
+      "filename": "fate-daily-18-moon.webp",
+      "id": 18,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 724500,
+      "sha256": "159f62a5a5516668abf5225333294284cf18a0ea2a59e73d44d6741800fc5506"
+    },
+    {
+      "filename": "fate-daily-19-sun.webp",
+      "id": 19,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 786960,
+      "sha256": "6b55c3b6d35cd748382c0d0485e5b23c1ce513862b7cd3c62e2253db83d860ca"
+    },
+    {
+      "filename": "fate-daily-20-judgement.webp",
+      "id": 20,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 806350,
+      "sha256": "04380b0f9874d59c6ba3f527dac379d61db8dd24dcdc628b20215ad9124e24f2"
+    },
+    {
+      "filename": "fate-daily-21-world.webp",
+      "id": 21,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 600678,
+      "sha256": "a2613e6adc5a7dde06537501ff85eec9085cce04a8fa84cef86cae8b93b71740"
+    },
+    {
+      "filename": "fate-daily-22-ace-of-wands.webp",
+      "id": 22,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 438188,
+      "sha256": "5ca7ed746af0d467d3b5055b7b4c68a34df937d1c36858ec031a7ed4cbdae88e"
+    },
+    {
+      "filename": "fate-daily-23-two-of-wands.webp",
+      "id": 23,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 648840,
+      "sha256": "8490e4445db75f4b12afda1c27e78f4d40dd1ba8d33f39dbd44a411033f949e5"
+    },
+    {
+      "filename": "fate-daily-24-three-of-wands.webp",
+      "id": 24,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 661606,
+      "sha256": "522a21b20b1b6d683fdbc9dfd2c473e6d2867205226967945e6c9a5b4d880ac8"
+    },
+    {
+      "filename": "fate-daily-25-four-of-wands.webp",
+      "id": 25,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 643108,
+      "sha256": "5c4c47e2e9868a699e2166088409468aeefdbefbd62cae81158c4f11fc4999be"
+    },
+    {
+      "filename": "fate-daily-26-five-of-wands.webp",
+      "id": 26,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 682142,
+      "sha256": "040b46b5e87643309d95d91501a0177a2b1fe536ae219324c5bdedb39a64fe56"
+    },
+    {
+      "filename": "fate-daily-27-six-of-wands.webp",
+      "id": 27,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 623714,
+      "sha256": "52ec79c0c22146a3ea4044227ac779b57362e32ce4ec7ddd9f68486e7e34fa92"
+    },
+    {
+      "filename": "fate-daily-28-seven-of-wands.webp",
+      "id": 28,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 606406,
+      "sha256": "edc74287442374e5d3edc5d844d1a03dc8efe3916fe7f359d1481780eb1c58cd"
+    },
+    {
+      "filename": "fate-daily-29-eight-of-wands.webp",
+      "id": 29,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 384584,
+      "sha256": "930661e8c28795aaacb8b6ac8fff6b4b036e123924df4cb75dec2aa754c4fc54"
+    },
+    {
+      "filename": "fate-daily-30-nine-of-wands.webp",
+      "id": 30,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 632716,
+      "sha256": "6130dee500e1127bc9a6cd5a1080392c23d0710b99867cdcf67ae9ac7a344405"
+    },
+    {
+      "filename": "fate-daily-31-ten-of-wands.webp",
+      "id": 31,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 650542,
+      "sha256": "85cbd152125f1024830cca52db8c05c41bb858631d29d476a43caa0c190ea383"
+    },
+    {
+      "filename": "fate-daily-32-page-of-wands.webp",
+      "id": 32,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 551524,
+      "sha256": "961267e1320c28ea47e25cca0381e8457c7fc7fe52865fa8f1dcd68a66bd2d38"
+    },
+    {
+      "filename": "fate-daily-33-knight-of-wands.webp",
+      "id": 33,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 653682,
+      "sha256": "53ad21c3bff3a5b5bb7119ade3e817abf1ec4cf982d1d3cec73eca22a9e478ef"
+    },
+    {
+      "filename": "fate-daily-34-queen-of-wands.webp",
+      "id": 34,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 749388,
+      "sha256": "5f938b1e0878b9e2f32775674e3ec8101e775385c70e88455565225bb0225b05"
+    },
+    {
+      "filename": "fate-daily-35-king-of-wands.webp",
+      "id": 35,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 661874,
+      "sha256": "9320a29233b6c4f5fb0dae8ff04e139bab450dbf2c2881b8a8f107da3fad23d4"
+    },
+    {
+      "filename": "fate-daily-36-ace-of-cups.webp",
+      "id": 36,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 588952,
+      "sha256": "ea6f334eb8acababc981cb471dc2141b170a793cbd8c91301c364bd9941acbc5"
+    },
+    {
+      "filename": "fate-daily-37-two-of-cups.webp",
+      "id": 37,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 718610,
+      "sha256": "4b6befe8a4d90de26ece3c7524190a63a7b0ea4af357c23671ccd4efffc92ad2"
+    },
+    {
+      "filename": "fate-daily-38-three-of-cups.webp",
+      "id": 38,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 675660,
+      "sha256": "da521ce357fb997a97607d8f25f1e136d3ee06654d38c7b12d52a28d3fb01285"
+    },
+    {
+      "filename": "fate-daily-39-four-of-cups.webp",
+      "id": 39,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 743330,
+      "sha256": "10dd0f8a88388c6f1a8f7c2c94142344ba3354b3cbe7ba29b6e9ccdec5551d33"
+    },
+    {
+      "filename": "fate-daily-40-five-of-cups.webp",
+      "id": 40,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 551984,
+      "sha256": "ca4046494cd810ccd90e80d67b37d1ba1917e4febf0d76e64a7a2862abd4dc6e"
+    },
+    {
+      "filename": "fate-daily-41-six-of-cups.webp",
+      "id": 41,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 741362,
+      "sha256": "6a012ad498b0c71aba47c5b2e7797ccc8767d7cd678f597ecf5fa281e43f1f4d"
+    },
+    {
+      "filename": "fate-daily-42-seven-of-cups.webp",
+      "id": 42,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 720816,
+      "sha256": "39fc1a1fd849cc05c00075c308d86859c47f3d8d1b6c43b57fe8e3eaefc4e7e0"
+    },
+    {
+      "filename": "fate-daily-43-eight-of-cups.webp",
+      "id": 43,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 497910,
+      "sha256": "33083bf4a0b2b4ea3ee40e17ecab19a15ce7c19ef39a44d3debfd2c95c24c361"
+    },
+    {
+      "filename": "fate-daily-44-nine-of-cups.webp",
+      "id": 44,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 644708,
+      "sha256": "92f88a32cad50b69ee149fd35630f9fc72a52bd04ab68d97a77dd6f479276c2b"
+    },
+    {
+      "filename": "fate-daily-45-ten-of-cups.webp",
+      "id": 45,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 702310,
+      "sha256": "69df736a0072820ad92313afd7a2661ccdf2f96b54764baed0b50d90d5e39daa"
+    },
+    {
+      "filename": "fate-daily-46-page-of-cups.webp",
+      "id": 46,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 538162,
+      "sha256": "73c64444a075989392049d461c1b501a3f5cbf2a5f6ade6f850466a13047a648"
+    },
+    {
+      "filename": "fate-daily-47-knight-of-cups.webp",
+      "id": 47,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 564064,
+      "sha256": "004c7561945d6c9b5a65a4bed445336d26caa3321d6e2fe97421f6249f6760cc"
+    },
+    {
+      "filename": "fate-daily-48-queen-of-cups.webp",
+      "id": 48,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 719612,
+      "sha256": "2ea41ce3af6692bb60c14b755b76e23e10cb8b4942db918d866554112f9532d4"
+    },
+    {
+      "filename": "fate-daily-49-king-of-cups.webp",
+      "id": 49,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 663614,
+      "sha256": "3a4e485bc091c0577f04df9b26e6b2bb2c8379e44c7274c1a85c9e18e1eee9be"
+    },
+    {
+      "filename": "fate-daily-50-ace-of-swords.webp",
+      "id": 50,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 501396,
+      "sha256": "651dd95e08bc44fa56feea5fbf4868b3fad42d5eb8df363560afb62f08c925da"
+    },
+    {
+      "filename": "fate-daily-51-two-of-swords.webp",
+      "id": 51,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 667728,
+      "sha256": "49b4033599ecb5efb7d351a610c09b7753e2ea08a20a57abf9f0f90965c2321b"
+    },
+    {
+      "filename": "fate-daily-52-three-of-swords.webp",
+      "id": 52,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 667798,
+      "sha256": "f43d17f70f588fd5cfbabd0fbacebc385de59036260c942b2ecd6c2a12789fe7"
+    },
+    {
+      "filename": "fate-daily-53-four-of-swords.webp",
+      "id": 53,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 623556,
+      "sha256": "f7178c3a5acf5e94e304190036519f31ca38aef9e9cdc623b7b5e4b0989241f7"
+    },
+    {
+      "filename": "fate-daily-54-five-of-swords.webp",
+      "id": 54,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 609544,
+      "sha256": "511af13fd4e28f5e004bfbfc275ac0ea8d50751985db5d8c9ea458d248f41698"
+    },
+    {
+      "filename": "fate-daily-55-six-of-swords.webp",
+      "id": 55,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 543200,
+      "sha256": "369d58d4da60b56f91675e13b08e98815e88968cc5ea01e8c643ca788f177411"
+    },
+    {
+      "filename": "fate-daily-56-seven-of-swords.webp",
+      "id": 56,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 506414,
+      "sha256": "895e9a96fad4bc8cdcb60cd216e10580cb15f0a9cf994a5553168500e2f8723c"
+    },
+    {
+      "filename": "fate-daily-57-eight-of-swords.webp",
+      "id": 57,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 616730,
+      "sha256": "9c238f1274fa1f44b19360ef2920f2d64b3548e0832d30b6ad51089a71c0b944"
+    },
+    {
+      "filename": "fate-daily-58-nine-of-swords.webp",
+      "id": 58,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 619840,
+      "sha256": "661886c39bc06c5556c2988439b765e9846c78e6c91e0d3e5015a85a985c68eb"
+    },
+    {
+      "filename": "fate-daily-59-ten-of-swords.webp",
+      "id": 59,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 552412,
+      "sha256": "5170c8eb70e7d9da58eb5d40b1392ffccdbb277c343429f8c6caa374a7eae493"
+    },
+    {
+      "filename": "fate-daily-60-page-of-swords.webp",
+      "id": 60,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 621928,
+      "sha256": "417ad43f45cab694b72ac550d3f1c392c5a4f61a7e663116b4005301fb7d6477"
+    },
+    {
+      "filename": "fate-daily-61-knight-of-swords.webp",
+      "id": 61,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 662528,
+      "sha256": "d364e95038898338b345ee49a60aba8ff258929f4fbb41ba0d927df3fc982c61"
+    },
+    {
+      "filename": "fate-daily-62-queen-of-swords.webp",
+      "id": 62,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 653456,
+      "sha256": "c2d74c706230315c7f95c8442d6ea44dd3ce80bdfd68c09191cb1a048adbdbfa"
+    },
+    {
+      "filename": "fate-daily-63-king-of-swords.webp",
+      "id": 63,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 663804,
+      "sha256": "848650b53e28184b55114c467eb2df8bde34ff28188febb6b06313e5249e22c1"
+    },
+    {
+      "filename": "fate-daily-64-ace-of-pentacles.webp",
+      "id": 64,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 722382,
+      "sha256": "3973f507ddd4630422dcb36211bb9eedd0720e3508237ca34a69f90f63415f9f"
+    },
+    {
+      "filename": "fate-daily-65-two-of-pentacles.webp",
+      "id": 65,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 553312,
+      "sha256": "72dfa95bb4115ddc53a041edc9ecf787510e64569528d5021a18899a90962846"
+    },
+    {
+      "filename": "fate-daily-66-three-of-pentacles.webp",
+      "id": 66,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 706746,
+      "sha256": "f416e05ca440f1c9b39bcd317a2fff7b41c597f2a45c2159bbca0799b6bfa7c8"
+    },
+    {
+      "filename": "fate-daily-67-four-of-pentacles.webp",
+      "id": 67,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 702128,
+      "sha256": "f28e5a2c337d1999da11170dbeb15bc0332d7911b8229d25f8c03d28b4c866f3"
+    },
+    {
+      "filename": "fate-daily-68-five-of-pentacles.webp",
+      "id": 68,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 683724,
+      "sha256": "1295cd6501476ab10900ab52014012abd498ecd76b651d7d7607880b9de3c73d"
+    },
+    {
+      "filename": "fate-daily-69-six-of-pentacles.webp",
+      "id": 69,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 650244,
+      "sha256": "75615f5428eab42e1da95f8209c5b0423e53181692d321cbebd63fd8cc2ba35b"
+    },
+    {
+      "filename": "fate-daily-70-seven-of-pentacles.webp",
+      "id": 70,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 654062,
+      "sha256": "c315a4fd87eb8e81db439ecece97e49a91bc7ff552aeadc070373db04d6fdd89"
+    },
+    {
+      "filename": "fate-daily-71-eight-of-pentacles.webp",
+      "id": 71,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 682370,
+      "sha256": "db10c5397edf9f30d46556019ba533492598a3dd82526eb4c5acc35043341982"
+    },
+    {
+      "filename": "fate-daily-72-nine-of-pentacles.webp",
+      "id": 72,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 682526,
+      "sha256": "71d2454e5386c47acc676cb80c304eb876c09498896aa3b6ddb3997aa6082618"
+    },
+    {
+      "filename": "fate-daily-73-ten-of-pentacles.webp",
+      "id": 73,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 611860,
+      "sha256": "e80373958e821e48fd19b7f459739a5476ebc0f9561fca856aed5f5d4a96d679"
+    },
+    {
+      "filename": "fate-daily-74-page-of-pentacles.webp",
+      "id": 74,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 603802,
+      "sha256": "cecc9322007afc796af5c2e15e7856e20644b32371976f412f3113dc805150c0"
+    },
+    {
+      "filename": "fate-daily-75-knight-of-pentacles.webp",
+      "id": 75,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 629424,
+      "sha256": "22111d7247d65259f2fceaa4f22f62fb32186b8e25e2f29d94c3f52bdaf858e7"
+    },
+    {
+      "filename": "fate-daily-76-queen-of-pentacles.webp",
+      "id": 76,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 748890,
+      "sha256": "99460dcb2c649e303f13e35d0466698fb66419fbe031c49b9e969dccbd91fa6d"
+    },
+    {
+      "filename": "fate-daily-77-king-of-pentacles.webp",
+      "id": 77,
+      "width": 1024,
+      "height": 1536,
+      "bytes": 636004,
+      "sha256": "8ee9acb97de8808c68624f60c653aa42ef5cf379c2495c21685ee65db66f38fc"
+    },
+    {
+      "filename": "fate-daily-card-back.webp",
+      "id": "back",
+      "width": 1024,
+      "height": 1536,
+      "bytes": 772862,
+      "sha256": "59d9a3a1d857dcc8a64a6ea5eef0b42ceed26785f8cdef9598a3706173bb6b6a"
+    }
+  ]
+}

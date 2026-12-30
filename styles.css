@@ -196,6 +196,7 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
 }
 @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
 .tarot-face{
+  position:relative;overflow:hidden;
   flex:0 0 112px;height:168px;border-radius:13px;border:1px solid rgba(212,175,103,.8);
   background:
     radial-gradient(circle at 50% 38%,rgba(212,175,103,.38),transparent 58%),
@@ -206,7 +207,31 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
 }
 .tarot-face .glyph{font-family:var(--serif);font-size:2.7rem;color:var(--gold);line-height:1;text-shadow:0 0 24px rgba(212,175,103,.75)}
 .tarot-face .face-name{font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-align:center;padding:0 6px}
-.tarot-face.reversed .glyph{transform:rotate(180deg)}
+/* Reversed fix (Dec 29, team check-in): never rotate a Roman-numeral glyph —
+   rotating "XIII" 180deg reads "IIIX" (Death bug). Suit glyphs (single symbols)
+   may rotate; Major numerals stay upright and the reversed state is shown by
+   the inverted face background/border plus the "Reversed" orientation label. */
+.tarot-face.reversed{background:radial-gradient(circle at 50% 62%,rgba(212,175,103,.38),transparent 58%),radial-gradient(circle at 15% 10%,rgba(168,64,140,.35),transparent 55%),linear-gradient(345deg,#432f88,#150f2e);border-color:rgba(168,64,140,.9)}
+/* Astra's illustrated deck (Dec 29): the artwork fills the face; the typeset
+   glyph face stays underneath as the fallback if an image fails to load.
+   Reversed rotates the ARTWORK (never the numeral — see the IIIX note above);
+   the "Reversed" orientation label beside the face carries the state. */
+.tarot-face .card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tarot-face.reversed .card-art{transform:rotate(180deg)}
+.pile .front .card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pile .front.is-reversed .card-art{transform:rotate(180deg)}
+/* With artwork present, the pile front's typeset name + orientation move to
+   a caption bar at the foot of the card (the art itself is text-free). If the
+   image fails and removes itself, :has stops matching and the centred glyph
+   face returns. */
+.pile .front:has(.card-art){justify-content:flex-end;padding-bottom:12px}
+.pile .front:has(.card-art) .front-name{position:relative;background:rgba(17,11,28,.74);padding:4px 10px;border-radius:999px;border:1px solid rgba(212,175,103,.55)}
+.pile .front:has(.card-art) .front-orient{position:relative;background:rgba(17,11,28,.74);padding:3px 8px;border-radius:999px}
+/* Spread results (spreads-ui.js): small artwork thumb beside each position. */
+.spread-art{width:72px;aspect-ratio:2/3;object-fit:cover;border-radius:6px;border:1px solid rgba(212,175,103,.5);float:right;margin:2px 0 8px 12px}
+.spread-art.rev{transform:rotate(180deg)}
+.tarot-face.reversed .glyph-suit{transform:rotate(180deg)}
+.tarot-face.reversed .glyph-major{transform:none}
 .reading-card h3{
   font-family:var(--serif);margin:.1em 0 .3em;font-size:1.85rem;line-height:1.15;
   background:linear-gradient(175deg,#F3EAD3,var(--gold2) 55%,var(--gold));
@@ -215,6 +240,14 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .orientation{color:var(--gold);font-size:.74rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;margin:.2em 0}
 .reading-card p{margin:.35em 0;color:var(--muted)}
 .reading-card .card-blunt{color:var(--text);font-family:var(--serif);font-size:1.12rem;line-height:1.4}
+
+/* What the traditions say (free draw) */
+.traditions{margin-top:18px;text-align:left}
+.traditions h4{font-family:var(--serif);color:var(--gold);margin:.2em 0 .4em;font-size:1.25rem}
+.traditions-list{list-style:none;margin:.6em 0 0;padding:0;display:grid;gap:12px}
+.traditions-list li{background:rgba(21,13,34,.55);border:1px solid rgba(212,175,103,.28);border-radius:12px;padding:12px 14px;color:var(--muted);line-height:1.5}
+.traditions-list strong{color:var(--text)}
+.tradition-lens{color:var(--gold);font-size:.82rem}
 
 /* Pick a pile */
 .pile-row{
@@ -248,7 +281,7 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
   border:1px solid rgba(212,175,103,.85);color:var(--gold);
   background:
     linear-gradient(180deg,transparent 62%,rgba(14,9,24,.72)),
-    url("card-back.webp") center/cover no-repeat,
+    url("assets/deck/astra/fate-daily-card-back.webp") center/cover no-repeat,
     linear-gradient(165deg,#2e2060,#120c2a);
   box-shadow:inset 0 0 0 4px rgba(20,13,32,.35),inset 0 0 0 5px rgba(212,175,103,.45),inset 0 -34px 44px rgba(0,0,0,.45),0 22px 44px rgba(0,0,0,.62),0 6px 18px rgba(0,0,0,.5);
 }

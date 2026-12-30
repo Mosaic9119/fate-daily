@@ -1,0 +1,1 @@
+STATUS: The two files here (_otzar-proof-*) are MUSE renderings made Dec 29 as a style proof only. They are NOT Astras art and are NOT deck assets. Per Mosaics ruling (Dec 29, 03:04 CST), Astra is the artist of record for the 78 faces + back; Otzar requests pieces from her and integrates what she makes. Do not deploy the proofs.

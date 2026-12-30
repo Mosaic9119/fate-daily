@@ -22,7 +22,10 @@
       var html = '<h3>' + esc(drawn.spreadName) + (variant === "marseille" ? " · Marseille titles" : "") + "</h3>" +
         '<p class="muted">Whole-spread pass first: ' + esc(drawn.demographics.summary) + "</p>" +
         drawn.cards.map(function (c) {
-          return '<div class="doctrine-box"><p class="verdict-label">' + esc(c.position) + " — " + esc(c.positionMeaning) + "</p>" +
+          var art = (typeof FateCardArt !== "undefined" && FateCardArt.face) ? FateCardArt.face(c.cardId) : null;
+          return '<div class="doctrine-box">' +
+            (art ? '<img class="spread-art' + (c.reversed ? " rev" : "") + '" src="' + art + '" alt="" loading="lazy" onerror="this.remove()">' : "") +
+            '<p class="verdict-label">' + esc(c.position) + " — " + esc(c.positionMeaning) + "</p>" +
             "<p><strong>" + esc(c.displayName) + (c.reversed ? " (reversed)" : "") + "</strong></p>" +
             '<p class="muted">' + esc(c.meaning) + "</p></div>";
         }).join("");

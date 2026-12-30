@@ -29,8 +29,9 @@ for (const t of E.TRANSLATIONS) {
 /* The first foundational tarot work is translated entire: Gébelin's
  * own essay in five chapters. Chapter 1 (§§1–2) has had its second-
  * reader pass — marked reviewed, every earlier [?] flag resolved or
- * kept with its note. Chapters 2–5 are drafts: [?] flags stand where
- * the consulted transcription was emended. */
+ * kept with its note. Chapter 2 joined it on the 2026-12-29 second-
+ * reader pass (39 flags dispositioned). Chapters 3–5 are drafts:
+ * [?] flags stand where the consulted transcription was emended. */
 const gebelin = E.TRANSLATIONS.find((t) => t.id === "gebelin-tarots");
 assert.strictEqual(gebelin.chaptersDone, 5);
 assert.strictEqual(gebelin.chaptersTotal, 5);
@@ -42,7 +43,11 @@ assert.ok(ch1.segments.some((s) => s.english.includes("GAME OF TAROTS")), "and i
 assert.strictEqual(ch1.reviewed, true, "chapter 1 carries its second-reader mark");
 assert.ok(!ch1.segments.some((s) => s.flags.join(" ").includes("[?]")), "chapter 1 [?] flags are all dispositioned by the second reader");
 assert.ok(ch1.segments.some((s) => s.flags.join(" ").includes("Second reader")), "the dispositions are recorded in the flags");
-for (const c of gebelin.chapters.slice(1)) {
+const ch2 = gebelin.chapters[1];
+assert.strictEqual(ch2.reviewed, true, "chapter 2 carries its second-reader mark");
+assert.ok(!ch2.segments.some((s) => s.flags.join(" ").includes("[?]")), "chapter 2 [?] flags are all dispositioned by the second reader");
+assert.ok(ch2.segments.some((s) => s.flags.join(" ").includes("Second reader")), "chapter 2 dispositions are recorded in the flags");
+for (const c of gebelin.chapters.slice(2)) {
   assert.ok(c.segments.length >= 20, c.id + " is a full chapter: " + c.segments.length + " segments");
   assert.ok(c.segments.some((s) => s.flags.join(" ").includes("[?]")), c.id + " flags its uncertain readings, not hides them");
 }
