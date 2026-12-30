@@ -555,7 +555,12 @@ h2{font-family:var(--blackletter);font-weight:400;letter-spacing:.015em;text-tra
 }
 .verdict-app .eyebrow{text-align:center}
 .verdict-step{font-family:var(--display);color:var(--gold2);letter-spacing:.08em;text-transform:uppercase;font-size:.92rem;text-align:center;margin:0 0 16px}
-.focus-grid{display:grid;gap:12px}
+.verdict-sub{text-align:center;color:var(--muted);margin:-8px 0 16px;font-size:1rem}
+.free-note{text-align:center;color:var(--gold);font-weight:600;font-size:.9rem;letter-spacing:.04em;margin:14px 0 0}
+/* Perplexity's mockup: topics in a 1+2+2 grid — first topic full width,
+   the other four side by side in pairs. */
+.focus-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.focus-grid .focus-btn:first-child{grid-column:1/-1}
 .focus-btn,.sign-btn{
   text-align:left;padding:16px 18px;border-radius:14px;cursor:pointer;font-family:inherit;color:var(--text);
   background:linear-gradient(160deg,rgba(44,26,70,.66),rgba(22,14,36,.82));
@@ -667,8 +672,9 @@ main,.panel,.result,.reading-card,.chart-card,.chart-table-wrap{max-width:100%;m
 /* ============================================================
    Dec 29 navigation redesign (Perplexity's mockup = reference of
    record; Mosaic approved): ONE menu — a bottom tab bar within
-   thumb reach: Ask / Today / Chart / Tarot / More, text labels
-   only, 44px+ targets, safe-area padding. Built by tabs.js on the
+   thumb reach: Ask / Today / Chart / Tarot / More, each label with
+   its gold line icon (Perplexity's mockup), 44px+ targets, safe-area
+   padding. Built by tabs.js on the
    home page and by nav.js on the standalone pages.
    ============================================================ */
 .tab-panel[hidden]{display:none}
@@ -683,12 +689,17 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 }
 .bottom-nav-item{
   flex:1 1 0;min-width:0;min-height:48px;
-  display:flex;align-items:center;justify-content:center;
-  padding:10px 4px;border-radius:999px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  padding:7px 4px 6px;border-radius:999px;
   border:1px solid rgba(169,139,212,.45);
   background:rgba(33,20,54,.65);color:var(--muted);
   font:inherit;font-weight:700;font-size:.98rem;text-decoration:none;cursor:pointer;
 }
+/* Mockup icons: a small gold line icon above each label. */
+.nav-ico{display:flex;color:var(--gold);line-height:0}
+.nav-ico svg{width:21px;height:21px}
+.bottom-nav-item[aria-selected="true"] .nav-ico,.bottom-nav-item[aria-current="page"] .nav-ico{color:#0A0614}
+.nav-label{line-height:1.1}
 .bottom-nav-item[aria-selected="true"],.bottom-nav-item[aria-current="page"]{
   background:linear-gradient(180deg,var(--gold2),var(--gold));color:#0A0614;border-color:var(--gold);
 }
@@ -808,6 +819,16 @@ a.empire-card:hover{transform:translateY(-2px);border-color:var(--gold);box-shad
 .empire-card h3{font-size:1.3rem;margin:.05em 0 .25em}
 .empire-card p{margin:.15em 0 .6em}
 .empire-card .empire-status{align-self:center}
+/* Explore the Empire (Perplexity's mockup): on phones the room cards form
+   one horizontal scroll row — School, Archives, Emporium, Book of Fate and
+   Inner Circle first — each card's artwork, crop and styling unchanged. */
+@media(max-width:679px){
+  .empire-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;
+    padding-bottom:10px;-webkit-overflow-scrolling:touch}
+  .empire-grid .empire-card{flex:0 0 58%;scroll-snap-align:start}
+}
+/* Today tab (mockup frame): the day's card stands large at the head. */
+#daily-result .tarot-face{flex-basis:158px;height:237px}
 
 /* Council: portrait rows with source labels and gold dividers */
 .council-grid{display:block;margin-top:10px}

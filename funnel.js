@@ -747,11 +747,13 @@
     if (!state.focus) {
       app.innerHTML =
         '<p class="verdict-step">Step 1 of 2 · What is this about?</p>' +
+        '<p class="verdict-sub">Pick a topic. Get a straight answer.</p>' +
         '<div class="focus-grid" role="group" aria-label="Choose your question">' +
         FOCUSES.map(function (f) {
           return '<button type="button" class="focus-btn" data-action="focus" data-focus="' + f.id +
             '" data-event="verdict_focus_picked"><strong>' + esc(f.label) + "</strong></button>";
-        }).join("") + "</div>";
+        }).join("") + "</div>" +
+        '<p class="free-note">Free. No account.</p>';
     } else {
       var focus = focusById(state.focus);
       app.innerHTML =

@@ -1,8 +1,9 @@
 /* Fate Daily navigation (Dec 29 redesign, Perplexity's mockup as the
    reference of record, approved by Mosaic): ONE menu on every page — a
    bottom tab bar within thumb reach: Ask / Today / Chart / Tarot / More.
-   Text labels only. Plain names in the menu; grand names stay on the
-   page banners and headings (The Arcana, The University, ...).
+   Each label carries the small gold line icon from Perplexity's mockup.
+   Plain names in the menu; grand names stay on the page banners and
+   headings (The Arcana, The University, ...).
    Groups existing sections into tab panels at runtime; every feature,
    id, price and link is preserved. Deep links (#chart, #daily, ...)
    open the right tab and scroll to the section. Back walks the tabs. */
@@ -15,6 +16,17 @@
     { id: "tarot", label: "Tarot", sections: ["tarot-head", "free", "tarot-greats"] },
     { id: "more", label: "More", sections: ["council", "synthesis", "archives", "pricing", "promise"] }
   ];
+  /* Bottom-bar icons (Dec 29 reconciliation round): a small gold line
+     icon above each label, as in Perplexity's approved mockup — speech
+     bubble, sun, chart wheel, fanned cards, three lines. Inline SVG,
+     stroke follows the item's currentColor. */
+  var ICONS = {
+    ask: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+    today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M12 3v6.6M12 14.4V21M4.2 7.5l5.7 3.3M14.1 13.2l5.7 3.3M19.8 7.5l-5.7 3.3M9.9 13.2l-5.7 3.3"/></svg>',
+    tarot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8.2" y="3.5" width="7.6" height="13" rx="1.4"/><rect x="8.2" y="3.5" width="7.6" height="13" rx="1.4" transform="rotate(-16 12 12)"/><rect x="8.2" y="3.5" width="7.6" height="13" rx="1.4" transform="rotate(16 12 12)"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+  };
   var SECTION_TAB = {};
   GROUPS.forEach(function (g) { g.sections.forEach(function (s) { SECTION_TAB[s] = g.id; }); });
   /* Anchors that live inside a grouped section but carry their own id. */
@@ -27,15 +39,15 @@
   function morePanelHTML() {
     var rooms = [
       { href: "school.html", art: "university", name: "School",
-        desc: "Learn astrology and tarot from the pioneers — 40 lessons, first module free." },
+        desc: "40 lessons in astrology and tarot." },
       { href: "archives.html", art: "archives", name: "Archives",
-        desc: "The masters' original books, reproduced entire — Tetrabiblos, Christian Astrology, and the Editions." },
+        desc: "Read the masters in the original." },
       { href: "shop.html", art: "emporium", name: "Emporium",
         desc: "Digital products and editions." },
       { href: "journal.html", art: "journal", name: "Book of Fate",
-        desc: "Your personal readings journal — kept on your device only." },
+        desc: "Your private journal on this device." },
       { href: "circle.html", art: "circle", name: "Inner Circle",
-        desc: "Membership and the readers' commons." }
+        desc: "Members' posts and rooms." }
     ];
     return '<section class="panel highlight" id="more-rooms">' +
       '<p class="eyebrow">Explore the Empire</p>' +
@@ -61,7 +73,8 @@
     bar.innerHTML = GROUPS.map(function (g, i) {
       return '<button type="button" role="tab" class="bottom-nav-item" id="site-tab-' + g.id + '" data-tab="' + g.id +
         '" aria-controls="panel-' + g.id + '" aria-selected="' + (i === 0) + '"' +
-        (i === 0 ? "" : ' tabindex="-1"') + ">" + g.label + "</button>";
+        (i === 0 ? "" : ' tabindex="-1"') + '><span class="nav-ico" aria-hidden="true">' + ICONS[g.id] +
+        '</span><span class="nav-label">' + g.label + "</span></button>";
     }).join("");
     document.body.appendChild(bar);
 

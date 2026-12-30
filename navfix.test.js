@@ -57,10 +57,41 @@ for (const p of PAGES.slice(1)) {
 const nav = read('nav.js');
 for (const label of ['"Ask"', '"Today"', '"Chart"', '"Tarot"'])
   assert.ok(nav.includes(label), 'nav.js label ' + label);
-assert.ok(nav.includes('>More</button>'), 'nav.js label More');
+assert.ok(nav.includes('itemInner("more", "More")'), 'nav.js label More (icon + label)');
 for (const room of ['school.html', 'archives.html', 'shop.html', 'journal.html', 'circle.html'])
   assert.ok(nav.includes(room), 'nav.js More room ' + room);
 assert.ok(nav.includes('index.html#daily'), 'nav.js Today links to the daily');
 assert.ok(nav.includes('index.html#chart'), 'nav.js Chart links to the chart');
 
-console.log('navfix.test.js OK: fonts, Back-button, scroll offsets, 40 lessons, one bottom menu everywhere, hero price cards removed');
+/* Reconciliation round (Dec 29, later): the live app brought frame by
+   frame in line with Perplexity's mockup — Mosaic's ruling that his
+   mockup, not Otzar's paraphrase, is the reference of record. */
+const funnel = read('funnel.js');
+assert.ok(idx.includes('Start with a question.'), 'Ask headline matches the mockup');
+assert.ok(funnel.includes('Pick a topic. Get a straight answer.'), 'topic subline matches the mockup');
+assert.ok(funnel.includes('Free. No account.'), 'free note under the topics');
+assert.ok(css.includes('.focus-grid{display:grid;grid-template-columns:1fr 1fr'), 'topics in the 1+2+2 grid');
+assert.ok(css.includes('.focus-grid .focus-btn:first-child{grid-column:1/-1}'), 'first topic spans full width');
+assert.ok(idx.includes('assets/rooms/council-chamber.webp'), 'Council block carries the council-chamber illustration');
+assert.ok(idx.includes('not live until the paid reading passes its check'), '2027 panel states its gate honestly');
+assert.ok(idx.includes('>Ask a question</a>'), 'Today carries the Ask a question button');
+assert.ok(idx.includes('<summary>Why this reading?</summary>'), 'Today why link matches the mockup');
+assert.ok(idx.includes('<h2>Whose chart?</h2>'), 'Chart chooser heading matches the mockup');
+/* Bottom bar: every label paired with its gold line icon, both builders. */
+for (const src of [tabs, nav]) {
+  assert.ok(src.includes('nav-ico'), 'bar items carry icons');
+  assert.ok(src.includes('M21 11.5a8.38'), 'ask speech-bubble icon present');
+  assert.ok(src.includes('M4 7h16M4 12h16M4 17h16'), 'more three-lines icon present');
+}
+assert.ok(css.includes('.nav-ico svg{width:21px;height:21px}'), 'bar icons sized');
+/* More rows carry the mockup's one-line descriptions. */
+for (const d of ['40 lessons in astrology and tarot.', 'Read the masters in the original.',
+  'Digital products and editions.', 'Your private journal on this device.', "Members' posts and rooms."])
+  assert.ok(tabs.includes(d), 'More row copy: ' + d);
+/* Explore the Empire: his visible-first order on Ask. */
+const order = ['engravings/university.webp', 'engravings/archives.webp', 'engravings/emporium.webp',
+  'engravings/journal.webp', 'engravings/circle.webp', 'engravings/oracle.webp'].map((s) => idx.indexOf(s));
+assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), 'Explore order: School, Archives, Emporium, Book of Fate, Inner Circle first');
+assert.ok(css.includes('.empire-grid{display:flex;overflow-x:auto'), 'Explore scrolls horizontally on phones');
+
+console.log('navfix.test.js OK: fonts, Back-button, scroll offsets, 40 lessons, one bottom menu everywhere, hero price cards removed, mockup reconciliation (headline, topic grid, icons, council art, 2027 gate line, Explore order, More copy)');

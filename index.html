@@ -36,8 +36,8 @@
     <div class="hero-bg" aria-hidden="true"></div>
     <div class="hero-overlay" aria-hidden="true"></div>
     <div class="hero-inner">
-      <p class="eyebrow reveal">Fate Daily Empire &middot; Free &middot; 60 seconds &middot; No account</p>
-      <h1 class="reveal">One question.<br>Centuries of wisdom.</h1>
+      <p class="eyebrow reveal">Fate Daily &middot; Free &middot; 60 seconds &middot; No account</p>
+      <h1 class="reveal">Start with a question.</h1>
       <p class="empire-principle reveal">Never provide an interpretation without explaining the wisdom behind it.</p>
       <div id="verdict-app" class="verdict-app reveal" aria-live="polite">
         <noscript>
@@ -62,6 +62,7 @@
 
   <!-- COUNCIL PREVIEW (Ask): short, and no price — the offer itself sits under the free verdict -->
   <section id="council-preview" class="panel highlight reveal">
+    <img class="section-banner" src="assets/rooms/council-chamber.webp" alt="The Council of Masters — the masters gathered in the council chamber" loading="lazy">
     <p class="eyebrow">The Council of Masters</p>
     <h2>Where they agree. Where they disagree. Why.</h2>
     <p class="muted">Six astrologers — Ptolemy, Valens, Dorotheus, Manilius, Abu Ma'shar and Lilly — and eight tarot masters read the same question in their own doctrines, compared side by side. Run the free verdict above first; the Council's offer opens underneath it.</p>
@@ -70,18 +71,19 @@
 
   <!-- FATE DAILY EMPIRE: eight foundations -->
   <section id="empire" class="panel highlight reveal">
-    <p class="eyebrow">Fate Daily Empire</p>
-    <h2>One question. Centuries of wisdom.</h2>
+    <p class="eyebrow">Explore the Empire</p>
+    <h2>Every room in the Empire</h2>
     <p class="empire-principle">Never provide an interpretation without explaining the wisdom behind it.</p>
     <div class="empire-grid">
+      <a class="empire-card" href="school.html"><img class="empire-art" src="assets/rooms/engravings/university.webp" alt="The University — engraving" loading="lazy"><div class="empire-text"><h3>The University</h3><p>Structured esoteric education: 40 lessons, capstone included. First module free; paid modules paused.</p><span class="empire-status live">Open — Module 1 free</span></div></a>
+      <a class="empire-card" href="archives.html"><img class="empire-art" src="assets/rooms/engravings/archives.webp" alt="The Archives — engraving" loading="lazy"><div class="empire-text"><h3>The Archives</h3><p>Historical texts and documented teachings, reproduced entire.</p><span class="empire-status live">Open — full texts</span></div></a>
+      <a class="empire-card" href="shop.html"><img class="empire-art" src="assets/rooms/engravings/emporium.webp" alt="The Emporium — engraving" loading="lazy"><div class="empire-text"><h3>The Emporium</h3><p>Digital products and editions.</p><span class="empire-status live">Open</span></div></a>
+      <a class="empire-card" href="journal.html"><img class="empire-art" src="assets/rooms/engravings/journal.webp" alt="The Book of Fate — engraving" loading="lazy"><div class="empire-text"><h3>The Book of Fate</h3><p>Your personal readings journal — on your device only.</p><span class="empire-status live">Open</span></div></a>
+      <a class="empire-card" href="circle.html"><img class="empire-art" src="assets/rooms/engravings/circle.webp" alt="The Inner Circle — engraving" loading="lazy"><div class="empire-text"><h3>The Inner Circle</h3><p>Membership and the readers' commons.</p><span class="empire-status live">Commons open — enrollment not yet open</span></div></a>
       <a class="empire-card" href="#verdict"><img class="empire-art" src="assets/rooms/engravings/oracle.webp" alt="The Oracle — engraving" loading="lazy"><div class="empire-text"><h3>The Oracle</h3><p>Personalized astrological readings.</p><span class="empire-status live">Live</span></div></a>
       <a class="empire-card" href="#council"><img class="empire-art" src="assets/rooms/engravings/observatory.webp" alt="Council of Masters — engraving" loading="lazy"><div class="empire-text"><h3>Council of Masters</h3><p>Comparative interpretation by the historical masters.</p><span class="empire-status live">Live — $4.99</span></div></a>
       <a class="empire-card" href="#compare"><img class="empire-art" src="assets/rooms/engravings/synastry.webp" alt="Synastry — engraving" loading="lazy"><div class="empire-text"><h3>Synastry</h3><p>Love and relationship compatibility.</p><span class="empire-status live">Live</span></div></a>
       <a class="empire-card" href="#tarot-greats"><img class="empire-art" src="assets/rooms/engravings/arcana.webp" alt="The Arcana — engraving" loading="lazy"><div class="empire-text"><h3>The Arcana</h3><p>Tarot and symbolism.</p><span class="empire-status live">Live</span></div></a>
-      <a class="empire-card" href="school.html"><img class="empire-art" src="assets/rooms/engravings/university.webp" alt="The University — engraving" loading="lazy"><div class="empire-text"><h3>The University</h3><p>Structured esoteric education: 40 lessons, capstone included. First module free; paid modules paused.</p><span class="empire-status live">Open — Module 1 free</span></div></a>
-      <a class="empire-card" href="archives.html"><img class="empire-art" src="assets/rooms/engravings/archives.webp" alt="The Archives — engraving" loading="lazy"><div class="empire-text"><h3>The Archives</h3><p>Historical texts and documented teachings, reproduced entire.</p><span class="empire-status live">Open — full texts</span></div></a>
-      <a class="empire-card" href="journal.html"><img class="empire-art" src="assets/rooms/engravings/journal.webp" alt="The Book of Fate — engraving" loading="lazy"><div class="empire-text"><h3>The Book of Fate</h3><p>Your personal readings journal — on your device only.</p><span class="empire-status live">Open</span></div></a>
-      <a class="empire-card" href="circle.html"><img class="empire-art" src="assets/rooms/engravings/circle.webp" alt="The Inner Circle — engraving" loading="lazy"><div class="empire-text"><h3>The Inner Circle</h3><p>Membership and the readers' commons.</p><span class="empire-status live">Commons open — enrollment not yet open</span></div></a>
     </div>
   </section>
 
@@ -161,9 +163,10 @@
     </div>
     <p class="tiny" id="norepeat-status" aria-live="polite"></p>
     <details class="why-box">
-      <summary>Why this reading? Show the working</summary>
+      <summary>Why this reading?</summary>
       <ul id="why-breakdown" class="why-list"></ul>
     </details>
+    <p><a class="btn btn-gold" href="#verdict">Ask a question</a></p>
   </section>
 
   <!-- TAROT HEAD: the grand name heads the tab; the menu just says Tarot -->
@@ -208,7 +211,7 @@
   <!-- CHART CHOOSER: two big choices — mine, or me + someone -->
   <section id="chart-chooser" class="panel reveal">
     <p class="eyebrow">Charts</p>
-    <h2>Whose sky?</h2>
+    <h2>Whose chart?</h2>
     <div class="choice-grid">
       <a class="choice-card" href="#chart">
         <strong>My chart</strong>
@@ -514,6 +517,7 @@
   <section id="year2027" class="panel highlight reveal">
     <p class="eyebrow">2027 year-ahead &middot; 60 seconds</p>
     <h2>Your 2027 reading</h2>
+    <p class="notice"><strong>Your 2027 reading — not live until the paid reading passes its check.</strong> The quiz is in place below; the full year-ahead reading opens once the paid Council reading clears its independent verification.</p>
     <div class="quiz-progress" aria-hidden="true"><div id="quiz-bar"></div></div>
     <p class="tiny" id="quiz-step-label"></p>
     <div id="quiz-body"></div>
