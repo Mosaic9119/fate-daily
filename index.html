@@ -28,17 +28,6 @@
     <svg class="logo-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M68 12a38 38 0 1 0 20 52A44 44 0 0 1 68 12z" fill="currentColor"/></svg>
     Fate&nbsp;Daily
   </a>
-  <nav aria-label="Fate Daily">
-    <a href="#reading">Reading</a>
-    <a href="#chart">Chart</a>
-    <a href="#tarot">Tarot</a>
-    <a href="school.html">School</a>
-    <a href="archives.html">Archives</a>
-    <a href="shop.html">Emporium</a>
-    <a href="#daily">Daily</a>
-    <a href="#empire">Empire</a>
-    <a href="#pricing" class="nav-cta">$4.99 Reading</a>
-  </nav>
 </header>
 
 <main id="top">
@@ -50,27 +39,33 @@
       <p class="eyebrow reveal">Fate Daily Empire &middot; Free &middot; 60 seconds &middot; No account</p>
       <h1 class="reveal">One question.<br>Centuries of wisdom.</h1>
       <p class="empire-principle reveal">Never provide an interpretation without explaining the wisdom behind it.</p>
-      <p class="sub reveal">Same person. Same question. <strong>The pioneers’ interpretations, compared side by side</strong> — and why their doctrines differ.</p>
-      <div class="hero-offer reveal" aria-label="Free and paid readings compared">
-        <a class="hero-offer-card free" href="#verdict-app">
-          <span class="hero-offer-price">FREE</span>
-          <strong>Start in 60 seconds</strong>
-          <span>Comparison verdict, daily card, birth chart &amp; pick-a-pile. No account.</span>
-        </a>
-        <a class="hero-offer-card paid" href="#pricing">
-          <span class="hero-offer-price">$4.99 <small>one-off</small></span>
-          <strong>All 14 masters, on you</strong>
-          <span>6 astrologers + 8 tarot masters on your question &amp; chart. Instant. No subscription.</span>
-        </a>
-      </div>
       <div id="verdict-app" class="verdict-app reveal" aria-live="polite">
         <noscript>
           <p class="sub">The verdict needs JavaScript. The depth below still works with it off in part:
           <a href="#daily">today's card</a>, <a href="#chart">birth chart</a>, <a href="#greats">six ancient masters</a>.</p>
         </noscript>
       </div>
+      <p class="sub reveal">Same person. Same question. <strong>The pioneers’ interpretations, compared side by side</strong> — and why their doctrines differ.</p>
       <p class="tiny reveal">No birth date needed for the verdict. Below, as depth only: your computed birth chart, six ancient masters, eight tarot masters, and full synastry — free, and only if you want them. New here? <a href="school.html">Fate Daily School</a> teaches both arts from the pioneers, first module free, with <a href="school.html#peer">Peer Review</a> peer checking.</p>
     </div>
+  </section>
+
+  <!-- TODAY PREVIEW (Ask): the day's card, compact; the full daily lives on the Today tab -->
+  <section id="today-preview" class="panel reveal">
+    <p class="eyebrow">Today</p>
+    <h2>Today's card</h2>
+    <p class="muted" id="ask-today-date"></p>
+    <p class="blunt" id="ask-today-line"></p>
+    <div id="ask-today-card" class="result"></div>
+    <p><a class="btn btn-ghost" href="#daily">See today's full reading</a></p>
+  </section>
+
+  <!-- COUNCIL PREVIEW (Ask): short, and no price — the offer itself sits under the free verdict -->
+  <section id="council-preview" class="panel highlight reveal">
+    <p class="eyebrow">The Council of Masters</p>
+    <h2>Where they agree. Where they disagree. Why.</h2>
+    <p class="muted">Six astrologers — Ptolemy, Valens, Dorotheus, Manilius, Abu Ma'shar and Lilly — and eight tarot masters read the same question in their own doctrines, compared side by side. Run the free verdict above first; the Council's offer opens underneath it.</p>
+    <p><a class="btn btn-ghost" href="#council">Meet the Council</a></p>
   </section>
 
   <!-- FATE DAILY EMPIRE: eight foundations -->
@@ -171,6 +166,27 @@
     </details>
   </section>
 
+  <!-- TAROT HEAD: the grand name heads the tab; the menu just says Tarot -->
+  <section id="tarot-head" class="panel reveal">
+    <p class="eyebrow">Tarot</p>
+    <h2>The Arcana</h2>
+    <p class="muted">Seventy-eight cards, read three ways — all of it free.</p>
+    <div class="choice-grid">
+      <a class="choice-card" href="#free">
+        <strong>Pick a pile</strong>
+        <span>Three face-down piles. Trust the one that pulls your eye.</span>
+      </a>
+      <a class="choice-card" href="#spreads">
+        <strong>Spreads</strong>
+        <span>Three cards and the Celtic Cross, laid out and read by position.</span>
+      </a>
+      <a class="choice-card" href="#tarot-greats">
+        <strong>Tarot masters</strong>
+        <span>Eight readers, eight doctrines — the same card, read their ways.</span>
+      </a>
+    </div>
+  </section>
+
   <!-- PICK A PILE -->
   <section id="free" class="panel reveal">
     <p class="eyebrow">Free &middot; Full 78-card deck</p>
@@ -186,6 +202,22 @@
         <button id="share-btn" class="btn btn-gold" type="button">Share result</button>
         <button id="download-btn" class="btn btn-ghost" type="button">Download image</button>
       </div>
+    </div>
+  </section>
+
+  <!-- CHART CHOOSER: two big choices — mine, or me + someone -->
+  <section id="chart-chooser" class="panel reveal">
+    <p class="eyebrow">Charts</p>
+    <h2>Whose sky?</h2>
+    <div class="choice-grid">
+      <a class="choice-card" href="#chart">
+        <strong>My chart</strong>
+        <span>Your birth chart, computed — Sun, Moon, Rising sign, whole-sign houses, aspects, and today's transits against it.</span>
+      </a>
+      <a class="choice-card" href="#compare">
+        <strong>Me + someone</strong>
+        <span>Synastry — two birth charts compared planet by planet, then detailed for every specific day.</span>
+      </a>
     </div>
   </section>
 
@@ -316,7 +348,7 @@
       <button class="btn btn-gold btn-wide" type="submit">Ask the eight masters</button>
     </form>
     <div id="tg-result" class="result" aria-live="polite"></div>
-    <div class="spreads-block">
+    <div class="spreads-block" id="spreads">
       <h3>Spreads — read by position</h3>
       <p class="muted">Multi-card spreads from the full 78-card deck: each card is read in its position, the whole-spread composition is read first (the University method), and the eight masters read the significator card. The Marseille variant renames the trumps to the Marseille pattern's French titles — a titles variant, no new artwork.</p>
       <label>Spread

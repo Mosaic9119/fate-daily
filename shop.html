@@ -12,15 +12,11 @@
 <link rel="stylesheet" href="shop.css">
 </head>
 <body>
-<header class="site-header">
-  <a class="brand" href="index.html">Fate Daily</a>
-  <nav>
-    <a href="index.html#empire">Empire</a>
-    <a href="index.html#council">Council of Masters</a>
-    <a href="school.html">The University</a>
-    <a href="archives.html">The Archives</a>
-    <a href="deck.html">The Deck</a>
-  </nav>
+<header class="topbar">
+  <a class="logo" href="index.html">
+    <svg class="logo-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M68 12a38 38 0 1 0 20 52A44 44 0 0 1 68 12z" fill="currentColor"/></svg>
+    Fate&nbsp;Daily
+  </a>
 </header>
 <main class="panel">
   <p class="eyebrow">The Emporium</p>
@@ -39,5 +35,6 @@
     if (el && window.FateShop) window.FateShop.render(el, new Date());
   })();
 </script>
+<script src="nav.js"></script>
 </body>
 </html>

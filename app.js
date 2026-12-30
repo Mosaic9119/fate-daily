@@ -269,6 +269,15 @@
   $("daily-line").textContent = DAILY_LINES[((dayIndex % DAILY_LINES.length) + DAILY_LINES.length) % DAILY_LINES.length];
   $("daily-result").innerHTML = cardHtml(dailyDraw(today), "Card of the day");
 
+  /* Ask tab preview: the same date, line and card, compact — the full
+     daily (streak, tone, show-the-working) lives on the Today tab. */
+  var askDate = $("ask-today-date"), askLine = $("ask-today-line"), askCard = $("ask-today-card");
+  if (askDate && askLine && askCard) {
+    askDate.textContent = $("daily-date").textContent;
+    askLine.textContent = $("daily-line").textContent;
+    askCard.innerHTML = cardHtml(dailyDraw(today), "Card of the day");
+  }
+
   (function streak() {
     try {
       var key = "fateDailyStreak";
