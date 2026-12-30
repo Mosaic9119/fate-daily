@@ -42,7 +42,13 @@
     var c = CITIES[Number(citySel.value)];
     $("chart-custom").hidden = !!c[3];
   }
-  citySel.addEventListener("change", syncCustom);
+  citySel.addEventListener("change", function () {
+    /* An untouched list is not a choice: the checkout gather in paid.js
+       reads this flag to tell a deliberate pick (even a deliberate
+       Fargo) from the list's untouched opening entry. */
+    citySel.setAttribute("data-touched", "1");
+    syncCustom();
+  });
   syncCustom();
 
   $("chart-unknown-time").addEventListener("change", function () {
@@ -117,6 +123,19 @@
     var timeKnown = !$("chart-unknown-time").checked && !!$("chart-time").value;
     var hm = timeKnown ? $("chart-time").value.split(":").map(Number) : [12, 0];
     var city = CITIES[Number(citySel.value)];
+    var placeLabel = city[3] ? city[0] : "Custom place";
+    /* Perplexity PASS re-check, Dec 29 evening: a birth TIME entered
+       with the city list never touched silently produced a Fargo chart
+       — Rising sign and houses are calculated FROM the birthplace, so
+       an untouched default is not a choice (the same rule the paid
+       flow's buildReading follows: no place + known time = angles
+       withheld and the page asks). Ask for the place instead. With no
+       birth time the place only shifts the noon conversion, so the
+       chart proceeds and the place used is labeled in the result. */
+    if (timeKnown && city[3] && citySel.getAttribute("data-touched") !== "1") {
+      out.innerHTML = '<p class="notice">You entered a birth time but have not picked a birthplace. Your Rising sign and houses are calculated from the birthplace, so pick yours above — the list opens on Fargo, ND only as a starting point, and an untouched list is not a choice. If you were born in Fargo, choose Fargo, ND and calculate again.</p>';
+      return;
+    }
     var lat, lon, birthUtc;
     if (city[3]) {
       lat = city[1]; lon = city[2];
@@ -139,7 +158,7 @@
     var tr = A.transits(chart, new Date());
 
     var html = '<div class="reading-card chart-card"><div style="flex:1;min-width:0">';
-    html += '<p class="orientation">Your natal chart &middot; tropical &middot; whole-sign houses</p>';
+    html += '<p class="orientation">Your natal chart &middot; ' + esc(placeLabel) + ' &middot; tropical &middot; whole-sign houses</p>';
     html += "<h3>" + esc(byName.Sun.sign) + " Sun &middot; " + esc(byName.Moon.sign) + " Moon" +
       (chart.ascendant ? " &middot; " + esc(chart.ascendant.sign) + " Rising" : "") + "</h3>";
     html += '<p class="card-blunt">Calculated from the real sky at your first breath — not a date-range table.</p>';

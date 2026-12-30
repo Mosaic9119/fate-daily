@@ -501,16 +501,25 @@
         });
         if (!place) continue;
         var sIdx = parseInt(sel.value, 10);
-        var score = place.name === "Custom place" ? 2 : (sIdx > 0 ? 1 : 0);
+        /* An untouched preset is not a choice — not even Fargo, and
+           not even when a birth time was typed into the same form.
+           Perplexity's PASS re-check (Dec 29 evening) caught the old
+           birth-fields exception doing exactly that: time entered in
+           the chart form + city list never touched silently saved a
+           Fargo birthplace, and the paid reading computed a Fargo
+           chart. A preset counts only when the visitor actually moved
+           the select (data-touched, set by each form's change handler)
+           or picked a non-default city; a filled custom place counts
+           as before. With no real choice anywhere, no place is saved
+           and buildReading withholds the angles and asks — its own
+           long-standing rule. */
+        var touched = sel.getAttribute && sel.getAttribute("data-touched") === "1";
+        var score = place.name === "Custom place" ? 2
+          : (sIdx > 0 || touched ? 1 : -1);
+        if (score < 0) continue;
         if (score > chosenScore) { chosen = place; chosenScore = score; }
       }
-      /* Perplexity re-run minor, Dec 29: an untouched default (Fargo,
-         score 0) is not a choice. Save a score-0 place only when the
-         visitor actually filled a birth form on this page (birth date
-         or time present — the select is part of that form); a quiz-only
-         checkout, with every city select at its untouched default and
-         no birth fields, must not invent a Fargo birthplace. */
-      if (chosen && (chosenScore > 0 || out.birthDate || out.birthTime)) {
+      if (chosen) {
         out.placeName = chosen.name; out.tz = chosen.tz || "";
         out.lat = chosen.lat; out.lon = chosen.lon;
         out.offsetHours = chosen.offsetHours != null ? chosen.offsetHours : "";
@@ -695,7 +704,8 @@
       '<label>Person on your mind (optional) <input id="rf-person" type="text" maxlength="80" value="' + esc(d.person || "") + '"></label>' +
       '<label>Birth date (optional, for your computed chart) <input id="rf-birth" type="date" value="' + esc(d.birthDate || "") + '"></label>' +
       '<label>Birth time (optional) <input id="rf-time" type="time" value="' + esc(d.birthTime || "") + '"></label>' +
-      (Places ? '<label>Birthplace <select id="rf-city">' +
+      (Places ? '<label>Birthplace <select id="rf-city"' +
+        (d.placeName ? ' data-saved-place="1"' : '') + '>' +
         Places.CITIES.map(function (c, i) {
           var selIdx = d.placeName === "Custom place" ? Places.CUSTOM_INDEX
             : Places.indexOfName(d.placeName || "");
@@ -756,6 +766,7 @@
       var Pl2 = placesApi();
       if (rfCity && Pl2) {
         rfCity.addEventListener("change", function () {
+          rfCity.setAttribute("data-touched", "1");
           var custom = document.getElementById("rf-custom");
           if (custom) custom.hidden = Number(rfCity.value) !== Pl2.CUSTOM_INDEX;
         });
@@ -765,6 +776,18 @@
         var place = (rfCity && Pl2) ? Pl2.resolvePlace(rfCity.value, {
           lat: val("rf-lat"), lon: val("rf-lon"), offsetHours: val("rf-offset")
         }) : null;
+        /* Same rule as the checkout gather: an untouched default is
+           not a choice. If this form opened with no saved birthplace
+           (no data-saved-place) and the visitor never moved the city
+           list, a birth time typed here must not manufacture a Fargo
+           birthplace — save no place, and buildReading withholds the
+           angles and asks for the birthplace instead. */
+        if (place && rfCity && place.name !== "Custom place" &&
+            parseInt(rfCity.value, 10) === 0 &&
+            rfCity.getAttribute("data-touched") !== "1" &&
+            rfCity.getAttribute("data-saved-place") !== "1") {
+          place = null;
+        }
         var data = save({
           sign: val("rf-sign"), focus: val("rf-focus"),
           question: val("rf-question"), person: val("rf-person"),

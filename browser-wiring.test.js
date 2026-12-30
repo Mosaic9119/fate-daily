@@ -152,4 +152,41 @@ function stubStorage(sandbox) {
   assert.ok(!out.tz, "no timezone is invented for an untouched default place");
 })();
 
+/* ---- Perplexity PASS re-check (Dec 29 evening): the visitor enters a
+ * birth TIME in the chart form but never touches any city list. The
+ * old gather saved the untouched Fargo default anyway (its birth-fields
+ * exception), so the paid reading computed a Fargo chart. An untouched
+ * default is not a choice even with birth fields filled; a deliberate
+ * Fargo pick (the select was actually moved: data-touched) still is. ---- */
+(function () {
+  const s = makeSandbox();
+  load(s, ["paid.js", "deck.js", "places.js", "astro.js", "forecast.js"]);
+  stubStorage(s);
+  const els = {
+    "greats-city": fakeEl("0"),
+    "chart-city": fakeEl("0"),
+    "chart-date": fakeEl("1990-06-15"),
+    "chart-time": fakeEl("08:30"),
+    "tg-card": fakeEl("The Fool")
+  };
+  s.document = {
+    getElementById: (id) => els[id] || null,
+    addEventListener: () => {}
+  };
+  s.location = { search: "" };
+  const out = s.FatePaid.gatherFromPage();
+  assert.strictEqual(out.birthTime, "08:30", "the entered birth time is gathered");
+  assert.ok(!out.placeName,
+    "birth time entered + city never touched saves NO birthplace (was 'Fargo, ND')");
+  assert.ok(!out.tz, "no timezone is invented for the untouched default");
+
+  /* The same form, but the visitor actually moved the chart city list
+   * and settled on Fargo: that IS a choice and must save. */
+  els["chart-city"] = fakeEl("0", { "data-touched": "1" });
+  const out2 = s.FatePaid.gatherFromPage();
+  assert.strictEqual(out2.placeName, "Fargo, ND",
+    "a deliberate Fargo pick (select moved) still saves Fargo");
+  assert.strictEqual(out2.tz, "America/Chicago");
+})();
+
 console.log("browser-wiring.test.js OK");

@@ -19,7 +19,12 @@
     citySel.appendChild(opt);
   });
   function syncCustom() { $("greats-custom").hidden = !!CITIES[Number(citySel.value)][3]; }
-  citySel.addEventListener("change", syncCustom); syncCustom();
+  citySel.addEventListener("change", function () {
+    /* See chart.js: data-touched separates a deliberate pick from the
+       city list's untouched opening entry (Fargo). */
+    citySel.setAttribute("data-touched", "1");
+    syncCustom();
+  }); syncCustom();
   $("greats-unknown").addEventListener("change", function () {
     $("greats-time").disabled = this.checked;
   });
@@ -60,6 +65,15 @@
     var timeKnown = !$("greats-unknown").checked && !!$("greats-time").value;
     var hm = timeKnown ? $("greats-time").value.split(":").map(Number) : [12, 0];
     var city = CITIES[Number(citySel.value)];
+    var placeLabel = city[3] ? city[0] : "Custom place";
+    /* Same rule as chart.js (Perplexity PASS re-check, Dec 29 evening):
+       a birth time with the city list untouched must not silently
+       become a Fargo chart — ask for the birthplace. No birth time:
+       proceed, with the place used labeled in the result. */
+    if (timeKnown && city[3] && citySel.getAttribute("data-touched") !== "1") {
+      out.innerHTML = '<p class="notice">You entered a birth time but have not picked a birthplace. The masters read your Rising sign, sect and houses from the birthplace, so pick yours above — the list opens on Fargo, ND only as a starting point, and an untouched list is not a choice. If you were born in Fargo, choose Fargo, ND and read again.</p>';
+      return;
+    }
     var lat, lon, birthUtc;
     if (city[3]) {
       lat = city[1]; lon = city[2];
@@ -81,7 +95,7 @@
       { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
     var html = '<div class="reading-card chart-card"><div style="flex:1;min-width:0">';
-    html += '<p class="orientation">Six ancient masters &middot; one chart &middot; one day</p>';
+    html += '<p class="orientation">Six ancient masters &middot; one chart &middot; one day &middot; ' + esc(placeLabel) + '</p>';
     html += "<h3>" + esc(name) + " — " + esc(dayLabel) + "</h3>";
     html += '<p class="card-blunt">' + esc(r.consensus.summary) + "</p>";
     html += '<p class="muted">' + esc(chart.planets[0].sign) + " Sun &middot; " +

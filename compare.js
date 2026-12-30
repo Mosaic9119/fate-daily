@@ -22,7 +22,12 @@
       sel.appendChild(opt);
     });
     function sync() { $("cmp-" + side + "-custom").hidden = !!CITIES[Number(sel.value)][3]; }
-    sel.addEventListener("change", sync); sync();
+    sel.addEventListener("change", function () {
+      /* See chart.js: data-touched separates a deliberate pick from the
+         city list's untouched opening entry (Fargo). */
+      sel.setAttribute("data-touched", "1");
+      sync();
+    }); sync();
     $("cmp-" + side + "-unknown").addEventListener("change", function () {
       $("cmp-" + side + "-time").disabled = this.checked;
     });
@@ -40,7 +45,15 @@
     if (parts.length !== 3 || parts.some(isNaN)) return { error: "Enter " + name + "'s birth date." };
     var timeKnown = !$("cmp-" + side + "-unknown").checked && !!$("cmp-" + side + "-time").value;
     var hm = timeKnown ? $("cmp-" + side + "-time").value.split(":").map(Number) : [12, 0];
-    var city = CITIES[Number($("cmp-" + side + "-city").value)];
+    var citySelEl = $("cmp-" + side + "-city");
+    var city = CITIES[Number(citySelEl.value)];
+    /* Same rule as chart.js (Perplexity PASS re-check, Dec 29 evening):
+       a birth time with the city list untouched must not silently
+       become a Fargo chart — ask for the birthplace. */
+    if (timeKnown && city[3] &&
+        !(citySelEl.getAttribute && citySelEl.getAttribute("data-touched") === "1")) {
+      return { error: "Pick " + name + "'s birthplace — with a birth time, the Rising sign and chart angles are calculated from the place, and the list's opening entry (Fargo, ND) is only a starting point, not a choice. If " + name + " was born in Fargo, choose Fargo, ND and compare again." };
+    }
     var lat, lon, birthUtc;
     if (city[3]) {
       lat = city[1]; lon = city[2];
@@ -55,6 +68,7 @@
       birthUtc = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], hm[0], hm[1]) - offH * 3600000);
     }
     return { name: name, timeKnown: timeKnown,
+      place: city[3] ? city[0] : "Custom place",
       chart: A.natalChart(birthUtc, lat, lon, timeKnown) };
   }
 
@@ -90,6 +104,8 @@
       esc(pa.chart.planets[0].sign) + " Sun &middot; " + esc(pa.chart.planets[1].sign) + " Moon" +
       "<br>" + esc(pb.chart.planets[0].sign) + " Sun &middot; " + esc(pb.chart.planets[1].sign) + " Moon</span>" +
       '<span class="compat-score">' + sc.overall + "<small>/100 overall</small></span></div>";
+    html += '<p class="tiny">Birthplaces used: ' + esc(pa.name) + " — " + esc(pa.place) +
+      " &middot; " + esc(pb.name) + " — " + esc(pb.place) + ".</p>";
     html += '<div class="cmp-bars">' +
       bar("Love", sc.love) + bar("Communication", sc.communication) +
       bar("Money", sc.money) + bar("Harmony", sc.harmony) +
