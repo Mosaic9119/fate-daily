@@ -139,6 +139,12 @@ h2{
 }
 @keyframes floaty{0%,100%{transform:translateY(0) rotate(-.4deg)}50%{transform:translateY(-12px) rotate(.4deg)}}
 
+/* Section banner: full-width room painting at the head of a panel
+   (the observatory over the birth chart — restored Dec 29 after the
+   rebuild rounds dropped it). Cover-crop, never stretched. */
+.section-banner{display:block;width:100%;height:clamp(150px,30vw,250px);object-fit:cover;object-position:center 42%;border-radius:14px;border:1px solid rgba(212,175,103,.4);margin:0 0 20px}
+@media(max-width:520px){.section-banner{height:150px}}
+
 /* Panels */
 .panel{
   position:relative;
