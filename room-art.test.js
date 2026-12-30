@@ -44,5 +44,35 @@ ok("empire card surface is navy, not purple",
 ok("engraving images cover-crop without stretching",
   /\.empire-art\{[^}]*object-fit:cover/.test(css) && /\.empire-art\{[^}]*width:100%/.test(css));
 
+/* Chart banner: the observatory painting heads the birth-chart panel
+ * (restored Dec 29, 2026 at Mosaic's flag — the rebuild rounds dropped it). */
+const chartSection = html.slice(html.indexOf('id="chart"'), html.indexOf('id="greats"'));
+ok("chart panel carries the observatory banner",
+  chartSection.includes('<img class="section-banner" src="assets/rooms/observatory.webp"'));
+const obsPath = path.join(__dirname, "assets", "rooms", "observatory.webp");
+ok("observatory painting exists in assets/rooms",
+  fs.existsSync(obsPath) && fs.statSync(obsPath).size > 100000);
+ok("section banner cover-crops without stretching",
+  /\.section-banner\{[^}]*object-fit:cover/.test(css) && /\.section-banner\{[^}]*width:100%/.test(css));
+
+/* Section banners, restored Dec 29, 2026 (Mosaic approved the full set
+ * after the Chart/observatory restoration): each section heads with its
+ * room painting — Arcana over Tarot, Synastry over Compare, Editions
+ * (press room) over the Editions block on archives.html. */
+const tarotSection = html.slice(html.indexOf('id="tarot-greats"'), html.indexOf('id="compare"'));
+ok("tarot panel carries the arcana banner",
+  tarotSection.includes('<img class="section-banner" src="assets/rooms/arcana.webp"'));
+const compareSection = html.slice(html.indexOf('id="compare"'), html.indexOf('id="compat"'));
+ok("synastry panel carries the synastry banner",
+  compareSection.includes('<img class="section-banner" src="assets/rooms/synastry.webp"'));
+const archivesHtml = fs.readFileSync(path.join(__dirname, "archives.html"), "utf8");
+ok("editions block carries the editions banner",
+  archivesHtml.includes('<img class="section-banner" src="assets/rooms/editions.webp"'));
+for (const name of ["arcana", "synastry", "editions"]) {
+  const p = path.join(__dirname, "assets", "rooms", name + ".webp");
+  ok(name + " painting exists in assets/rooms",
+    fs.existsSync(p) && fs.statSync(p).size > 100000);
+}
+
 console.log(failures ? "\n" + failures + " FAILURE(S)" : "\nALL ROOM-ART CHECKS PASS");
 process.exit(failures ? 1 : 0);
