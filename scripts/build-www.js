@@ -9,4 +9,6 @@ fs.cpSync(path.join(root,'icons'),path.join(out,'icons'),{recursive:true});
 // Only the astra/ folder is copied — the _otzar-proof-*.webp reference images
 // beside it are NOT deck assets and are never deployed.
 fs.cpSync(path.join(root,'assets','deck','astra'),path.join(out,'assets','deck','astra'),{recursive:true});
+// Home-grid room engravings, referenced from index.html at the same path.
+fs.cpSync(path.join(root,'assets','rooms','engravings'),path.join(out,'assets','rooms','engravings'),{recursive:true});
 console.log('www built:',fs.readdirSync(out).join(', '));

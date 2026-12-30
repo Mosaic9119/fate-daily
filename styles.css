@@ -698,8 +698,9 @@ main,.panel,.result,.reading-card,.chart-card,.chart-table-wrap{max-width:100%;m
 .empire-principle{font-family:var(--quote);font-style:italic;font-size:1.15rem;color:var(--gold2);text-align:center;margin:14px auto;max-width:34em;text-shadow:0 2px 12px rgba(0,0,0,.8)}
 .empire-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:20px}
 @media(min-width:680px){.empire-grid{grid-template-columns:repeat(4,1fr)}}
-.empire-card{padding:20px 14px;text-align:center;border:1px solid rgba(212,175,103,.45);border-radius:16px;background:linear-gradient(165deg,rgba(48,27,73,.55),rgba(24,15,38,.82))}
-.empire-card svg{width:46px;height:46px;fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.empire-card{padding:0;overflow:hidden;min-width:0;display:flex;flex-direction:column;text-align:center;border:1px solid rgba(212,175,103,.45);border-radius:16px;background:linear-gradient(165deg,#16224A,#0B1026)}
+.empire-art{width:100%;max-width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+.empire-text{padding:14px 14px 18px}
 .empire-card h3{font-family:var(--blackletter);font-weight:400;font-size:1.45rem;margin:.35em 0 .2em;color:var(--gold2)}
 .empire-card p{color:#d8cff5;font-size:.9rem;line-height:1.45;margin:.2em 0 .7em}
 .empire-status{display:inline-block;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);border:1px solid rgba(212,175,103,.4);border-radius:999px;padding:3px 10px}
@@ -742,20 +743,21 @@ h2{font-family:var(--display);font-weight:700;letter-spacing:.05em;text-transfor
 .greats-card h4,.tg-card h4{font-family:var(--blackletter);font-weight:400;font-size:1.8rem;text-transform:none;letter-spacing:.02em}
 .sign-btn strong,.archetype-label,.verdict-headline,.hero-offer-price{font-family:var(--blackletter);font-weight:400}
 
-/* Empire: two-column division navigation with gold line icons */
+/* Empire: two-column division navigation — engraved room portraits
+   (Dec 29: the portrait engravings replaced as in-room art return as the
+   home-grid card pictures; navy surfaces, no line icons, no purple). */
 .empire-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
 @media(max-width:400px){.empire-grid{grid-template-columns:1fr}}
 .empire-card{
-  display:flex;align-items:flex-start;gap:14px;text-align:left;text-decoration:none;color:var(--text);
-  padding:20px 16px;border:1px solid rgba(212,175,103,.45);border-radius:16px;
-  background:linear-gradient(165deg,rgba(48,27,73,.60),rgba(24,15,38,.88));
+  display:flex;flex-direction:column;align-items:stretch;gap:0;text-align:center;text-decoration:none;color:var(--text);
+  padding:0;overflow:hidden;min-width:0;border:1px solid rgba(212,175,103,.45);border-radius:16px;
+  background:linear-gradient(165deg,#16224A,#0B1026);
   transition:transform .15s ease,border-color .2s,box-shadow .2s;
 }
 a.empire-card:hover{transform:translateY(-2px);border-color:var(--gold);box-shadow:0 16px 34px rgba(0,0,0,.45),0 0 24px rgba(212,175,103,.18)}
-.empire-card svg{flex:0 0 40px;width:40px;height:40px;margin-top:2px}
 .empire-card h3{font-size:1.3rem;margin:.05em 0 .25em}
 .empire-card p{margin:.15em 0 .6em}
-.empire-card .empire-status{align-self:flex-start}
+.empire-card .empire-status{align-self:center}
 
 /* Council: portrait rows with source labels and gold dividers */
 .council-grid{display:block;margin-top:10px}
