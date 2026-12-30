@@ -269,13 +269,23 @@
   $("daily-line").textContent = DAILY_LINES[((dayIndex % DAILY_LINES.length) + DAILY_LINES.length) % DAILY_LINES.length];
   $("daily-result").innerHTML = cardHtml(dailyDraw(today), "Card of the day");
 
-  /* Ask tab preview: the same date, line and card, compact — the full
-     daily (streak, tone, show-the-working) lives on the Today tab. */
-  var askDate = $("ask-today-date"), askLine = $("ask-today-line"), askCard = $("ask-today-card");
-  if (askDate && askLine && askCard) {
-    askDate.textContent = $("daily-date").textContent;
-    askLine.textContent = $("daily-line").textContent;
-    askCard.innerHTML = cardHtml(dailyDraw(today), "Card of the day");
+  /* Ask tab preview: today's card as ONE SMALL ROW (exact-app spec,
+     point 7) — a small face, the card's name, the date and the day's
+     line; the whole row links to the Today tab, where the full daily
+     (streak, tone, show-the-working) lives. */
+  var askCard = $("ask-today-card");
+  if (askCard) {
+    var askDraw = dailyDraw(today), ac = askDraw.card;
+    askCard.innerHTML =
+      '<span class="tarot-face sm' + (askDraw.reversed ? " reversed" : "") + '" aria-hidden="true">' +
+      cardArtImg(ac, "card-art") +
+      '<span class="' + glyphClass(ac) + '">' + cardGlyph(ac) + '</span></span>' +
+      '<span class="today-row-meta">' +
+      '<span class="today-row-name">' + escapeHtml(ac.name) +
+      (askDraw.reversed ? " · Reversed" : " · Upright") + "</span>" +
+      '<span class="today-row-line">' + escapeHtml($("daily-line").textContent) + "</span>" +
+      '<span class="today-row-date">' + escapeHtml($("daily-date").textContent) + "</span>" +
+      "</span>";
   }
 
   (function streak() {

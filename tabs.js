@@ -36,6 +36,31 @@
   /* Pre-redesign tab names keep working as deep links. */
   var TAB_ALIAS = { reading: "ask", daily: "today", school: "more" };
 
+  /* Tool screens (exact-app spec, point 9): on the Chart and Tarot tabs
+     the root screen is the painting at the top + ONLY the choices; each
+     tool opens as its own screen with a Back arrow, and device Back
+     matches because opening a tool is a real history entry (below).
+     Sections not named in the spec stay inside their tool's screen:
+     the ancient greats and the sign finder ride with My chart; the
+     compatibility check rides with Me + someone; spreads live inside
+     the tarot-greats section, as before. */
+  var SCREENS = {
+    chart: { root: ["chart-chooser"], chart: ["chart", "greats", "zodiac"], compare: ["compare", "compat"] },
+    tarot: { root: ["tarot-head"], free: ["free"], "tarot-greats": ["tarot-greats"] }
+  };
+  var SECTION_SCREEN = {
+    "chart-chooser": ["chart", "root"], chart: ["chart", "chart"], greats: ["chart", "chart"],
+    zodiac: ["chart", "chart"], compare: ["chart", "compare"], compat: ["chart", "compare"],
+    "tarot-head": ["tarot", "root"], free: ["tarot", "free"],
+    "tarot-greats": ["tarot", "tarot-greats"], spreads: ["tarot", "tarot-greats"]
+  };
+  var currentScreen = { chart: "root", tarot: "root" };
+  /* How many tool screens were opened by in-session navigation (each is
+     one history entry); the Back arrow unwinds them via history.back()
+     and falls back to showing the root screen when there is nothing of
+     ours to unwind (e.g. a fresh deep link straight into a tool). */
+  var screenStack = 0;
+
   function morePanelHTML() {
     var rooms = [
       { href: "school.html", art: "university", name: "School",
@@ -50,15 +75,12 @@
         desc: "Members' posts and rooms." }
     ];
     return '<section class="panel highlight" id="more-rooms">' +
-      '<p class="eyebrow">Explore the Empire</p>' +
-      '<h2>The rooms</h2>' +
-      '<p class="muted">Everything beyond the daily reading, in one place.</p>' +
+      '<h2>More</h2>' +
       '<div class="more-list">' +
       rooms.map(function (r) {
         return '<a class="more-item" href="' + r.href + '">' +
           '<img class="more-art" src="assets/rooms/engravings/' + r.art + '.webp" alt="" loading="lazy">' +
-          '<span class="more-text"><strong>' + r.name + '</strong><span>' + r.desc + '</span></span>' +
-          '<span class="more-arrow" aria-hidden="true">&rsaquo;</span></a>';
+          '<span class="more-text"><strong>' + r.name + '</strong><span>' + r.desc + '</span></span></a>';
       }).join("") +
       '</div></section>';
   }
@@ -107,6 +129,49 @@
     var verdict = document.getElementById("verdict");
     if (verdict) panels.ask.insertBefore(verdict, panels.ask.firstChild);
 
+    /* Tool screens: show one screen per tab, hide the tab's others. */
+    function showScreen(tab, screen) {
+      var def = SCREENS[tab];
+      if (!def || !def[screen]) return;
+      currentScreen[tab] = screen;
+      Object.keys(def).forEach(function (key) {
+        def[key].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.classList.toggle("screen-off", key !== screen);
+        });
+      });
+    }
+    showScreen("chart", "root");
+    showScreen("tarot", "root");
+
+    /* Back arrows at the head of each tool screen: return to the tab's
+       choices, unwinding the history entry the tool opened with. */
+    [["chart", "chart"], ["compare", "chart"], ["free", "tarot"], ["tarot-greats", "tarot"]]
+      .forEach(function (pair) {
+        var el = document.getElementById(pair[0]);
+        if (!el) return;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "tool-back";
+        b.innerHTML = "&larr; Back";
+        b.addEventListener("click", function () {
+          if (screenStack > 0) history.back();
+          else { showScreen(pair[1], "root"); window.scrollTo(0, 0); }
+        });
+        el.insertBefore(b, el.firstChild);
+      });
+
+    /* The 2027 quiz is ONE CARD on Ask that opens the quiz (point 7);
+       the gate inside it is untouched. */
+    var quizOpen = document.getElementById("quiz-open");
+    var quizWrap = document.getElementById("quiz-wrap");
+    if (quizOpen && quizWrap) {
+      quizOpen.addEventListener("click", function () {
+        quizWrap.hidden = false;
+        quizOpen.hidden = true;
+      });
+    }
+
     function activate(name, focus) {
       if (!panels[name]) name = "ask";
       GROUPS.forEach(function (g) {
@@ -126,6 +191,8 @@
       var tab = tabForHash(hash);
       if (!tab) return;
       activate(tab);
+      var sc = SECTION_SCREEN[hash];
+      if (sc) showScreen(sc[0], sc[1]);
       if (scroll) {
         var target = document.getElementById(hash);
         if (target && target !== panels[tab]) target.scrollIntoView();
@@ -135,15 +202,20 @@
     /* Tab changes are real history entries (Dec 29 navigation brief, item 5):
        Back walks the tabs before it leaves the page. pushState fires no
        hashchange, so activation happens here directly; popstate below
-       re-activates on traversal without pushing again. */
+       re-activates on traversal without pushing again. Chart and Tarot
+       push their ROOT screen's hash, so "#chart" stays free to mean the
+       My-chart tool screen itself. */
+    var TAB_HASH = { chart: "chart-chooser", tarot: "tarot-head" };
     function pushTab(name) {
-      if (location.hash === "#" + name) return;
-      try { history.pushState(null, "", "#" + name); } catch (e) {}
+      var h = "#" + (TAB_HASH[name] || name);
+      if (location.hash === h) return;
+      try { history.pushState({ fdTab: name, fdScreen: "root" }, "", h); } catch (e) {}
     }
     bar.addEventListener("click", function (ev) {
       var btn = ev.target.closest ? ev.target.closest("[data-tab]") : null;
       if (!btn) return;
       var name = activate(btn.getAttribute("data-tab"));
+      if (SCREENS[name]) { showScreen(name, "root"); screenStack = 0; }
       pushTab(name);
       window.scrollTo(0, 0);
     });
@@ -154,7 +226,10 @@
       var next = GROUPS[(cur + (ev.key === "ArrowRight" ? 1 : GROUPS.length - 1)) % GROUPS.length].id;
       pushTab(activate(next, true));
     });
-    /* In-page anchor links (cards, previews, chooser) open the owning tab first. */
+    /* In-page anchor links (cards, previews, chooser) open the owning tab
+       first — and, on Chart/Tarot, the owning tool screen. Opening a tool
+       from the root screen is one history entry (the browser's own hash
+       entry), counted so the Back arrow can unwind it. */
     document.addEventListener("click", function (ev) {
       var a = ev.target.closest ? ev.target.closest('a[href^="#"]') : null;
       if (!a) return;
@@ -162,17 +237,40 @@
       var tab = tabForHash(hash);
       if (tab) {
         activate(tab);
+        var sc = SECTION_SCREEN[hash];
+        if (sc) {
+          if (sc[1] !== "root" && currentScreen[sc[0]] === "root") screenStack++;
+          if (sc[1] === "root") screenStack = 0;
+          showScreen(sc[0], sc[1]);
+        }
         var target = document.getElementById(hash);
         if (target) setTimeout(function () { target.scrollIntoView(); }, 0);
       }
     });
     window.addEventListener("hashchange", function () { fromHash(true); });
-    /* Back/Forward: re-activate whichever tab the restored hash names. */
-    window.addEventListener("popstate", function () { fromHash(true); });
+    /* Back/Forward: a state we pushed names its tab and screen outright;
+       anything else re-derives from the restored hash. Landing back on a
+       root screen clears the tool-stack count. */
+    window.addEventListener("popstate", function (ev) {
+      var st = ev.state || {};
+      if (st.fdTab && panels[st.fdTab]) {
+        activate(st.fdTab);
+        if (st.fdScreen && SCREENS[st.fdTab]) {
+          showScreen(st.fdTab, st.fdScreen);
+          if (st.fdScreen === "root") screenStack = 0;
+        }
+        window.scrollTo(0, 0);
+        return;
+      }
+      var hash = location.hash.replace("#", "");
+      var sc = SECTION_SCREEN[hash];
+      if (sc && sc[1] === "root") screenStack = 0;
+      fromHash(true);
+    });
     fromHash(false);
   }
 
-  var api = { GROUPS: GROUPS, SECTION_TAB: SECTION_TAB };
+  var api = { GROUPS: GROUPS, SECTION_TAB: SECTION_TAB, SCREENS: SCREENS, SECTION_SCREEN: SECTION_SCREEN };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);

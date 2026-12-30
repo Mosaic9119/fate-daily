@@ -8,10 +8,10 @@
 <meta property="og:title" content="Fate Daily — Hear It From the Pioneers">
 <meta property="og:description" content="Did you ever want to know what it would be like to hear it from the pioneers? Fate Daily — real personalized doctrines, from the most notable themselves, compared side by side.">
 <meta property="og:image" content="empire-hero.jpg">
-<link rel="preload" as="image" href="empire-hero.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="assets/rooms/observatory.webp" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Cinzel:wght@500;600;700;800&family=Cinzel+Decorative:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=IM+Fell+English:ital@0;1&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=IM+Fell+English:ital@0;1&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=20261224-imperial">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0A0614">
@@ -36,9 +36,8 @@
     <div class="hero-bg" aria-hidden="true"></div>
     <div class="hero-overlay" aria-hidden="true"></div>
     <div class="hero-inner">
-      <p class="eyebrow reveal">Fate Daily &middot; Free &middot; 60 seconds &middot; No account</p>
-      <h1 class="reveal">Start with a question.</h1>
-      <p class="empire-principle reveal">Never provide an interpretation without explaining the wisdom behind it.</p>
+      <h1 class="reveal">One question. Centuries of wisdom.</h1>
+      <p class="sub reveal">See how the old masters answer it, and why they differ.</p>
       <div id="verdict-app" class="verdict-app reveal" aria-live="polite">
         <noscript>
           <p class="sub">The verdict needs JavaScript. The depth below still works with it off in part:
@@ -50,19 +49,15 @@
     </div>
   </section>
 
-  <!-- TODAY PREVIEW (Ask): the day's card, compact; the full daily lives on the Today tab -->
+  <!-- TODAY PREVIEW (Ask): the day's card as ONE SMALL ROW; the full daily lives on the Today tab -->
   <section id="today-preview" class="panel reveal">
     <p class="eyebrow">Today</p>
-    <h2>Today's card</h2>
-    <p class="muted" id="ask-today-date"></p>
-    <p class="blunt" id="ask-today-line"></p>
-    <div id="ask-today-card" class="result"></div>
-    <p><a class="btn btn-ghost" href="#daily">See today's full reading</a></p>
+    <a class="today-row" href="#daily" id="ask-today-card" aria-label="See today's full reading"></a>
   </section>
 
   <!-- COUNCIL PREVIEW (Ask): short, and no price — the offer itself sits under the free verdict -->
   <section id="council-preview" class="panel highlight reveal">
-    <img class="section-banner" src="assets/rooms/council-chamber.webp" alt="The Council of Masters — the masters gathered in the council chamber" loading="lazy">
+    <img class="council-art" src="assets/rooms/engravings/oracle.webp" alt="The Council of Masters — the oracle engraving" loading="lazy">
     <p class="eyebrow">The Council of Masters</p>
     <h2>Where they agree. Where they disagree. Why.</h2>
     <p class="muted">Six astrologers — Ptolemy, Valens, Dorotheus, Manilius, Abu Ma'shar and Lilly — and eight tarot masters read the same question in their own doctrines, compared side by side. Run the free verdict above first; the Council's offer opens underneath it.</p>
@@ -169,8 +164,11 @@
     <p><a class="btn btn-gold" href="#verdict">Ask a question</a></p>
   </section>
 
-  <!-- TAROT HEAD: the grand name heads the tab; the menu just says Tarot -->
+  <!-- TAROT HEAD: the painting at the very top, then only the choices.
+       The banner is the arcana painting cropped to the card table
+       (180px, object-position 50% 78%) per the exact-app spec. -->
   <section id="tarot-head" class="panel reveal">
+    <img class="section-banner tarot-banner" src="assets/rooms/arcana.webp" alt="The Arcana — the tarot temple, cards fanned beneath an owl" loading="lazy">
     <p class="eyebrow">Tarot</p>
     <h2>The Arcana</h2>
     <p class="muted">Seventy-eight cards, read three ways — all of it free.</p>
@@ -208,8 +206,10 @@
     </div>
   </section>
 
-  <!-- CHART CHOOSER: two big choices — mine, or me + someone -->
+  <!-- CHART CHOOSER: the painting at the very top, then only the choices.
+       Each choice opens its tool as its own screen (tabs.js). -->
   <section id="chart-chooser" class="panel reveal">
+    <img class="section-banner" src="assets/rooms/observatory.webp" alt="The observatory — a golden armillary sphere beneath a domed ceiling of stars" loading="lazy">
     <p class="eyebrow">Charts</p>
     <h2>Whose chart?</h2>
     <div class="choice-grid">
@@ -226,7 +226,6 @@
 
   <!-- NATAL CHART: real computed astrology -->
   <section id="chart" class="panel reveal">
-    <img class="section-banner" src="assets/rooms/observatory.webp" alt="The observatory — a golden armillary sphere beneath a domed ceiling of stars" loading="lazy">
     <p class="eyebrow">Real astrology &middot; Computed, not canned</p>
     <h2>Your birth chart</h2>
     <p class="muted">The actual sky at the moment you were born — Sun, Moon, and planets calculated from orbital mechanics, your Rising sign from sidereal time at your birthplace, whole-sign houses, aspects, and today's transits against your chart. Nothing leaves this page.</p>
@@ -317,7 +316,6 @@
 
   <!-- TAROT GREATS: eight masters interpret one card -->
   <section id="tarot-greats" class="panel highlight reveal">
-    <img class="section-banner" src="assets/rooms/arcana.webp" alt="The Arcana — the tarot temple, cards fanned beneath an owl" loading="lazy">
     <p class="eyebrow">The tarot greats &middot; Eight masters &middot; One card</p>
     <h2>How would the tarot masters read your card?</h2>
     <p class="muted">Etteilla the fortune-teller, Lévi and Papus the occultists, Waite and Pamela Colman Smith who made the modern deck, Crowley and Harris of the Thoth, Jodorowsky the healer, Pollack the storyteller — side by side on the same card. Same card, eight readings. Where they agree, and where they split, is the reading.</p>
@@ -513,15 +511,20 @@
     <div id="zodiac-result" class="result" aria-live="polite"></div>
   </section>
 
-  <!-- 2027 QUIZ FUNNEL -->
+  <!-- 2027 QUIZ FUNNEL: ONE CARD on Ask that opens the quiz.
+       Gate state unchanged — the full year-ahead reading still opens
+       only once the paid Council reading clears its verification. -->
   <section id="year2027" class="panel highlight reveal">
     <p class="eyebrow">2027 year-ahead &middot; 60 seconds</p>
     <h2>Your 2027 reading</h2>
     <p class="notice"><strong>Your 2027 reading — not live until the paid reading passes its check.</strong> The quiz is in place below; the full year-ahead reading opens once the paid Council reading clears its independent verification.</p>
-    <div class="quiz-progress" aria-hidden="true"><div id="quiz-bar"></div></div>
-    <p class="tiny" id="quiz-step-label"></p>
-    <div id="quiz-body"></div>
-    <div id="year-result" class="result" aria-live="polite"></div>
+    <button type="button" class="btn btn-gold btn-wide" id="quiz-open">Open the 2027 quiz</button>
+    <div id="quiz-wrap" hidden>
+      <div class="quiz-progress" aria-hidden="true"><div id="quiz-bar"></div></div>
+      <p class="tiny" id="quiz-step-label"></p>
+      <div id="quiz-body"></div>
+      <div id="year-result" class="result" aria-live="polite"></div>
+    </div>
   </section>
 
   <!-- THE PROMISE: built against everything users hate elsewhere -->

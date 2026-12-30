@@ -4,9 +4,9 @@
   --text:#E8DCC4; --muted:#C2B498; --gold:#D4AF67; --gold2:#EAD9AE;
   --parchment:#E8DCC4; --violet:#301B49; --violet-deep:#1E1130;
   --accent:#A98BD4; --radius:20px;
-  --serif:"Cinzel",Georgia,"Times New Roman",serif;
-  --display:"Cinzel",Georgia,serif;
-  --quote:"Cormorant Garamond",Georgia,serif;
+  --serif:"Pirata One",Georgia,serif;
+  --display:"Pirata One",Georgia,serif;
+  --quote:"IM Fell English",Georgia,serif;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -57,8 +57,8 @@ main{max-width:780px;margin:0 auto;padding:0 16px 44px}
 }
 .hero-bg{
   position:absolute;inset:-6%;z-index:-2;
-  background:url("empire-hero.jpg") center 38%/cover no-repeat;
-  animation:kenburns 26s ease-in-out infinite alternate;
+  /* Backdrop image set by the exact-app block at the end of this file:
+     the observatory painting fading into navy (point 2). */
   will-change:transform;
 }
 @keyframes kenburns{from{transform:scale(1) translateY(0)}to{transform:scale(1.12) translateY(-1.6%)}}
@@ -416,7 +416,7 @@ h2,.plan h3,.quiz-reveal h3{font-family:var(--display);letter-spacing:.06em;text
 .tarot-face .card-name,.pile .front .front-name{font-family:var(--display);letter-spacing:.05em;text-transform:uppercase}
 
 /* Ancient majestic calligraphy headings */
-:root{--display:"Cinzel Decorative","Cinzel",Georgia,serif;--quote:"IM Fell English","Cormorant Garamond",Georgia,serif}
+:root{--display:"Pirata One",Georgia,serif;--quote:"IM Fell English",Georgia,serif}
 .hero h1{font-family:var(--display);font-weight:700;letter-spacing:.01em}
 h2,.logo,.footer-logo{font-family:var(--display)}
 .blunt,.reading-card .card-blunt,.hero .sub{font-family:var(--quote);font-style:normal}
@@ -533,7 +533,7 @@ input[type="time"]:disabled{opacity:.45}
 #tg-form .btn-gold{margin-top:12px}
 
 /* Pirata One ancient blackletter — main headings & logo only; body/labels stay readable */
-:root{--blackletter:"Pirata One","Cinzel Decorative",Georgia,serif}
+:root{--blackletter:"Pirata One",Georgia,serif}
 .logo,.footer-logo{font-family:var(--blackletter);font-weight:400;letter-spacing:.02em;text-transform:none}
 .logo{font-size:1.55rem}
 .footer-logo{font-size:1.6rem}
@@ -906,3 +906,158 @@ img,video,table{max-width:100%}
   .hero .focus-btn{padding:8px 12px;font-size:.99rem}
   .verdict-step{margin-bottom:10px;font-size:.85rem}
 }
+
+/* ============================================================
+   EXACT-APP ROUND (Dec 29, 2026, later): Perplexity's 10-point diff
+   under the 7:25 PM reconciliation note, relaying Mosaic's ruling
+   "I want this exact app." Appended last so it wins the cascade
+   over every earlier visual round.
+   1. Flat navy #0B1026 everywhere — cards #121B3D, buttons #16224A,
+      bottom menu #080D22. No purple, no glows.
+   2. Ask headline backdrop: the observatory painting fading to navy.
+   3. Headline + Fell sub-line (copy lives in index.html / funnel.js).
+   4. Pirata One headings, never all capitals; IM Fell English for
+      intro lines and quotes; Jost for everything else. The old
+      display serif is removed from the stack and from every usage.
+   5. No large boxes around whole sections — content sits on the
+      navy; only buttons, rows and reading cards are boxed.
+   6. Bottom menu: flat bar, five equal columns; the selected tab is
+      gold text + gold icon, NOT a gold pill.
+   7. Ask: today's card one small row; Council picture = the oracle
+      engraving, 190px, object-position 50% 58%; the 2027 quiz is one
+      card that opens the quiz (tabs.js wires the opener).
+   8. Today: date, the line as a large heading, the card ~210px wide
+      with no box around it.
+   9. Chart/Tarot: painting at the very top, then only the choices;
+      each tool is its own screen (.screen-off) with a Back arrow.
+   10. More: heading "More", five rooms with pictures, no arrows.
+   ============================================================ */
+:root{
+  --bg:#0B1026; --bg2:#0B1026; --card:#121B3D; --btn:#16224A; --menubg:#080D22;
+  --panel:#121B3D; --violet:#121B3D; --violet-deep:#0B1026; --accent:#D4AF67;
+  --serif:"Pirata One",Georgia,serif; --display:"Pirata One",Georgia,serif;
+  --blackletter:"Pirata One",Georgia,serif; --quote:"IM Fell English",Georgia,serif;
+}
+body{background:#0B1026}
+.glow{display:none}
+.topbar{background:#080D22;border-bottom:1px solid rgba(212,175,103,.25)}
+.btn[hidden]{display:none}
+
+/* 5 — sections sit directly on the navy. */
+.panel,.panel.highlight{
+  background:none;border:0;border-radius:0;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  padding:26px 0;margin:22px 0;
+}
+.verdict-app{
+  background:none;border:0;border-radius:0;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;padding:6px 0;
+}
+
+/* 2 — the observatory painting behind the Ask headline, fading out. */
+.hero{border-bottom:0;box-shadow:none;padding:44px 20px 30px}
+.hero-bg{background:url("assets/rooms/observatory.webp") center 30%/cover no-repeat;animation:none}
+.hero-overlay{background:linear-gradient(180deg,rgba(11,16,38,.58),rgba(11,16,38,.42) 42%,rgba(11,16,38,.78) 74%,#0B1026 100%)}
+
+/* 4 — headings in Pirata One, never all capitals. */
+h1,h2,.logo,.footer-logo,.plan h3,.quiz-reveal h3,.promise-card h3,
+.waitlist-box h3,.send-them-box h3,.paid-offer h3,.doctrine-difference,
+.greats-card h4,.tg-card h4,.chart-subhead,.cmp-profile legend,.cmp-bar-label,
+.cmp-day-name,.cmp-day-score,.cmp-bar-score,.synthesis-point h3,.book-fate h3,
+.tone-label,.verdict-doctrine,.choice-card strong,.more-text strong,
+.chart-table th,.wheel-center,.sign-btn strong,.archetype-label,.verdict-headline{
+  font-family:var(--blackletter);font-weight:400;text-transform:none;letter-spacing:.015em;
+}
+.btn{font-family:"Jost",sans-serif;text-transform:none;letter-spacing:.02em}
+
+/* 1 — buttons #16224A, cards #121B3D, flat. */
+.btn-ghost{background:#16224A;border:1px solid rgba(212,175,103,.45);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.btn-ghost:hover{background:#1B2A57;border-color:var(--gold)}
+.focus-btn,.sign-btn{background:#16224A;border:1px solid rgba(212,175,103,.4);box-shadow:none}
+.focus-btn:first-child{background:#16224A;border-color:rgba(212,175,103,.85)}
+.focus-btn:hover,.sign-btn:hover{background:#1B2A57;box-shadow:none;transform:none}
+input[type="text"],input[type="date"],input[type="email"],input[type="time"],input[type="number"],select{
+  background:#121B3D;border:1px solid rgba(212,175,103,.35);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.reading-card,.verdict-side,.verdict-side.new,.greats-card,.promise-card,
+.synthesis-point,.cmp-day,.compat-side,.traditions-list li,.why-box,
+.archetype-box,.waitlist-box,.send-them-box,.verdict-depth,.doctrine-box,
+.paid-offer,.paid-sample,.plan,.more-item,.choice-card,.notice{
+  background:#121B3D;box-shadow:none;
+}
+.doctrine-box{border-color:rgba(212,175,103,.55)}
+.verdict-side.new .verdict-label,.verdict-side.new .verdict-doctrine{color:var(--gold)}
+.tarot-face{
+  background:radial-gradient(circle at 50% 38%,rgba(212,175,103,.30),transparent 58%),linear-gradient(165deg,#16224A,#0B1026);
+  box-shadow:inset 0 0 0 5px rgba(11,16,38,.6),inset 0 0 0 6px rgba(212,175,103,.55),0 14px 30px rgba(0,0,0,.45);
+}
+.tarot-face.reversed{background:radial-gradient(circle at 50% 62%,rgba(212,175,103,.30),transparent 58%),linear-gradient(345deg,#16224A,#0B1026)}
+
+/* 6 — flat bottom bar; selected = gold text and gold icon, no pill. */
+.bottom-nav{
+  background:#080D22;border-top:1px solid rgba(212,175,103,.25);box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;gap:0;
+  padding:6px 0 calc(6px + env(safe-area-inset-bottom));
+}
+.bottom-nav-item{
+  flex:1 1 0;border:0;border-radius:0;background:none;color:#9AA3C0;min-height:50px;
+}
+.nav-ico{color:inherit}
+.bottom-nav-item[aria-selected="true"],.bottom-nav-item[aria-current="page"]{
+  background:none;color:var(--gold);border-color:transparent;
+}
+.bottom-nav-item[aria-selected="true"] .nav-ico,.bottom-nav-item[aria-current="page"] .nav-ico{color:var(--gold)}
+@media(min-width:760px){
+  .bottom-nav{border:0;border-top:1px solid rgba(212,175,103,.25);border-radius:0}
+}
+.more-pop{background:#080D22;border:1px solid rgba(212,175,103,.4);box-shadow:0 18px 40px rgba(0,0,0,.55)}
+
+/* 3 — the funnel's question heading. */
+.ask-heading{
+  font-family:var(--blackletter);font-weight:400;font-size:2rem;line-height:1.15;
+  text-align:center;margin:.1em 0 .45em;color:var(--text);
+  background:linear-gradient(175deg,#F3EAD3,var(--gold2) 55%,var(--gold));
+  -webkit-background-clip:text;background-clip:text;
+}
+
+/* 7 — today's card as one small row on Ask. */
+.today-row{
+  display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--text);
+  background:#121B3D;border:1px solid rgba(212,175,103,.4);border-radius:16px;padding:10px 14px 10px 10px;
+}
+.tarot-face.sm{flex:0 0 46px;width:46px;height:69px;border-radius:8px;box-shadow:inset 0 0 0 3px rgba(11,16,38,.6),inset 0 0 0 4px rgba(212,175,103,.55)}
+.tarot-face.sm .glyph{font-size:1.25rem}
+.today-row-meta{display:flex;flex-direction:column;gap:1px;min-width:0}
+.today-row-name{font-family:var(--blackletter);font-size:1.3rem;color:var(--gold2);line-height:1.15}
+.today-row-line{font-family:var(--quote);font-size:1.02rem;line-height:1.3;color:var(--text)}
+.today-row-date{color:var(--muted);font-size:.8rem}
+
+/* 7 — the Council picture: the oracle engraving, cropped as specified. */
+.council-art{
+  display:block;width:100%;height:190px;object-fit:cover;object-position:50% 58%;
+  border-radius:14px;border:1px solid rgba(212,175,103,.4);margin:0 0 20px;
+}
+
+/* 9 — the Tarot banner: the arcana painting cropped to the card table. */
+.section-banner.tarot-banner{height:180px;object-position:50% 78%}
+@media(max-width:520px){.section-banner.tarot-banner{height:180px}}
+
+/* 8 — Today: the line as a large heading, the card bare at ~210px. */
+#daily-line{
+  font-family:var(--blackletter);font-weight:400;font-size:clamp(2rem,8.5vw,3.1rem);
+  line-height:1.12;color:var(--text);margin:10px 0 20px;
+}
+#daily-line::before{display:none}
+#daily-result .reading-card{
+  background:none;border:0;border-radius:0;box-shadow:none;
+  flex-direction:column;align-items:center;text-align:center;gap:16px;padding:6px 0;
+}
+#daily-result .tarot-face{flex:0 0 auto;width:210px;height:315px}
+
+/* 9 — tool screens and their Back arrows. */
+.screen-off{display:none!important}
+.tool-back{
+  display:inline-flex;align-items:center;gap:6px;margin:0 0 14px;padding:9px 16px;
+  background:#16224A;color:var(--gold2);border:1px solid rgba(212,175,103,.45);
+  border-radius:999px;font:inherit;font-weight:650;cursor:pointer;
+}
+.tool-back:hover{border-color:var(--gold)}

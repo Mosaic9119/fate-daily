@@ -746,7 +746,7 @@
   function renderEntry(app) {
     if (!state.focus) {
       app.innerHTML =
-        '<p class="verdict-step">Step 1 of 2 · What is this about?</p>' +
+        '<h2 class="ask-heading">What is this about?</h2>' +
         '<p class="verdict-sub">Pick a topic. Get a straight answer.</p>' +
         '<div class="focus-grid" role="group" aria-label="Choose your question">' +
         FOCUSES.map(function (f) {
@@ -757,7 +757,7 @@
     } else {
       var focus = focusById(state.focus);
       app.innerHTML =
-        '<p class="verdict-step">Step 2 of 2 · ' + esc(focus.label) + ' — pick your sign</p>' +
+        '<h2 class="ask-heading">' + esc(focus.label) + ' — pick your sign</h2>' +
         '<div class="sign-grid" role="group" aria-label="Pick your sign">' +
         SIGNS.map(function (s) {
           return '<button type="button" class="sign-btn" data-action="sign" data-sign="' + s.id +
