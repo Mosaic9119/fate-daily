@@ -751,7 +751,7 @@
         '<div class="focus-grid" role="group" aria-label="Choose your question">' +
         FOCUSES.map(function (f) {
           return '<button type="button" class="focus-btn" data-action="focus" data-focus="' + f.id +
-            '" data-event="verdict_focus_picked"><strong>' + esc(f.label) + "</strong></button>";
+            '" data-event="verdict_focus_picked"><strong>' + esc(f.label) + '</strong><img class="focus-art" src="assets/topics/topic-' + (f.id === "self" ? "myself" : f.id) + '.webp" alt="" aria-hidden="true"></button>';
         }).join("") + "</div>" +
         '<p class="free-note">Free. No account.</p>';
     } else {
