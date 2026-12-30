@@ -1061,3 +1061,19 @@ input[type="text"],input[type="date"],input[type="email"],input[type="time"],inp
   border-radius:999px;font:inherit;font-weight:650;cursor:pointer;
 }
 .tool-back:hover{border-color:var(--gold)}
+
+/* Standalone room pages (Dec 30): on circle/journal/archives/shop/deck,
+   main itself is the panel. The flat redesign zeroed panel side padding
+   for the index sections; the rooms need their inset back, and room
+   headlines need a room size instead of the hero clamp that clipped
+   them on phones. Scoped to main.panel so index sections are untouched. */
+main.panel{padding:34px 30px}
+@media(max-width:520px){main.panel{padding:26px 18px}}
+main.panel h1{font-size:clamp(2.1rem,9vw,3rem);line-height:1.1;overflow-wrap:break-word}
+/* Book of Fate export buttons: house theme, not the browser default. */
+#journal-export,#journal-export-text{
+  background:#16224A;color:var(--text);border:1px solid rgba(212,175,103,.5);
+  border-radius:999px;padding:11px 20px;font-family:"Jost",sans-serif;
+  font-size:.95rem;font-weight:600;cursor:pointer;
+}
+#journal-export:hover,#journal-export-text:hover{background:#1B2A57;border-color:var(--gold)}
