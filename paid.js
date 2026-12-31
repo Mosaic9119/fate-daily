@@ -121,6 +121,27 @@
     Object.keys(b).forEach(function (k) {
       out[k] = (b[k] !== "" && b[k] != null && b[k] !== false) ? b[k] : a[k];
     });
+    /* Atomic sets (Perplexity re-check, Dec 31, 2026, 07:27 CST): the
+       default rule above inherits any blank/false/null field from the
+       saved record, which leaked an old birth profile into a new one —
+       a new order carrying only a birth date kept the old birth time,
+       birthplace and timeKnown, and a new upright card kept the old
+       card's reversed flag. A birth profile and a drawn card are each
+       ONE set: when the incoming record carries a birthDate, replace
+       birthDate, birthTime, timeKnown, placeName, tz, lat, lon and
+       offsetHours together, blanks and false included (fields the
+       incoming set does not carry become blank/false, never inherited);
+       likewise cardName replaces cardName, cardId and reversed
+       together. This is also what lets the re-personalize form clear a
+       time or a city: it passes its birth fields explicitly, blanks
+       included, alongside the birth date. */
+    if (b.birthDate) {
+      ["birthDate", "birthTime", "timeKnown", "placeName", "tz",
+        "lat", "lon", "offsetHours"].forEach(function (k) { out[k] = b[k]; });
+    }
+    if (b.cardName) {
+      ["cardName", "cardId", "reversed"].forEach(function (k) { out[k] = b[k]; });
+    }
     out.savedAt = new Date().toISOString();
     return normalize(out);
   }

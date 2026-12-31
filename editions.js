@@ -27,7 +27,7 @@
       sourceEdition: "Monde primitif, analysé et comparé avec le monde moderne, vol. 8, Paris, 1781, pp. 365–410",
       provenance: "1781 first edition (public domain); text verified against the edition transcription at tarock.info and the Internet Archive scan of the same edition (mondeprimitifana08cour). Scope: Court de Gébelin's own essay, entire — the Comte de Mellet's dissertation that follows it in the volume is a separate work by another author and is not part of this entry. All five chapters have had their second-reader passes.",
       rights: "Public domain — the 1781 text; this translation is ours",
-      status: "complete-draft",
+      status: "complete-second-reader-reviewed",
       chaptersTotal: 5,
       chaptersDone: 5,
       blocker: "",
