@@ -126,6 +126,192 @@ for (const c of deck) {
       c.name + (rev?" reversed":"") + ": no master prints the filler meaning");
   }
 }
+/* Returning-visitor regression (Perplexity re-check, Dec 31, 2026,
+ * 07:27 CST): merge() skipped blank and false values from the incoming
+ * record, so an old saved birth profile leaked into a new one and the
+ * reading printed an Ascendant/birthplace from the old profile. A
+ * birth profile and a drawn card are each ONE atomic set: an incoming
+ * birthDate replaces birthDate/birthTime/timeKnown/placeName/tz/lat/
+ * lon/offsetHours together (blanks and false included), and an
+ * incoming cardName replaces cardName/cardId/reversed together. */
+let oldProfile={birthDate:"1980-05-05",birthTime:"14:30",timeKnown:true,
+  placeName:"New York, NY",tz:"America/New_York",lat:40.7128,lon:-74.006,offsetHours:-5};
+// New order with only a date: no old time, place or timeKnown survives.
+let dateOnly=Paid.merge(oldProfile,{birthDate:"1991-02-02"});
+assert.strictEqual(dateOnly.birthDate,"1991-02-02");
+assert.strictEqual(dateOnly.birthTime,"","date-only order does not inherit the old birth time");
+assert.strictEqual(dateOnly.timeKnown,false,"date-only order does not inherit timeKnown");
+assert.strictEqual(dateOnly.placeName,"","date-only order does not inherit the old birthplace");
+assert.strictEqual(dateOnly.tz,"","date-only order does not inherit the old timezone");
+assert.strictEqual(dateOnly.lat,null); assert.strictEqual(dateOnly.lon,null);
+assert.strictEqual(dateOnly.offsetHours,null);
+let dateOnlyReading=Paid.buildReading(dateOnly,{Astro,Greats,Tarot,deck});
+assert.ok(!dateOnlyReading.chart || !dateOnlyReading.chart.ascendant,
+  "date-only reading prints no Ascendant from the old profile");
+// New date, Chicago, 09:00, "unknown time" ticked: saved as time unknown.
+let unknownTime=Paid.merge(oldProfile,{birthDate:"1991-02-02",birthTime:"09:00",
+  timeKnown:false,placeName:"Chicago, IL",tz:"America/Chicago",lat:41.8781,lon:-87.6298,offsetHours:-6});
+assert.strictEqual(unknownTime.placeName,"Chicago, IL");
+assert.strictEqual(unknownTime.birthTime,"09:00");
+assert.strictEqual(unknownTime.timeKnown,false,
+  "an incoming timeKnown=false is not overwritten by the saved true");
+// The re-personalize form passes its birth fields explicitly, blanks
+// included, alongside the birth date — that must clear a time/city.
+let formCleared=Paid.merge(unknownTime,{birthDate:"1991-02-02",birthTime:"",
+  timeKnown:false,placeName:"",tz:"",lat:"",lon:"",offsetHours:""});
+assert.strictEqual(formCleared.birthTime,"","the form can clear a birth time");
+assert.strictEqual(formCleared.placeName,"","the form can clear a birthplace");
+assert.strictEqual(formCleared.tz,""); assert.strictEqual(formCleared.lat,null);
+assert.strictEqual(formCleared.lon,null); assert.strictEqual(formCleared.offsetHours,null);
+// save() directly, with a stubbed localStorage: a new upright card
+// must not stay reversed just because the earlier card was reversed.
+(function(){
+  const store={};
+  global.localStorage={
+    getItem:(k)=>(k in store?store[k]:null),
+    setItem:(k,v)=>{store[k]=String(v);},
+    removeItem:(k)=>{delete store[k];}
+  };
+  try {
+    const towerIdx=deck.findIndex(c=>c.name==="The Tower");
+    let first=Paid.save({sign:"leo",cardName:"The Tower",cardId:towerIdx,reversed:true});
+    assert.strictEqual(first.reversed,true);
+    let second=Paid.save({cardName:"The Star",reversed:false});
+    assert.strictEqual(second.cardName,"The Star");
+    assert.strictEqual(second.reversed,false,
+      "a new upright card does not inherit the earlier card's reversed flag");
+    assert.strictEqual(second.cardId,null,
+      "cardId is replaced as part of the card set, not inherited");
+    assert.strictEqual(Paid.load().reversed,false,"the loaded record is upright too");
+    // And the same leak through save(): a date-only save over the old
+    // full profile clears time and place on the stored record itself.
+    Paid.save(oldProfile);
+    let stored=Paid.save({birthDate:"1991-02-02"});
+    assert.strictEqual(stored.birthTime,"");
+    assert.strictEqual(stored.timeKnown,false);
+    assert.strictEqual(stored.placeName,"");
+    assert.strictEqual(stored.tz,"");
+  } finally { delete global.localStorage; }
+})();
+/* Returning-visitor regression, second half (Perplexity re-check,
+ * Dec 31, 2026, 13:47 CST): the atomic sets above passed, but a new
+ * order carrying only a birth date still inherited the saved SIGN,
+ * PERSON, QUESTION and CARD — saved Taurus / "Old Person" / "Old
+ * question?" / The Fool reversed, new order with only 1991-02-02, and
+ * the reading came out headed "Taurus · Love · re: Old Person"
+ * answering the old question. And on the reading page, blanking the
+ * question, person or birth date in the re-personalize form brought
+ * the old values back on resubmit. His four rules, one test each. */
+// Rule 1 + 3: a date-only order over the old profile keeps nothing of
+// the old subject. The sign is blanked in the record and buildReading
+// derives Aquarius from the Sun for 1991-02-02.
+let oldSubject={sign:"taurus",focus:"love",person:"Old Person",
+  question:"Old question?",cardName:"The Fool",cardId:0,reversed:true};
+let newSubject=Paid.merge(oldSubject,{birthDate:"1991-02-02"});
+assert.strictEqual(newSubject.sign,"",
+  "a birthDate with no sign blanks the saved sign (the Sun derives it)");
+assert.strictEqual(newSubject.person,"",
+  "a changed birthDate does not inherit the old person");
+assert.strictEqual(newSubject.question,"",
+  "a changed birthDate does not inherit the old question");
+assert.strictEqual(newSubject.cardName,"",
+  "a changed birthDate does not inherit the old card");
+assert.strictEqual(newSubject.cardId,null);
+assert.strictEqual(newSubject.reversed,false,
+  "the old card's reversed flag goes with the old card");
+let newSubjectReading=Paid.buildReading(newSubject,{Astro,Greats,Tarot,deck});
+assert.strictEqual(newSubjectReading.signName,"Aquarius",
+  "the reading is headed by the Sun sign of the NEW birth date, not Taurus");
+assert.strictEqual(newSubjectReading.data.person,"");
+assert.strictEqual(newSubjectReading.data.question,"");
+assert.strictEqual(newSubjectReading.data.cardName,"",
+  "no inherited card reaches the reading (a fresh pull may still be drawn)");
+// Rule 1 is unconditional, rule 3 needs a CHANGED date: the same date
+// re-saved keeps person/question, but a sign is still not inherited
+// alongside a birthDate that arrives without one.
+let sameDate=Paid.merge(
+  {sign:"taurus",birthDate:"1980-05-05",person:"Old Person",question:"Old question?"},
+  {birthDate:"1980-05-05"});
+assert.strictEqual(sameDate.person,"Old Person",
+  "an unchanged birthDate still inherits person (no new subject began)");
+assert.strictEqual(sameDate.question,"Old question?");
+assert.strictEqual(sameDate.sign,"",
+  "a birthDate arriving with no sign blanks the sign even when the date is unchanged");
+// Rule 3's exception + rule 2, through save() with stubbed storage:
+// a card drawn in THIS visit survives a birth-date change (the
+// quiz-then-chart path); the same card left by an EARLIER visit does
+// not; and the reading-page form's submitted fields are final.
+(function(){
+  const store={}, vstore={};
+  global.localStorage={
+    getItem:(k)=>(k in store?store[k]:null),
+    setItem:(k,v)=>{store[k]=String(v);},
+    removeItem:(k)=>{delete store[k];}
+  };
+  global.sessionStorage={
+    getItem:(k)=>(k in vstore?vstore[k]:null),
+    setItem:(k,v)=>{vstore[k]=String(v);},
+    removeItem:(k)=>{delete vstore[k];}
+  };
+  try {
+    const sowIdx=deck.findIndex(c=>c.name==="Three of Swords");
+    const towerIdx2=deck.findIndex(c=>c.name==="The Tower");
+    // The quiz draws its theme card and saves it with the quiz's own
+    // birth date; the chart-form checkout then saves a DIFFERENT birth
+    // date over it, carrying no card. The card was drawn in this
+    // visit, so it survives; the quiz's person does not (only the
+    // card is excepted).
+    let quizSaved=Paid.save(Paid.quizReadingPayload(
+      {focus:"money",sign:{name:"Scorpio"},birth:"1990-06-15",name:"Alex"},
+      {card:deck[sowIdx],cardIndex:sowIdx,reversed:false}));
+    assert.strictEqual(quizSaved.cardName,"Three of Swords");
+    let chartSaved=Paid.save({birthDate:"1991-02-02"});
+    assert.strictEqual(chartSaved.cardName,"Three of Swords",
+      "a card drawn in the same visit survives a birth-date change (quiz-then-chart)");
+    assert.strictEqual(chartSaved.person,"",
+      "the person is NOT excepted: a changed birthDate drops it even in the same visit");
+    // A new visit (the tab's sessionStorage visit id is gone, so the
+    // next save mints a fresh one): the leftover card is now an old
+    // visit's card and a new birth date must not inherit it.
+    delete vstore["fate-daily:visit:v1"];
+    let nextVisit=Paid.save({birthDate:"1992-03-03"});
+    assert.strictEqual(nextVisit.cardName,"",
+      "a card left by an earlier visit is not inherited by a new order");
+    assert.strictEqual(nextVisit.cardId,null);
+    assert.strictEqual(nextVisit.reversed,false);
+    // Rule 2: the re-personalize form's fields are final, blanks
+    // included — while a plain (checkout-gather) save still inherits
+    // blanks, and non-form fields survive a form submit.
+    Paid.save({sign:"taurus",focus:"love",question:"Old question?",
+      person:"Old Person",birthDate:"1980-05-05",birthTime:"14:30",
+      timeKnown:true,placeName:"New York, NY",tz:"America/New_York",
+      lat:40.7128,lon:-74.006,offsetHours:-5,
+      cardName:"The Tower",cardId:towerIdx2,reversed:true,
+      yearAhead:true,year:2027});
+    let gatherBlank=Paid.save({question:"",person:""});
+    assert.strictEqual(gatherBlank.question,"Old question?",
+      "a plain save still inherits a blank question (checkout gather is unchanged)");
+    let formed=Paid.save({sign:"leo",focus:"money",question:"",
+      person:"",birthDate:"",birthTime:"",timeKnown:false,
+      placeName:"",tz:"",lat:"",lon:"",offsetHours:""},{formFinal:true});
+    assert.strictEqual(formed.question,"",
+      "formFinal: a blanked question stays blank, the old one does not return");
+    assert.strictEqual(formed.person,"",
+      "formFinal: a blanked person stays blank");
+    assert.strictEqual(formed.birthDate,"",
+      "formFinal: a blanked birth date stays blank");
+    assert.strictEqual(formed.birthTime,"");
+    assert.strictEqual(formed.placeName,"");
+    assert.strictEqual(formed.sign,"leo","formFinal takes the submitted sign");
+    assert.strictEqual(formed.focus,"money");
+    assert.strictEqual(formed.cardName,"The Tower",
+      "formFinal does not erase the drawn card (not a form field)");
+    assert.strictEqual(formed.yearAhead,true,
+      "formFinal does not erase the year-ahead product the buyer paid for");
+    assert.strictEqual(Paid.load().question,"",
+      "the stored record itself holds the blanked question");
+  } finally { delete global.localStorage; delete global.sessionStorage; }
+})();
 // Worker checkout + verification (fake fetch, no network/secrets)
 assert.strictEqual(Paid.sessionIdFromSearch("?session_id=cs_test123"),"cs_test123");
 assert.strictEqual(Paid.sessionIdFromSearch(""),"");

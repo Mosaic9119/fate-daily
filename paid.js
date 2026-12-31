@@ -89,6 +89,7 @@
       cardName: clean(input.cardName, 60),
       cardId: (Number.isInteger(input.cardId) && input.cardId >= 0 && input.cardId < 78) ? input.cardId : null,
       reversed: !!input.reversed,
+      cardVisit: clean(input.cardVisit, 64),
       yearAhead: !!input.yearAhead,
       year: (Number.isInteger(input.year) && input.year >= 2020 && input.year <= 2100) ? input.year : null,
       birthDate: birthDate,
@@ -116,7 +117,35 @@
     }
     return s;
   }
-  function merge(base, extra) {
+  /* The current tab visit, from sessionStorage (which survives page
+     loads within the visit and dies with the tab). Used to tell a card
+     drawn moments ago in THIS visit — the quiz's theme card, which a
+     following chart-form checkout must keep — from a card left over in
+     the saved record by an earlier visit, which a new order must not
+     inherit. Empty when sessionStorage is unavailable. */
+  var VISIT_KEY = "fate-daily:visit:v1";
+  function currentVisitId() {
+    var s = null;
+    try { s = typeof sessionStorage !== "undefined" ? sessionStorage : null; }
+    catch (e) { s = null; }
+    if (!s) return "";
+    try {
+      var id = s.getItem(VISIT_KEY);
+      if (!id) {
+        id = "v" + Date.now().toString(36) + "-" +
+          Math.random().toString(36).slice(2, 10);
+        s.setItem(VISIT_KEY, id);
+      }
+      return id;
+    } catch (e) { return ""; }
+  }
+  /* The fields the reading-page re-personalize form submits. With
+     opts.formFinal those fields are taken from the submission exactly,
+     blanks included; every other field merges as usual. */
+  var FORM_FIELDS = ["sign", "focus", "focusLabel", "question", "person",
+    "birthDate", "birthTime", "timeKnown", "placeName", "tz", "lat",
+    "lon", "offsetHours"];
+  function merge(base, extra, opts) {
     var a = normalize(base || {}), b = normalize(extra || {}), out = {};
     Object.keys(b).forEach(function (k) {
       out[k] = (b[k] !== "" && b[k] != null && b[k] !== false) ? b[k] : a[k];
@@ -141,6 +170,49 @@
     }
     if (b.cardName) {
       ["cardName", "cardId", "reversed"].forEach(function (k) { out[k] = b[k]; });
+      /* A card arriving in a record was drawn or picked in this visit;
+         stamp it so a later same-visit save can tell it apart from a
+         card an earlier visit left in the saved record. */
+      out.cardVisit = currentVisitId();
+    }
+    /* Returning-visitor leak, second half (Perplexity re-check,
+       Dec 31, 2026, 13:47 CST): the atomic sets above fixed the birth
+       fields and the card's own orientation, but a new order carrying
+       only a birth date still inherited the saved SIGN, PERSON,
+       QUESTION and CARD — the reading came out headed "Taurus · Love ·
+       re: Old Person" and answered the old question under a new
+       Aquarius birth date. His rules:
+       1. An incoming birthDate with no sign blanks the sign;
+          buildReading derives it from the Sun for that date.
+       2. A birthDate that differs from the saved one starts a new
+          subject: person and question are the incoming record's own
+          (blank when not carried), and the card is not inherited —
+          EXCEPT a card drawn in this same visit (the quiz-then-chart
+          path: the quiz draws the theme card, then the chart form's
+          checkout saves a different-typed birth date over it), which
+          the cardVisit stamp identifies. */
+    if (b.birthDate && !b.sign) out.sign = "";
+    if (b.birthDate && b.birthDate !== a.birthDate) {
+      out.person = b.person;
+      out.question = b.question;
+      if (!b.cardName) {
+        var vid = currentVisitId();
+        var sameVisitCard = !!(a.cardName && vid && a.cardVisit === vid);
+        if (!sameVisitCard) {
+          out.cardName = ""; out.cardId = null; out.reversed = false;
+          out.cardVisit = "";
+        }
+      }
+    }
+    /* The reading-page form (bindForm) submits with formFinal: every
+       field it shows is the visitor's final word, blanks included —
+       blanking the question, person or birth date there must clear
+       them, not resurrect the saved values (Perplexity re-check,
+       Dec 31, 2026, 13:47 CST). Fields the form does not carry (the
+       drawn card, the year-ahead product flags) still merge normally,
+       so re-personalizing never erases the product that was bought. */
+    if (opts && opts.formFinal) {
+      FORM_FIELDS.forEach(function (k) { out[k] = b[k]; });
     }
     out.savedAt = new Date().toISOString();
     return normalize(out);
@@ -150,9 +222,9 @@
     try { return typeof localStorage !== "undefined" ? localStorage : null; }
     catch (e) { return null; }
   }
-  function save(input) {
+  function save(input, opts) {
     var s = storage(); if (!s) return null;
-    var data = merge(load() || {}, input || {});
+    var data = merge(load() || {}, input || {}, opts);
     if (!hasData(data)) return null;
     try { s.setItem(KEY, JSON.stringify(data)); } catch (e) { return null; }
     return data;
@@ -845,6 +917,10 @@
             rfCity.getAttribute("data-saved-place") !== "1") {
           place = null;
         }
+        /* formFinal: this form IS the visitor's current word on every
+           field it shows — a blanked question, person or birth date
+           stays blank instead of resurrecting the saved values
+           (Perplexity re-check, Dec 31, 2026, 13:47 CST). */
         var data = save({
           sign: val("rf-sign"), focus: val("rf-focus"),
           question: val("rf-question"), person: val("rf-person"),
@@ -854,7 +930,7 @@
           tz: place ? (place.tz || "") : "",
           lat: place ? place.lat : "", lon: place ? place.lon : "",
           offsetHours: place && place.offsetHours != null ? place.offsetHours : ""
-        });
+        }, { formFinal: true });
         if (!data || (!data.sign && !data.birthDate)) {
           var note = document.getElementById("rf-note");
           if (note) note.textContent = "Pick your sign or add a birth date first.";
