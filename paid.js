@@ -99,7 +99,21 @@
       tz: /^[A-Za-z_]+\/[A-Za-z_]+$/.test(clean(input.tz, 60)) ? clean(input.tz, 60) : "",
       lat: num(input.lat), lon: num(input.lon),
       offsetHours: num(input.offsetHours),
-      date: /^\d{4}-\d{2}-\d{2}$/.test(clean(input.date,10)) ? clean(input.date,10) : ""
+      date: /^\d{4}-\d{2}-\d{2}$/.test(clean(input.date,10)) ? clean(input.date,10) : "",
+      /* The card's DRAW date — a separate fact from `date`, the
+         reading/purchase date (Astra, Dec 31, 2026, 16:31: "Separate
+         saved card's draw date from immutable purchase/reading date;
+         label each if they differ"). Records saved before the split
+         carry only `date`, which their draw stamped; consumers fall
+         back to it for the draw date (see savedDisclosure). */
+      cardDate: /^\d{4}-\d{2}-\d{2}$/.test(clean(input.cardDate,10)) ? clean(input.cardDate,10) : "",
+      /* Draft identity (Astra 15:32 + Perplexity 16:30, Dec 31,
+         2026): every ORDER gets its own draft — see save(). These
+         fields are device-side bookkeeping only; the account
+         sanitizer on the services Worker never carries them. */
+      draftId: clean(input.draftId, 64),
+      draftVisit: clean(input.draftVisit, 64),
+      draftOrdered: !!input.draftOrdered
     };
   }
   function hasData(d) {
@@ -118,11 +132,10 @@
     return s;
   }
   /* The current tab visit, from sessionStorage (which survives page
-     loads within the visit and dies with the tab). Used to tell a card
-     drawn moments ago in THIS visit — the quiz's theme card, which a
-     following chart-form checkout must keep — from a card left over in
-     the saved record by an earlier visit, which a new order must not
-     inherit. Empty when sessionStorage is unavailable. */
+     loads within the visit and dies with the tab). It is the visit a
+     draft belongs to (draftVisit, below): a record begun in an
+     earlier visit is prefill for a new order, never its draft. Empty
+     when sessionStorage is unavailable. */
   var VISIT_KEY = "fate-daily:visit:v1";
   function currentVisitId() {
     var s = null;
@@ -138,6 +151,29 @@
       }
       return id;
     } catch (e) { return ""; }
+  }
+  function todayStr() { return new Date().toISOString().slice(0, 10); }
+  function newDraftId() {
+    return "d" + Date.now().toString(36) + "-" +
+      Math.random().toString(36).slice(2, 10);
+  }
+  /* Is the stored record the CURRENT draft a save may merge into?
+     A draft is current only while it carries a draft id, was begun
+     in this visit, and has not been sealed by a checkout — with one
+     deliberate exception: a CHECKOUT save may still merge into a
+     sealed draft from this same visit, because that is the same
+     order retrying (its Stripe session is re-offered, never
+     duplicated; see initCheckout). Any other save after a seal — a
+     new funnel run, a new birth date — begins a NEW draft, and so
+     does any save whose stored draft belongs to an earlier visit.
+     When sessionStorage is unavailable the visit id is empty on both
+     sides and currency rests on the draft id and the seal alone —
+     the same degradation the old cardVisit stamp had. */
+  function draftIsCurrent(rec, opts) {
+    if (!rec || !rec.draftId) return false;
+    if (rec.draftVisit !== currentVisitId()) return false;
+    if (!rec.draftOrdered) return true;
+    return !!(opts && opts.checkout);
   }
   /* The fields the reading-page re-personalize form submits. With
      opts.formFinal those fields are taken from the submission exactly,
@@ -170,10 +206,15 @@
     }
     if (b.cardName) {
       ["cardName", "cardId", "reversed"].forEach(function (k) { out[k] = b[k]; });
-      /* A card arriving in a record was drawn or picked in this visit;
-         stamp it so a later same-visit save can tell it apart from a
-         card an earlier visit left in the saved record. */
+      /* A card arriving in a record was drawn or picked in this
+         visit; stamp the visit (kept for record continuity) and the
+         DRAW date — the day this card was drawn, a separate fact
+         from the record's reading/purchase date (Astra, Dec 31,
+         16:31). The incoming record's own cardDate wins, then its
+         date (the funnel's verdict and the quiz both date their
+         draw), then today. */
       out.cardVisit = currentVisitId();
+      out.cardDate = b.cardDate || b.date || todayStr();
     }
     /* Returning-visitor leak, second half (Perplexity re-check,
        Dec 31, 2026, 13:47 CST): the atomic sets above fixed the birth
@@ -185,22 +226,34 @@
        1. An incoming birthDate with no sign blanks the sign;
           buildReading derives it from the Sun for that date.
        2. A birthDate that differs from the saved one starts a new
-          subject: person and question are the incoming record's own
-          (blank when not carried), and the card is not inherited —
-          EXCEPT a card drawn in this same visit (the quiz-then-chart
-          path: the quiz draws the theme card, then the chart form's
-          checkout saves a different-typed birth date over it), which
-          the cardVisit stamp identifies. */
+          subject ENTIRELY (extended by Astra's residuals, Dec 31,
+          15:32): not only person and question but also the focus,
+          the partner sign and the year-ahead product flags are the
+          incoming record's own — a changed-DOB-only save inherits
+          none of the old subject's Love focus, partner sign or 2027
+          flags. The card is not inherited either — with ONE
+          exception, narrower than the old visit stamp (Perplexity,
+          Dec 31, 16:30: "same-visit is not same-draft"): a card
+          drawn for THIS draft survives into this draft's CHECKOUT
+          (the quiz-then-chart path: the quiz draws the theme card,
+          then the chart form's checkout click saves a
+          different-typed birth date over it). save() signals that
+          one case with opts.sameDraftCard; every other changed-DOB
+          save drops the card, its reversed flag and its draw date. */
     if (b.birthDate && !b.sign) out.sign = "";
     if (b.birthDate && b.birthDate !== a.birthDate) {
       out.person = b.person;
       out.question = b.question;
+      out.focus = b.focus;
+      out.focusLabel = b.focusLabel;
+      out.otherSign = b.otherSign;
+      out.yearAhead = b.yearAhead;
+      out.year = b.year;
       if (!b.cardName) {
-        var vid = currentVisitId();
-        var sameVisitCard = !!(a.cardName && vid && a.cardVisit === vid);
-        if (!sameVisitCard) {
+        var keepCard = !!(opts && opts.sameDraftCard && a.cardName);
+        if (!keepCard) {
           out.cardName = ""; out.cardId = null; out.reversed = false;
-          out.cardVisit = "";
+          out.cardVisit = ""; out.cardDate = "";
         }
       }
     }
@@ -222,9 +275,64 @@
     try { return typeof localStorage !== "undefined" ? localStorage : null; }
     catch (e) { return null; }
   }
+  /* The draft model (Astra 15:32 + Perplexity 16:30, Dec 31, 2026 —
+     the checkers' agreed cure for the three new-order leaks). Every
+     ORDER gets its own draft identity:
+     - While a draft is current (draftIsCurrent), funnel saves and
+       the checkout gather merge into it — that is one order being
+       built, and it is the only place merge()'s inheritance rules
+       may run.
+     - A checkout save (opts.checkout, from initCheckout only) seals
+       the draft as an order and stamps the PURCHASE date. A later
+       funnel save then begins a NEW draft — so a second order in
+       the same tab inherits nothing from the first, not even a card
+       drawn in the same visit (the old cardVisit exception mistook
+       a visit for a draft).
+     - A stored record from an earlier visit, or one sealed by a
+       checkout, is PREFILL: the buyer can see it (the saved-details
+       disclosure names it) and edit it (the reading-page form,
+       opts.formFinal, edits the record in front of them — their own
+       order, explicitly resumed). It is never silently merged into
+       a new order: a save that finds no current draft starts fresh
+       from the incoming record alone, with a new draft id and
+       TODAY's date — a fresh order never defaults to a previous
+       order's date (Astra, Dec 31, 16:31). */
   function save(input, opts) {
     var s = storage(); if (!s) return null;
-    var data = merge(load() || {}, input || {}, opts);
+    var stored = load();
+    var data;
+    if (opts && opts.formFinal) {
+      data = merge(stored || {}, input || {}, opts);
+      if (stored) {
+        data.draftId = stored.draftId;
+        data.draftVisit = stored.draftVisit;
+        data.draftOrdered = stored.draftOrdered;
+      }
+    } else if (draftIsCurrent(stored, opts)) {
+      /* The quiz-card exception belongs to ONE moment: a checkout
+         save merging into the still-open draft the card was drawn
+         for (quiz-then-chart). A checkout retry against an already
+         sealed draft does not get it — a changed birth date there
+         starts the new subject clean, card included. */
+      var keepCard = !!(opts && opts.checkout && !stored.draftOrdered);
+      data = merge(stored, input || {},
+        Object.assign({}, opts, { sameDraftCard: keepCard }));
+      data.draftId = stored.draftId;
+      data.draftVisit = stored.draftVisit;
+      data.draftOrdered = stored.draftOrdered;
+    } else {
+      data = normalize(input || {});
+      var drawn = data.cardDate || data.date;
+      data.draftId = newDraftId();
+      data.draftVisit = currentVisitId();
+      data.draftOrdered = false;
+      data.date = todayStr();
+      data.cardDate = data.cardName ? (drawn || todayStr()) : "";
+    }
+    if (opts && opts.checkout) {
+      data.draftOrdered = true;
+      data.date = todayStr();
+    }
     if (!hasData(data)) return null;
     try { s.setItem(KEY, JSON.stringify(data)); } catch (e) { return null; }
     return data;
@@ -248,6 +356,12 @@
     var signName = answers.sign && answers.sign.name ? answers.sign.name
       : (typeof answers.sign === "string" ? answers.sign : "");
     var focus = clean(answers.focus, 20).toLowerCase();
+    /* The payload's date is the DRAW's day — the theme card is drawn
+       as the payload is built. It rides as cardDate (the draw date)
+       and, for continuity with records saved before the split, as
+       date too; save() stamps the order's own reading date when the
+       draft is sealed at checkout. */
+    var drawnOn = new Date().toISOString().slice(0, 10);
     return {
       sign: signName.toLowerCase(),
       focus: focus,
@@ -259,7 +373,8 @@
       reversed: !!(draw && draw.reversed),
       yearAhead: true,
       year: 2027,
-      date: new Date().toISOString().slice(0, 10)
+      date: drawnOn,
+      cardDate: drawnOn
     };
   }
 
@@ -439,6 +554,7 @@
     var tarot = null;
     if (deps.Tarot) {
       var cardName = d.cardName, reversed = d.reversed;
+      var savedCard = d.cardName;
       if (!cardName && deps.deck && deps.deck.length && deps.Tarot.pull) {
         var pulled = deps.Tarot.pull(deps.deck, today,
           (d.person || "") + "|" + (d.question || d.focus || d.sign));
@@ -449,7 +565,12 @@
           reversed: reversed,
           question: d.question || d.focusLabel || "",
           person: d.person || (d.sign ? SIGN_META[d.sign].name : ""),
-          dayISO: today
+          /* The eight masters read the card as DRAWN: a saved card
+             speaks for its draw date (cardDate), not for the day the
+             order was bought — the two dates are separate facts
+             (Astra, Dec 31, 16:31). A card pulled here, in this
+             build, is drawn today and dated today. */
+          dayISO: (savedCard && d.cardDate) ? d.cardDate : today
         };
         /* Perplexity re-run, Dec 29: Tarot.interpret needs the deck CARD
            OBJECT (it carries upright/reversed meanings); passing the name
@@ -513,11 +634,32 @@
       return /^cs_[A-Za-z0-9_]+$/.test(id) ? id : "";
     } catch (e) { return ""; }
   }
-  function startCheckout(fetchImpl) {
+  /* A hung /checkout fetch must not leave the buy button sitting on
+   * "Opening secure checkout…" forever (in-app browsers can swallow
+   * the request silently). After this long the attempt is aborted and
+   * the rejection lands in the click handler's honest error path —
+   * the visitor has not been charged and can simply try again. */
+  var CHECKOUT_TIMEOUT_MS = 15000;
+  function startCheckout(fetchImpl, timeoutMs) {
     var f = fetchImpl || (typeof fetch !== "undefined" ? fetch : null);
     if (!f) return Promise.reject(new Error("fetch unavailable"));
+    var ms = typeof timeoutMs === "number" && timeoutMs > 0
+      ? timeoutMs : CHECKOUT_TIMEOUT_MS;
+    var controller = null;
+    if (typeof AbortController !== "undefined") {
+      try { controller = new AbortController(); } catch (e) { controller = null; }
+    }
     /* No body/headers: a CORS-simple POST, no preflight needed. */
-    return f(CHECKOUT_ENDPOINT, { method: "POST" }).then(function (res) {
+    var opts = { method: "POST" };
+    if (controller) opts.signal = controller.signal;
+    var timer = null;
+    var timeout = new Promise(function (resolve, reject) {
+      timer = setTimeout(function () {
+        if (controller) { try { controller.abort(); } catch (e) {} }
+        reject(new Error("checkout timed out"));
+      }, ms);
+    });
+    var request = f(CHECKOUT_ENDPOINT, opts).then(function (res) {
       if (!res.ok) throw new Error("checkout " + res.status);
       return res.json();
     }).then(function (data) {
@@ -525,6 +667,15 @@
         throw new Error("checkout returned no Stripe URL");
       }
       return data.url;
+    });
+    /* Race, not just abort: a fetch that ignores the signal (or a
+     * webview that never answers) still rejects on the timeout. */
+    return Promise.race([request, timeout]).then(function (url) {
+      clearTimeout(timer);
+      return url;
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
     });
   }
   /* Resolves true only on Worker {paid:true}; false on unpaid/invalid;
@@ -680,7 +831,7 @@
       }
     } catch (e) { /* analytics never blocks checkout */ }
   }
-  function checkoutStatus(el, msg) {
+  function checkoutNoteEl(el) {
     var host = el.parentNode;
     var note = host && host.querySelector("[data-checkout-status]");
     if (!note && host) {
@@ -690,36 +841,194 @@
       note.setAttribute("aria-live", "polite");
       host.appendChild(note);
     }
+    return note || null;
+  }
+  function checkoutStatus(el, msg) {
+    var note = checkoutNoteEl(el);
     if (note) note.textContent = msg;
   }
+  var CHECKOUT_BUSY_LABEL = "Opening secure checkout\u2026";
+  /* If location.assign is swallowed (Instagram/Facebook in-app
+   * browsers do this to script-driven navigation), the page is still
+   * here seconds later with a dead-looking button. After this delay
+   * we restore the button and offer a plain tappable link instead —
+   * a real user gesture is a top-level navigation webviews honor.
+   * Tests may shrink the delay via window.FATE_CHECKOUT_NAV_MS. */
+  var CHECKOUT_NAV_FALLBACK_MS = 3000;
+  function checkoutNavFallbackMs() {
+    if (typeof window !== "undefined" &&
+        typeof window.FATE_CHECKOUT_NAV_MS === "number" &&
+        window.FATE_CHECKOUT_NAV_MS > 0) return window.FATE_CHECKOUT_NAV_MS;
+    return CHECKOUT_NAV_FALLBACK_MS;
+  }
+  function showCheckoutFallback(el, url) {
+    var note = checkoutNoteEl(el);
+    if (!note) return;
+    /* Setting textContent first drops any earlier fallback link. */
+    note.textContent = "Still here? Your secure checkout is ready \u2014 " +
+      "you have not been charged. ";
+    var link = document.createElement("a");
+    link.href = url;
+    link.textContent = "Tap to continue to secure checkout";
+    link.setAttribute("data-checkout-fallback", "");
+    note.appendChild(link);
+  }
+  function restoreCheckoutButton(el, label) {
+    el.disabled = false;
+    if (el.removeAttribute) el.removeAttribute("aria-busy");
+    el.textContent = label;
+  }
+  /* A page preserved by an in-app browser (tab restore, back/forward
+   * cache) can come back frozen mid-attempt: button disabled on the
+   * busy label, status line stale. On load and on every pageshow,
+   * heal any button found in that state — restore the label it had
+   * before the attempt (recorded in data-checkout-label at click
+   * time; healthy buttons get theirs recorded here), re-enable it,
+   * and clear the status line. */
+  function resetStuckCheckoutButtons() {
+    if (typeof document === "undefined" || !document.querySelectorAll) return;
+    var btns = document.querySelectorAll("[data-checkout-interest]");
+    Array.prototype.forEach.call(btns, function (el) {
+      if (!el.getAttribute || !el.setAttribute) return;
+      var busy = el.getAttribute("aria-busy") === "true";
+      var stuckText = String(el.textContent || "").replace(/\s+/g, " ").trim() ===
+        CHECKOUT_BUSY_LABEL;
+      if (!busy && !stuckText) {
+        if (!el.getAttribute("data-checkout-label") && el.textContent) {
+          el.setAttribute("data-checkout-label", el.textContent);
+        }
+        return;
+      }
+      var label = el.getAttribute("data-checkout-label");
+      if (!label) {
+        label = String(el.className || "").indexOf("link-btn") >= 0
+          ? "Get it via Stripe checkout"
+          : "Get the Council of Masters \u2014 $4.99";
+      }
+      restoreCheckoutButton(el, label);
+      checkoutStatus(el, "");
+    });
+  }
+  /* Idempotent checkout (Astra, Dec 31, 2026, 16:31): the Stripe
+   * URL already obtained for the CURRENT order in this page. If the
+   * navigation to it was swallowed and the visitor taps the buy
+   * button again, the same URL is re-offered — one order never
+   * mints a second checkout session through a retry. Cleared on
+   * pagehide: once the page actually leaves, the session is spent
+   * and a later tap is a new purchase. (True server-side
+   * idempotency would need the verify Worker's /checkout to accept
+   * a key; the Worker is untouched, so this is the client half.) */
+  var pendingCheckout = null;
   function initCheckout() {
     if (typeof document === "undefined") return;
+    resetStuckCheckoutButtons();
+    if (typeof window !== "undefined" && window.addEventListener) {
+      window.addEventListener("pageshow", resetStuckCheckoutButtons);
+      window.addEventListener("pagehide", function () {
+        pendingCheckout = null;
+      });
+    }
+    if (document.addEventListener) {
+      document.addEventListener("pageshow", resetStuckCheckoutButtons);
+    }
     document.addEventListener("click", function (ev) {
       var el = ev.target && ev.target.closest &&
         ev.target.closest("[data-checkout-interest]");
       if (!el || el.disabled || el.getAttribute("aria-busy") === "true") return;
       ev.preventDefault();
-      /* Save BEFORE leaving for Stripe, so reading.html can personalize. */
-      save(gatherFromPage());
+      /* Save BEFORE leaving for Stripe, so reading.html can
+         personalize. This save is the checkout ENTRY: it seals the
+         current draft as this order (draft identity — see save()). */
+      var savedDraft = save(gatherFromPage(), { checkout: true });
       trackStage("paid_offer_click");
       trackStage("checkout_start");
       var label = el.textContent;
+      /* Recorded so a page frozen mid-attempt can restore it later. */
+      if (el.setAttribute) el.setAttribute("data-checkout-label", label);
+      /* Same order, URL already in hand (an earlier tap in this
+         page obtained it and the navigation was swallowed): re-offer
+         that URL instead of minting a second session. */
+      if (pendingCheckout && savedDraft && savedDraft.draftId &&
+          pendingCheckout.draftId === savedDraft.draftId) {
+        checkoutStatus(el, "");
+        showCheckoutFallback(el, pendingCheckout.url);
+        return;
+      }
       el.disabled = true;
       el.setAttribute("aria-busy", "true");
-      el.textContent = "Opening secure checkout\u2026";
+      el.textContent = CHECKOUT_BUSY_LABEL;
       checkoutStatus(el, "");
       startCheckout().then(function (url) {
+        pendingCheckout = {
+          draftId: savedDraft && savedDraft.draftId, url: url
+        };
+        var gone = false;
+        function markGone() { gone = true; }
+        if (typeof window !== "undefined" && window.addEventListener) {
+          window.addEventListener("pagehide", markGone);
+          window.addEventListener("beforeunload", markGone);
+        }
         window.location.assign(url);
+        setTimeout(function () {
+          if (gone) return;
+          /* Still here: the navigation was swallowed. Give the
+           * visitor a real link to tap and their button back. */
+          restoreCheckoutButton(el, label);
+          showCheckoutFallback(el, url);
+        }, checkoutNavFallbackMs());
       }).catch(function () {
-        el.disabled = false;
-        el.removeAttribute("aria-busy");
-        el.textContent = label;
+        restoreCheckoutButton(el, label);
         checkoutStatus(el, "Checkout could not open just now \u2014 you have not been charged. " +
           "Please try again in a moment, or email fatedailyapp@gmail.com and we will help.");
       });
     }, true);
   }
 
+  var MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function humanDate(iso) {
+    var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    if (!p) return "";
+    var month = Number(p[2]);
+    if (month < 1 || month > 12) return "";
+    return MONTHS_SHORT[month - 1] + " " + Number(p[3]) + ", " + p[1];
+  }
+  /* Saved-details disclosure (Mosaic, Dec 31, 2026): after his test
+   * purchase verified, the reading page silently regenerated a reading
+   * from details saved on his phone the day before — Aries, "the person
+   * on my mind", a card dated Dec 30 — and he had to ask three times
+   * who was being read. The fresh-device branch already explains
+   * itself ("Your saved details were not on this device…"); the saved
+   * branch must too. Built ONLY from the record's own fields: a field
+   * that is absent is omitted, never invented — in particular the
+   * card-drawn date is named only when the record carries both a card
+   * and the date it was drawn. The draw date and the reading/purchase
+   * date are separate facts (Astra, Dec 31, 16:31): the draw is
+   * labeled from cardDate — records saved before the split carry
+   * only `date`, which their draw stamped, so it stands in — and
+   * when the record carries BOTH dates and they differ, the reading
+   * date is labeled too. Plain text; renderReading escapes it. */
+  function savedDisclosure(input) {
+    var d = normalize(input || {});
+    var parts = [];
+    if (d.sign && SIGN_META[d.sign]) parts.push(SIGN_META[d.sign].name);
+    var about = d.focusLabel || d.question || "";
+    if (about) parts.push(about);
+    if (d.person) parts.push("re: " + d.person);
+    var drawDate = d.cardName ? (d.cardDate || d.date) : "";
+    if (drawDate) {
+      var when = humanDate(drawDate);
+      if (when) parts.push("card drawn " + when);
+      if (d.cardDate && d.date && d.date !== drawDate) {
+        var readWhen = humanDate(d.date);
+        if (readWhen) parts.push("reading dated " + readWhen);
+      }
+    }
+    var head = "Built from details saved on this device";
+    if (parts.length) head += " — " + parts.join(" · ");
+    return head + ". Not you, or not now? " +
+      "Change your details below and the masters re-read it.";
+  }
   function masterHtml(m) {
     return '<article class="verdict-side"><p class="verdict-label">' + esc(m.name) +
       '</p><p class="verdict-tradition">' + esc(m.work || "") + '</p>' +
@@ -730,11 +1039,14 @@
       (m.source ? '<p class="verdict-method"><span>Method source</span> ' +
         esc(m.source) + '</p>' : "") + '</article>';
   }
-  function renderReading(el, r) {
+  function renderReading(el, r, disclosure) {
     var d = r.data;
     var subject = [r.signName, d.focusLabel, d.person ? "re: " + d.person : ""]
       .filter(Boolean).join(" · ");
-    var html = '<p class="eyebrow">Your personalized Council of Masters reading' +
+    var html = (disclosure
+      ? '<p class="notice saved-disclosure">' + esc(disclosure) + '</p>'
+      : "") +
+      '<p class="eyebrow">Your personalized Council of Masters reading' +
       (subject ? " · " + esc(subject) : "") + '</p>' +
       '<h2 class="verdict-headline">Six ancient masters read ' +
       esc(d.question || d.focusLabel || "your question") + ', compared.</h2>' +
@@ -813,6 +1125,179 @@
     el.innerHTML = html;
   }
 
+  /* ---- Accounts: save this reading (ACCOUNTS-BUILD.md) ----
+   * After a VERIFIED reading renders, the buyer is offered an account
+   * save: the reading then belongs to their member account (the
+   * forum's identity system, served by fate-daily-services under
+   * /account), not only to this browser — openable on any device.
+   * Guest checkout is untouched: this is an offer made after payment,
+   * never a gate before it. The session token key is the forum's own
+   * (circle.js uses the same key), so a member signed in on either
+   * page is signed in on both. While the services Worker's email key
+   * (FORUM_MAIL) is unbound, the Worker's code route answers 501 and
+   * this panel says accounts are not open yet — it fakes nothing. */
+  var SERVICES_URL = "https://fate-daily-services.fatedailyapp.workers.dev";
+  var ACCOUNT_TOKEN_KEY = "fate-daily:forum-token:v1";
+  function accountToken() {
+    try { return localStorage.getItem(ACCOUNT_TOKEN_KEY); } catch (e) { return null; }
+  }
+  function setAccountToken(t) {
+    try {
+      if (t) localStorage.setItem(ACCOUNT_TOKEN_KEY, t);
+      else localStorage.removeItem(ACCOUNT_TOKEN_KEY);
+    } catch (e) {}
+  }
+  function accountCall(path, opts) {
+    opts = opts || {};
+    var headers = { "content-type": "application/json" };
+    var t = accountToken();
+    if (t) headers.authorization = "Bearer " + t;
+    return fetch(SERVICES_URL + path, {
+      method: opts.method || "GET", headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        return { status: res.status, data: data };
+      });
+    });
+  }
+  function initAccountSave(host, sessionId, record) {
+    if (!host || typeof fetch === "undefined") return;
+    var state = { email: "", member: null, saved: false };
+    function note(msg) {
+      var n = document.getElementById("acct-note");
+      if (n) n.textContent = msg || "";
+    }
+    function renderSignedIn() {
+      var m = state.member || {};
+      host.innerHTML =
+        '<div class="doctrine-box"><p class="verdict-label">Your account</p>' +
+        '<p class="muted">Signed in as ' + esc(m.handle || "member") +
+        '. Save this reading to your account and it opens on any device from ' +
+        '<a href="account.html">Your readings</a> — not only in this browser.</p>' +
+        '<p><button type="button" class="btn btn-gold" id="acct-save"' +
+        (state.saved ? " disabled" : "") + '>' +
+        (state.saved ? "Saved to your account" : "Save this reading to your account") +
+        '</button></p>' +
+        '<p class="tiny" id="acct-note" aria-live="polite"></p></div>';
+      var btn = document.getElementById("acct-save");
+      if (btn) btn.addEventListener("click", function () {
+        btn.disabled = true;
+        note("Saving…");
+        accountCall("/account/readings", {
+          method: "POST",
+          body: { session_id: sessionId, record: record }
+        }).then(function (r) {
+          if (r.data && r.data.saved) {
+            state.saved = true;
+            btn.textContent = "Saved to your account";
+            note(r.data.already
+              ? "Updated — the saved copy under Your readings now matches this reading."
+              : "Saved — find it under Your readings (account.html), on any device.");
+          } else {
+            btn.disabled = false;
+            note((r.data && r.data.error) ||
+              "That save did not go through — the reading is still on this page.");
+          }
+        }).catch(function () {
+          btn.disabled = false;
+          note("Could not reach your account just now — the reading is still on this page.");
+        });
+      });
+    }
+    function renderSignedOut() {
+      host.innerHTML =
+        '<div class="doctrine-box"><p class="verdict-label">Keep this reading</p>' +
+        '<p class="muted">Right now this reading lives on this device. Save it to your ' +
+        'account and it is yours on any screen. Sign in with a code we email you — ' +
+        'no password, and a handle instead of your real name.</p>' +
+        '<label>Email <input id="acct-email" type="email" autocomplete="email" ' +
+        'placeholder="you@example.com"></label>' +
+        '<p><button type="button" class="btn btn-gold" id="acct-send">Email me a sign-in code</button></p>' +
+        '<div id="acct-step2" hidden>' +
+        '<label>Sign-in code <input id="acct-code" type="text" inputmode="numeric" ' +
+        'autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></label>' +
+        '<label>New here? Pick a handle <input id="acct-handle" type="text" ' +
+        'maxlength="20" placeholder="3–20 letters, numbers or underscores"></label>' +
+        '<label><input id="acct-13" type="checkbox"> I am 13 or older</label>' +
+        '<p><button type="button" class="btn btn-gold" id="acct-verify">Sign in</button></p>' +
+        '</div>' +
+        '<p class="tiny" id="acct-note" aria-live="polite"></p></div>';
+      var sendBtn = document.getElementById("acct-send");
+      if (sendBtn) sendBtn.addEventListener("click", function () {
+        var email = val("acct-email");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          note("Enter the email address the code should go to.");
+          return;
+        }
+        state.email = email;
+        sendBtn.disabled = true;
+        note("Sending…");
+        accountCall("/account/auth/request-code", {
+          method: "POST", body: { email: email }
+        }).then(function (r) {
+          sendBtn.disabled = false;
+          if (r.status === 501) {
+            note("Accounts are not open yet — sign-in codes can't be sent until our " +
+              "email key is connected. Your reading stays on this page; keep it bookmarked.");
+            return;
+          }
+          if (r.data && r.data.sent) {
+            var step2 = document.getElementById("acct-step2");
+            if (step2) step2.hidden = false;
+            note("Code sent — it works for 10 minutes. Already have an account? " +
+              "Just the code. New here? Add a handle and the 13+ tick, once.");
+          } else {
+            note((r.data && r.data.error) || "That code could not be sent just now.");
+          }
+        }).catch(function () {
+          sendBtn.disabled = false;
+          note("Could not reach the account service just now.");
+        });
+      });
+      var verifyBtn = document.getElementById("acct-verify");
+      if (verifyBtn) verifyBtn.addEventListener("click", function () {
+        verifyBtn.disabled = true;
+        note("Signing in…");
+        accountCall("/account/auth/verify", {
+          method: "POST",
+          body: {
+            email: state.email, code: val("acct-code"),
+            handle: val("acct-handle"),
+            thirteen_plus: !!(document.getElementById("acct-13") || {}).checked
+          }
+        }).then(function (r) {
+          verifyBtn.disabled = false;
+          if (r.data && r.data.signed_in && r.data.token) {
+            setAccountToken(r.data.token);
+            state.member = r.data.member;
+            renderSignedIn();
+          } else {
+            note((r.data && r.data.error) || "That code did not sign you in.");
+          }
+        }).catch(function () {
+          verifyBtn.disabled = false;
+          note("Could not reach the account service just now.");
+        });
+      });
+    }
+    if (accountToken()) {
+      accountCall("/account/me").then(function (r) {
+        if (r.status === 200 && r.data && r.data.member) {
+          state.member = r.data.member;
+          renderSignedIn();
+        } else {
+          /* A token the Worker no longer knows (expired, or the
+           * account was deleted): drop it and offer sign-in. */
+          setAccountToken(null);
+          renderSignedOut();
+        }
+      }).catch(function () { renderSignedOut(); });
+    } else {
+      renderSignedOut();
+    }
+  }
+
   function formHtml(d) {
     d = d || {};
     var Places = placesApi();
@@ -871,9 +1356,13 @@
       deck: typeof TAROT_DECK !== "undefined" ? TAROT_DECK : []
     };
     var formHost = document.getElementById("reading-form-host");
-    function show(data) {
+    function show(data, opts) {
       var reading = buildReading(data, deps);
-      renderReading(el, reading);
+      /* Only the regenerated-from-saved path carries the disclosure:
+       * a reading the visitor just generated from the re-personalize
+       * form needs no explanation of where its details came from. */
+      renderReading(el, reading,
+        opts && opts.fromSaved ? savedDisclosure(reading.data) : "");
       var saveBtn = document.getElementById("rf-journal-save");
       if (saveBtn && window.FateJournal && window.FateJournal.saveReading) {
         saveBtn.addEventListener("click", function () {
@@ -887,6 +1376,14 @@
         '<details class="verdict-depth"><summary>Change your details / re-personalize</summary>' +
         formHtml(normalize(data)) + '</details>';
       bindForm();
+      /* The account save offer rides on a VERIFIED payment only: it
+       * appears once this page has confirmed the session with Stripe,
+       * and it saves the record exactly as just rendered (a later
+       * re-personalize re-renders the offer with the new record). */
+      var acctHost = document.getElementById("reading-account-host");
+      if (acctHost && verifiedSessionId) {
+        initAccountSave(acctHost, verifiedSessionId, reading.data);
+      }
     }
     function bindForm() {
       var form = document.getElementById("reading-form");
@@ -945,6 +1442,7 @@
       if (formHost) formHost.innerHTML = "";
     }
     var sessionId = sessionIdFromSearch(window.location.search);
+    var verifiedSessionId = "";
     if (!sessionId) {
       refuse("No payment session was found in this link, so nothing has been generated. " +
         "The free comparison is open to everyone; the full dossier opens after the $4.99 checkout.");
@@ -959,9 +1457,10 @@
         return;
       }
       trackStage("purchase_success");
+      verifiedSessionId = sessionId;
       var saved = load();
       if (saved && (saved.sign || saved.birthDate)) {
-        show(saved);
+        show(saved, { fromSaved: true });
       } else {
         el.innerHTML = '<p class="eyebrow">Payment verified</p>' +
           '<h2 class="verdict-headline">Interpretations according to the greats.</h2>' +
@@ -987,12 +1486,15 @@
 
   return { KEY: KEY, WORKER_URL: WORKER_URL, CHECKOUT_ENDPOINT: CHECKOUT_ENDPOINT,
     VERIFY_ENDPOINT: VERIFY_ENDPOINT, SUCCESS_URL: SUCCESS_URL,
+    SERVICES_URL: SERVICES_URL, renderReading: renderReading,
     sessionIdFromSearch: sessionIdFromSearch, startCheckout: startCheckout,
-    verifySession: verifySession,
+    verifySession: verifySession, CHECKOUT_TIMEOUT_MS: CHECKOUT_TIMEOUT_MS,
+    CHECKOUT_NAV_FALLBACK_MS: CHECKOUT_NAV_FALLBACK_MS,
+    resetStuckCheckoutButtons: resetStuckCheckoutButtons,
     SIGNS: SIGNS, SIGN_META: SIGN_META, normalize: normalize, merge: merge,
     hasData: hasData, save: save, load: load, signMasters: signMasters,
     cardNameFromSelectValue: cardNameFromSelectValue,
     quizReadingPayload: quizReadingPayload,
-    gatherFromPage: gatherFromPage,
+    gatherFromPage: gatherFromPage, savedDisclosure: savedDisclosure,
     modernReading: modernReading, buildReading: buildReading };
 });
