@@ -3,11 +3,13 @@
  * /account routes): a handle and a code emailed to you — no password,
  * no real name. This page lists the readings the member saved from
  * reading.html, opens one in full (regenerated here from the stored
- * record by paid.js's own builder + renderer), and deletes — a
- * reading, or the whole account.
- * The session token rides in localStorage under the forum's key
- * (circle.js uses the same one), so signing in here signs you in
- * there: one account, two doors.
+ * record by paid.js's own builder + renderer), shows the account's
+ * profile plainly, and deletes — a reading, or the whole account.
+ * The session rides in the Worker's HttpOnly cookie only — no token
+ * is ever stored in page storage — so signing in here signs you in
+ * at the forum too: one account, two doors. Creating the account is
+ * one flow: handle and date of birth first (the server derives the
+ * age status from the birthday), then the email for the code.
  * Honesty rule (house standard): if the account service is not
  * configured or its email key is unbound (501), this page says
  * accounts are not open yet and fakes nothing — no reading is ever
@@ -15,7 +17,6 @@
 (function (global) {
   "use strict";
   var WORKER_URL = "https://fate-daily-services.fatedailyapp.workers.dev";
-  var TOKEN_KEY = "fate-daily:forum-token:v1";
   var SIGN_NAMES = {
     aries: "Aries", taurus: "Taurus", gemini: "Gemini", cancer: "Cancer",
     leo: "Leo", virgo: "Virgo", libra: "Libra", scorpio: "Scorpio",
@@ -65,7 +66,7 @@
   }
 
   var api = {
-    WORKER_URL: WORKER_URL, TOKEN_KEY: TOKEN_KEY,
+    WORKER_URL: WORKER_URL,
     validateEmail: validateEmail, humanDate: humanDate,
     readingSummary: readingSummary
   };
@@ -79,17 +80,14 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function token() { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } }
-  function setToken(t) {
-    try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) {}
-  }
   function call(path, opts) {
     opts = opts || {};
-    var headers = { "content-type": "application/json" };
-    var t = token();
-    if (t) headers.authorization = "Bearer " + t;
+    /* The session is the Worker's HttpOnly cookie: credentials ride
+     * along, and no token is ever held by this page. */
     return fetch(WORKER_URL + path, {
-      method: opts.method || "GET", headers: headers,
+      method: opts.method || "GET",
+      headers: { "content-type": "application/json" },
+      credentials: "include",
       body: opts.body ? JSON.stringify(opts.body) : undefined
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
@@ -105,30 +103,70 @@
   var app = document.getElementById("account-app");
   if (!app) return;
   var readingHost = document.getElementById("account-reading");
-  var state = { email: "", member: null, readings: [] };
+  var state = { email: "", member: null, readings: [], profile: null };
+  /* The creation grant lives in memory only — never in page storage. */
+  var signup = { grant: null };
 
   function renderSignedOut(msg) {
     app.innerHTML =
       '<div class="doctrine-box acct-form"><p class="verdict-label">Sign in</p>' +
       '<p class="muted">Sign in with a code we email you — no password, and a handle ' +
-      'instead of your real name. New here? Your account is created the first time ' +
-      'you sign in.</p>' +
+      'instead of your real name.</p>' +
       '<label>Email <input id="acct-email" type="email" autocomplete="email" placeholder="you@example.com"></label>' +
       '<p><button type="button" class="btn btn-gold" id="acct-send">Email me a sign-in code</button></p>' +
       '<div id="acct-step2" hidden>' +
       '<label>Sign-in code <input id="acct-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></label>' +
-      '<label>New here? Pick a handle <input id="acct-handle" type="text" maxlength="20" placeholder="3–20 letters, numbers or underscores"></label>' +
-      '<label><input id="acct-13" type="checkbox"> I am 13 or older</label>' +
       '<p><button type="button" class="btn btn-gold" id="acct-verify">Sign in</button></p>' +
       '</div>' +
-      '<p class="tiny" id="acct-note" aria-live="polite">' + esc(msg || "") + '</p></div>';
+      '<p class="tiny" id="acct-note" aria-live="polite">' + esc(msg || "") + '</p></div>' +
+      '<div class="doctrine-box acct-form"><p class="verdict-label">New here? Create your account</p>' +
+      '<p class="muted">Creating an account starts with a handle and your date of birth. ' +
+      'Your birthday sets the age rules on the account (accounts are 13+, and private ' +
+      'messages run inside age groups — 13–17 with 13–17, adults with adults) and never ' +
+      'changes afterwards; it is never shown to other members and never used to profile ' +
+      'or target you. Birth time and birthplace are optional — they power your chart ' +
+      'features, and you can add or change them later.</p>' +
+      '<label>Handle <input id="acct-handle" type="text" maxlength="20" placeholder="3–20 letters, numbers or underscores"></label>' +
+      '<label>Date of birth <input id="acct-dob" type="date"></label>' +
+      '<label>Birth time (optional) <input id="acct-btime" type="time"></label>' +
+      '<label>Birthplace (optional) <input id="acct-bplace" type="text" maxlength="80" placeholder="City, region"></label>' +
+      '<p><button type="button" class="btn btn-gold" id="acct-create">Continue to email</button></p>' +
+      '<p class="tiny" id="acct-create-note" aria-live="polite"></p></div>';
+    document.getElementById("acct-create").addEventListener("click", function () {
+      var n = document.getElementById("acct-create-note");
+      n.textContent = "Checking…";
+      call("/account/auth/signup-profile", {
+        method: "POST",
+        body: {
+          handle: val("acct-handle"), dob: val("acct-dob"),
+          birth_time: val("acct-btime") || undefined,
+          birth_place: val("acct-bplace") || undefined
+        }
+      }).then(function (r) {
+        if (r.status === 501) {
+          n.textContent = "Accounts are not open yet — nothing about you was stored.";
+          return;
+        }
+        if (r.data && r.data.ok && r.data.grant) {
+          signup.grant = r.data.grant;
+          n.textContent = "Account started. Now enter your email above and ask for " +
+            "the sign-in code — entering the code finishes creating the account.";
+          var em = document.getElementById("acct-email");
+          if (em) em.focus();
+        } else {
+          n.textContent = (r.data && r.data.error) || "That step could not be completed.";
+        }
+      }).catch(function () { n.textContent = "Could not reach the account service just now."; });
+    });
     document.getElementById("acct-send").addEventListener("click", function () {
       var v = validateEmail(val("acct-email"));
       var n = document.getElementById("acct-note");
       if (!v.ok) { n.textContent = v.error; return; }
       state.email = v.email;
       n.textContent = "Sending…";
-      call("/account/auth/request-code", { method: "POST", body: { email: v.email } })
+      var body = { email: v.email };
+      if (signup.grant) body.signup_grant = signup.grant;
+      call("/account/auth/request-code", { method: "POST", body: body })
         .then(function (r) {
           if (r.status === 501) {
             n.textContent = "Accounts are not open yet — sign-in codes can't be sent " +
@@ -137,8 +175,7 @@
           }
           if (r.data && r.data.sent) {
             document.getElementById("acct-step2").hidden = false;
-            n.textContent = "Code sent — it works for 10 minutes. Already have an " +
-              "account? Just the code. New here? Add a handle and the 13+ tick, once.";
+            n.textContent = "Code sent — it works for 10 minutes.";
           } else {
             n.textContent = (r.data && r.data.error) || "That code could not be sent just now.";
           }
@@ -150,13 +187,10 @@
       n.textContent = "Signing in…";
       call("/account/auth/verify", {
         method: "POST",
-        body: {
-          email: state.email, code: val("acct-code"), handle: val("acct-handle"),
-          thirteen_plus: !!(document.getElementById("acct-13") || {}).checked
-        }
+        body: { email: state.email, code: val("acct-code") }
       }).then(function (r) {
-        if (r.data && r.data.signed_in && r.data.token) {
-          setToken(r.data.token);
+        if (r.data && r.data.signed_in) {
+          signup.grant = null;
           state.member = r.data.member;
           renderAccount();
         } else {
@@ -178,14 +212,36 @@
       '</div></article>';
   }
 
+  function profileHtml(p) {
+    p = p || {};
+    var bandLine = p.age_status === "adult"
+      ? "Private messages: you are in the adult group (18+) — members message within their own age group."
+      : p.age_status === "minor"
+        ? "Private messages: you are in the 13–17 group — members message within their own age group."
+        : "Private messages: unavailable until your date of birth is on the account — your age group can't be verified without it.";
+    return '<div class="doctrine-box acct-form"><p class="verdict-label">Your profile</p>' +
+      (p.dob
+        ? '<p class="muted">Date of birth: <strong>' + esc(humanDate(p.dob) || p.dob) + '</strong> — ' +
+          'set when the account was created; it does not change, because the age rules run on it.</p>'
+        : '<p class="muted">No date of birth is on this account yet (it was created before ' +
+          'birthdays were collected). You can set it once, below — the age rules run on it, ' +
+          'and afterwards it does not change.</p>' +
+          '<label>Date of birth <input id="prof-dob" type="date"></label>') +
+      '<label>Birth time (optional) <input id="prof-btime" type="time" value="' + esc(p.birth_time || "") + '"></label>' +
+      '<label>Birthplace (optional) <input id="prof-bplace" type="text" maxlength="80" value="' + esc(p.birth_place || "") + '"></label>' +
+      '<p><button type="button" id="prof-save">Save profile</button></p>' +
+      '<p class="muted">' + bandLine + '</p>' +
+      '<p class="tiny" id="prof-note" aria-live="polite"></p></div>';
+  }
+
   function renderAccount() {
     call("/account/me").then(function (r) {
       if (r.status !== 200 || !r.data.member) {
-        setToken(null);
         renderSignedOut("That sign-in has expired — sign in again.");
         return;
       }
       state.member = r.data.member;
+      state.profile = r.data.profile || null;
       return call("/account/readings").then(function (lr) {
         state.readings = (lr.data && lr.data.readings) || [];
         var list = state.readings.length
@@ -196,16 +252,37 @@
           '<p class="muted">Signed in as <strong>' + esc(state.member.handle) + '</strong> · ' +
           esc(r.data.email) + ' <button type="button" id="acct-signout" class="link-btn">Sign out</button></p>' +
           '<div id="acct-list">' + list + '</div>' +
+          profileHtml(state.profile) +
           '<div class="doctrine-box"><p class="verdict-label">What this account holds</p>' +
-          '<p class="muted">Only your saved readings — the record each was built from ' +
-          '(sign, question, card, and birth details when you gave them). Nothing else is ' +
-          'stored, and nothing here is used to profile or target you. Deleting a reading ' +
-          'removes it outright; deleting the account removes everything, readings included.</p>' +
+          '<p class="muted">Your profile (handle, date of birth, and birth time and ' +
+          'birthplace when you gave them) and your saved readings — the record each was ' +
+          'built from (sign, question, card, and birth details when you gave them). ' +
+          'Nothing here is used to profile or target you. Deleting a reading removes ' +
+          'it outright; deleting the account removes everything — profile and readings.</p>' +
           '<p><button type="button" id="acct-delacct">Delete my account</button></p>' +
           '<p class="tiny" id="acct-note" aria-live="polite"></p></div>';
+        var profSave = document.getElementById("prof-save");
+        if (profSave) profSave.addEventListener("click", function () {
+          var n = document.getElementById("prof-note");
+          var body = {
+            birth_time: val("prof-btime") || "",
+            birth_place: val("prof-bplace") || ""
+          };
+          var dobEl = document.getElementById("prof-dob");
+          if (dobEl && dobEl.value) body.dob = dobEl.value;
+          n.textContent = "Saving…";
+          call("/account/profile", { method: "POST", body: body }).then(function (pr) {
+            if (pr.data && pr.data.updated) {
+              state.profile = pr.data.profile;
+              n.textContent = "Saved.";
+              renderAccount();
+            } else {
+              n.textContent = (pr.data && pr.data.error) || "That save did not go through.";
+            }
+          }).catch(function () { n.textContent = "Could not reach the account service just now."; });
+        });
         document.getElementById("acct-signout").addEventListener("click", function () {
           call("/account/auth/sign-out", { method: "POST" }).catch(function () {});
-          setToken(null);
           if (readingHost) readingHost.innerHTML = "";
           renderSignedOut("Signed out.");
         });
@@ -219,7 +296,6 @@
           call("/account/me/delete", { method: "POST", body: { confirm: true } })
             .then(function (dr) {
               if (dr.data && dr.data.deleted) {
-                setToken(null);
                 if (readingHost) readingHost.innerHTML = "";
                 renderSignedOut("Your account is deleted — readings, handle and all.");
               } else {
@@ -293,6 +369,10 @@
     });
   }
 
-  if (token()) renderAccount();
-  else renderSignedOut("");
+  /* Boot on the side-effect-free status check: it creates nothing,
+   * sends nothing — it only asks whether the cookie session is live. */
+  call("/account/auth/status").then(function (r) {
+    if (r.status === 200 && r.data && r.data.signed_in) renderAccount();
+    else renderSignedOut("");
+  }).catch(function () { renderSignedOut(""); });
 })(typeof self !== "undefined" ? self : this);

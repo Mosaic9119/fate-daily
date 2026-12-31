@@ -1131,29 +1131,20 @@
    * forum's identity system, served by fate-daily-services under
    * /account), not only to this browser — openable on any device.
    * Guest checkout is untouched: this is an offer made after payment,
-   * never a gate before it. The session token key is the forum's own
-   * (circle.js uses the same key), so a member signed in on either
-   * page is signed in on both. While the services Worker's email key
-   * (FORUM_MAIL) is unbound, the Worker's code route answers 501 and
-   * this panel says accounts are not open yet — it fakes nothing. */
+   * never a gate before it. The session is the Worker's HttpOnly
+   * cookie (shared with circle.js's door — one account, every page),
+   * so no token is ever held by this page. Creating the account is
+   * the forum's flow: handle + date of birth first, then the email
+   * for the code. While the services Worker's email key (FORUM_MAIL)
+   * is unbound, the Worker's code route answers 501 and this panel
+   * says accounts are not open yet — it fakes nothing. */
   var SERVICES_URL = "https://fate-daily-services.fatedailyapp.workers.dev";
-  var ACCOUNT_TOKEN_KEY = "fate-daily:forum-token:v1";
-  function accountToken() {
-    try { return localStorage.getItem(ACCOUNT_TOKEN_KEY); } catch (e) { return null; }
-  }
-  function setAccountToken(t) {
-    try {
-      if (t) localStorage.setItem(ACCOUNT_TOKEN_KEY, t);
-      else localStorage.removeItem(ACCOUNT_TOKEN_KEY);
-    } catch (e) {}
-  }
   function accountCall(path, opts) {
     opts = opts || {};
-    var headers = { "content-type": "application/json" };
-    var t = accountToken();
-    if (t) headers.authorization = "Bearer " + t;
     return fetch(SERVICES_URL + path, {
-      method: opts.method || "GET", headers: headers,
+      method: opts.method || "GET",
+      headers: { "content-type": "application/json" },
+      credentials: "include",
       body: opts.body ? JSON.stringify(opts.body) : undefined
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
@@ -1217,12 +1208,52 @@
         '<div id="acct-step2" hidden>' +
         '<label>Sign-in code <input id="acct-code" type="text" inputmode="numeric" ' +
         'autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></label>' +
-        '<label>New here? Pick a handle <input id="acct-handle" type="text" ' +
-        'maxlength="20" placeholder="3–20 letters, numbers or underscores"></label>' +
-        '<label><input id="acct-13" type="checkbox"> I am 13 or older</label>' +
         '<p><button type="button" class="btn btn-gold" id="acct-verify">Sign in</button></p>' +
         '</div>' +
-        '<p class="tiny" id="acct-note" aria-live="polite"></p></div>';
+        '<p class="tiny" id="acct-note" aria-live="polite"></p>' +
+        '<p class="muted">New here? Creating the account starts with a handle and your ' +
+        'date of birth — your birthday sets the age rules on the account and never ' +
+        'changes afterwards. Birth time and birthplace are optional and power your ' +
+        'chart features.</p>' +
+        '<label>Handle <input id="acct-handle" type="text" maxlength="20" ' +
+        'placeholder="3–20 letters, numbers or underscores"></label>' +
+        '<label>Date of birth <input id="acct-dob" type="date"></label>' +
+        '<label>Birth time (optional) <input id="acct-btime" type="time"></label>' +
+        '<label>Birthplace (optional) <input id="acct-bplace" type="text" maxlength="80" placeholder="City, region"></label>' +
+        '<p><button type="button" class="btn" id="acct-create">Create account — continue to email</button></p>' +
+        '<p class="tiny" id="acct-create-note" aria-live="polite"></p></div>';
+      var createBtn = document.getElementById("acct-create");
+      if (createBtn) createBtn.addEventListener("click", function () {
+        var cn = document.getElementById("acct-create-note");
+        createBtn.disabled = true;
+        if (cn) cn.textContent = "Checking…";
+        accountCall("/account/auth/signup-profile", {
+          method: "POST",
+          body: {
+            handle: val("acct-handle"), dob: val("acct-dob"),
+            birth_time: val("acct-btime") || undefined,
+            birth_place: val("acct-bplace") || undefined
+          }
+        }).then(function (r) {
+          createBtn.disabled = false;
+          if (r.status === 501) {
+            if (cn) cn.textContent = "Accounts are not open yet — nothing about you was stored.";
+            return;
+          }
+          if (r.data && r.data.ok && r.data.grant) {
+            state.grant = r.data.grant;
+            if (cn) cn.textContent = "Account started. Now enter your email above and " +
+              "ask for the sign-in code — entering the code finishes creating it.";
+            var em = document.getElementById("acct-email");
+            if (em) em.focus();
+          } else if (cn) {
+            cn.textContent = (r.data && r.data.error) || "That step could not be completed.";
+          }
+        }).catch(function () {
+          createBtn.disabled = false;
+          if (cn) cn.textContent = "Could not reach the account service just now.";
+        });
+      });
       var sendBtn = document.getElementById("acct-send");
       if (sendBtn) sendBtn.addEventListener("click", function () {
         var email = val("acct-email");
@@ -1233,8 +1264,10 @@
         state.email = email;
         sendBtn.disabled = true;
         note("Sending…");
+        var body = { email: email };
+        if (state.grant) body.signup_grant = state.grant;
         accountCall("/account/auth/request-code", {
-          method: "POST", body: { email: email }
+          method: "POST", body: body
         }).then(function (r) {
           sendBtn.disabled = false;
           if (r.status === 501) {
@@ -1245,8 +1278,7 @@
           if (r.data && r.data.sent) {
             var step2 = document.getElementById("acct-step2");
             if (step2) step2.hidden = false;
-            note("Code sent — it works for 10 minutes. Already have an account? " +
-              "Just the code. New here? Add a handle and the 13+ tick, once.");
+            note("Code sent — it works for 10 minutes.");
           } else {
             note((r.data && r.data.error) || "That code could not be sent just now.");
           }
@@ -1261,15 +1293,11 @@
         note("Signing in…");
         accountCall("/account/auth/verify", {
           method: "POST",
-          body: {
-            email: state.email, code: val("acct-code"),
-            handle: val("acct-handle"),
-            thirteen_plus: !!(document.getElementById("acct-13") || {}).checked
-          }
+          body: { email: state.email, code: val("acct-code") }
         }).then(function (r) {
           verifyBtn.disabled = false;
-          if (r.data && r.data.signed_in && r.data.token) {
-            setAccountToken(r.data.token);
+          if (r.data && r.data.signed_in) {
+            state.grant = null;
             state.member = r.data.member;
             renderSignedIn();
           } else {
@@ -1281,21 +1309,17 @@
         });
       });
     }
-    if (accountToken()) {
-      accountCall("/account/me").then(function (r) {
-        if (r.status === 200 && r.data && r.data.member) {
-          state.member = r.data.member;
-          renderSignedIn();
-        } else {
-          /* A token the Worker no longer knows (expired, or the
-           * account was deleted): drop it and offer sign-in. */
-          setAccountToken(null);
-          renderSignedOut();
-        }
-      }).catch(function () { renderSignedOut(); });
-    } else {
-      renderSignedOut();
-    }
+    /* Boot on the side-effect-free status check: it creates nothing
+     * and sends nothing — it only asks whether the cookie session
+     * is live. */
+    accountCall("/account/auth/status").then(function (r) {
+      if (r.status === 200 && r.data && r.data.signed_in && r.data.member) {
+        state.member = r.data.member;
+        renderSignedIn();
+      } else {
+        renderSignedOut();
+      }
+    }).catch(function () { renderSignedOut(); });
   }
 
   function formHtml(d) {

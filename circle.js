@@ -1,10 +1,14 @@
 /* circle.js — the Inner Circle page: the join list (via the Worker's
  * /subscribe) and the members' commons forum (via the Worker's /forum
  * routes, FORUM-BUILD.md). Sign-in is by emailed code; members are
- * handles, never real names. Session token rides in localStorage and
- * an Authorization header — the Worker sits on its own origin, so its
- * HttpOnly cookie cannot travel with page fetches; the token is the
- * page's key and signing out destroys it server-side.
+ * handles, never real names. The session rides in the Worker's
+ * HttpOnly cookie ONLY — no token is ever stored in page storage or
+ * sent as a header (the fetches below carry credentials, and the
+ * cookie does the rest). Creating an account is one flow: handle and
+ * date of birth first (the age step lives inside creation, and the
+ * server derives the age status from the birthday), then the email
+ * for the code. Rooms are readable signed-out — knowledge is open;
+ * posting takes a member.
  * Honesty rule (house standard): if the forum store is not configured
  * (501), this page says the forum is not open yet and fakes nothing —
  * no post, reaction, or message is ever shown that the Worker did not
@@ -12,7 +16,6 @@
 (function (global) {
   "use strict";
   var WORKER_URL = "https://fate-daily-services.fatedailyapp.workers.dev";
-  var TOKEN_KEY = "fate-daily:forum-token:v1";
   var REACTION_KINDS = ["like", "insightful", "thanks"];
 
   function validateHandle(handle) {
@@ -48,17 +51,14 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function token() { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } }
-  function setToken(t) {
-    try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) {}
-  }
   function call(path, opts) {
     opts = opts || {};
-    var headers = { "content-type": "application/json" };
-    var t = token();
-    if (t) headers.authorization = "Bearer " + t;
+    /* The session is the Worker's HttpOnly cookie: credentials ride
+     * along, and no token is ever held by this page. */
     return fetch(WORKER_URL + path, {
-      method: opts.method || "GET", headers: headers,
+      method: opts.method || "GET",
+      headers: { "content-type": "application/json" },
+      credentials: "include",
       body: opts.body ? JSON.stringify(opts.body) : undefined
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
@@ -101,43 +101,154 @@
       root.innerHTML = '<div class="forum-card"><p class="muted">The forum could not be reached just now. Nothing was posted or changed.</p></div>';
     }
 
+    /* Account creation is ONE flow, age step inside it: handle +
+     * date of birth (required; birth time/place optional) → the
+     * Worker derives eligibility and returns a creation grant →
+     * only then is an email asked for, and the code creates the
+     * account from that grant. Signing in (an existing account) is
+     * email + code, no profile step. The grant lives in this
+     * closure's memory only — never in page storage. */
+    var signup = { grant: null, email: "" };
+
+    function authCard(inner) {
+      root.innerHTML = '<div class="forum-card">' + inner + '</div>' +
+        '<div id="f-public"></div>';
+      renderPublic(document.getElementById("f-public"));
+    }
+
     function renderSignIn(step, email) {
       if (step === "code") {
-        root.innerHTML = '<div class="forum-card"><h3>Enter your code</h3>' +
+        authCard('<h3>Enter your code</h3>' +
           '<form class="forum-form" id="f-verify">' +
           '<label>Six-digit code from your email<input id="f-code" inputmode="numeric" autocomplete="one-time-code" required></label>' +
-          '<label>Handle (first sign-in only)<input id="f-handle" maxlength="20" placeholder="e.g. north_reader"></label>' +
-          '<label><input type="checkbox" id="f-age"> I confirm I am 13 or older (required to create an account)</label>' +
-          '<button type="submit">Sign in</button> <button type="button" id="f-back">Use a different email</button>' +
-          '<p class="tiny forum-note" aria-live="polite"></p></form></div>';
-        document.getElementById("f-back").addEventListener("click", function () { renderSignIn("email"); });
+          '<button type="submit">Sign in</button> <button type="button" id="f-back">Start over</button>' +
+          '<p class="tiny forum-note" aria-live="polite"></p></form>');
+        document.getElementById("f-back").addEventListener("click", function () { signup = { grant: null, email: "" }; renderSignIn("email"); });
         document.getElementById("f-verify").addEventListener("submit", function (ev) {
           ev.preventDefault();
           call("/forum/auth/verify", { method: "POST", body: {
-            email: email, code: document.getElementById("f-code").value.trim(),
-            handle: document.getElementById("f-handle").value.trim(),
-            thirteen_plus: document.getElementById("f-age").checked
+            email: email, code: document.getElementById("f-code").value.trim()
           } }).then(function (r) {
-            if (r.data && r.data.signed_in) { setToken(r.data.token); boot(); }
+            if (r.data && r.data.signed_in) { signup = { grant: null, email: "" }; boot(); }
             else note((r.data && r.data.error) || "That code did not work.");
           }).catch(function () { note("The sign-in service could not be reached."); });
         });
         return;
       }
-      root.innerHTML = '<div class="forum-card"><h3>Sign in to the forum</h3>' +
+      authCard('<h3>Sign in to the forum</h3>' +
         '<form class="forum-form" id="f-request">' +
         '<label>Email address<input type="email" id="f-email" autocomplete="email" placeholder="you@example.com" required></label>' +
         '<button type="submit">Email me a sign-in code</button>' +
         '<p class="tiny forum-note" aria-live="polite"></p></form>' +
-        '<p class="muted">Handles only — your email is never shown to other members.</p></div>';
+        '<p class="muted">Handles only — your email is never shown to other members. ' +
+        'New here? <a href="#" id="f-create-link">Create your account</a> — it starts with a handle and your date of birth.</p>');
+      document.getElementById("f-create-link").addEventListener("click", function (ev) { ev.preventDefault(); renderCreate(); });
       document.getElementById("f-request").addEventListener("submit", function (ev) {
         ev.preventDefault();
         var em = document.getElementById("f-email").value.trim().toLowerCase();
-        call("/forum/auth/request-code", { method: "POST", body: { email: em } }).then(function (r) {
+        var body = { email: em };
+        if (signup.grant) body.signup_grant = signup.grant;
+        call("/forum/auth/request-code", { method: "POST", body: body }).then(function (r) {
           if (r.status === 501) { renderNotOpen(); return; }
-          if (r.data && r.data.sent) renderSignIn("code", em);
+          if (r.data && r.data.sent) { signup.email = em; renderSignIn("code", em); }
           else note((r.data && r.data.error) || "That email could not be sent a code.");
         }).catch(function () { note("The sign-in service could not be reached."); });
+      });
+    }
+
+    function renderCreate() {
+      authCard('<h3>Create your account</h3>' +
+        '<p class="muted">One account for the forum and your saved readings. It starts here — ' +
+        'a handle and your date of birth. Your birthday sets the age rules on the account ' +
+        '(accounts are 13+, private messages 18+) and never changes afterwards; it is never ' +
+        'shown to other members and never used to profile or target you. Birth time and ' +
+        'birthplace are optional — they power your chart features, and you can add or change ' +
+        'them later.</p>' +
+        '<form class="forum-form" id="f-create">' +
+        '<label>Handle<input id="f-handle" maxlength="20" placeholder="e.g. north_reader" required></label>' +
+        '<label>Date of birth<input type="date" id="f-dob" required></label>' +
+        '<label>Birth time (optional)<input type="time" id="f-btime"></label>' +
+        '<label>Birthplace (optional)<input type="text" id="f-bplace" maxlength="80" placeholder="City, region"></label>' +
+        '<button type="submit">Continue to email</button> <button type="button" id="f-have">I already have an account</button>' +
+        '<p class="tiny forum-note" aria-live="polite"></p></form>');
+      document.getElementById("f-have").addEventListener("click", function () { renderSignIn("email"); });
+      document.getElementById("f-create").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var hv = validateHandle(document.getElementById("f-handle").value);
+        if (!hv.ok) { note(hv.error); return; }
+        var body = {
+          handle: hv.handle,
+          dob: document.getElementById("f-dob").value,
+          birth_time: document.getElementById("f-btime").value || undefined,
+          birth_place: document.getElementById("f-bplace").value.trim() || undefined
+        };
+        call("/forum/auth/signup-profile", { method: "POST", body: body }).then(function (r) {
+          if (r.status === 501) { renderNotOpen(); return; }
+          if (r.data && r.data.ok && r.data.grant) {
+            signup.grant = r.data.grant;
+            renderSignIn("email");
+            note("Now the email your sign-in code should go to.");
+          } else note((r.data && r.data.error) || "That step could not be completed.");
+        }).catch(function () { note("The sign-in service could not be reached."); });
+      });
+    }
+
+    /* The public, signed-out view: the rooms are readable by anyone
+     * (knowledge is open); the actions all live behind sign-in. */
+    function renderPublic(host) {
+      if (!host) return;
+      call("/forum/rooms").then(function (r) {
+        var rooms = (r.data && r.data.rooms) || [];
+        if (!rooms.length) { host.innerHTML = ""; return; }
+        host.innerHTML = '<div class="forum-tabs" role="group" aria-label="Rooms">' +
+          rooms.map(function (room, i) {
+            return '<button type="button" data-proom="' + esc(room.slug) + '"' +
+              (i === 0 ? ' aria-pressed="true"' : "") + ">" + esc(room.name) + " (" + room.thread_count + ")</button>";
+          }).join("") + '</div><div id="f-pubmain"></div>';
+        host.querySelectorAll("[data-proom]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            host.querySelectorAll("[data-proom]").forEach(function (x) { x.removeAttribute("aria-pressed"); });
+            b.setAttribute("aria-pressed", "true");
+            publicThreads(host, b.getAttribute("data-proom"));
+          });
+        });
+        publicThreads(host, rooms[0].slug);
+      }).catch(function () { host.innerHTML = ""; });
+    }
+    function publicThreads(host, slug) {
+      var main = host.querySelector("#f-pubmain");
+      if (!main) return;
+      call("/forum/rooms/" + slug + "/threads").then(function (r) {
+        var threads = (r.data && r.data.threads) || [];
+        main.innerHTML = (threads.length ? threads.map(function (t) {
+          return '<article class="forum-card"><h3><a href="#" data-pthread="' + t.id + '">' + esc(t.title) + "</a></h3>" +
+            '<p class="muted">by @' + esc(t.author) + " · " + t.replies + " replies · " + t.likes + " likes" +
+            (t.tag ? " · " + esc(t.tag) : "") + "</p></article>";
+        }).join("") : '<p class="muted">No threads in this room yet.</p>') +
+          '<p class="muted">Reading is open to everyone. To post, react, save, follow or message, sign in above.</p>';
+        main.querySelectorAll("[data-pthread]").forEach(function (a) {
+          a.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            publicThread(host, Number(a.getAttribute("data-pthread")), slug);
+          });
+        });
+      });
+    }
+    function publicThread(host, id, slug) {
+      var main = host.querySelector("#f-pubmain");
+      if (!main) return;
+      call("/forum/threads/" + id).then(function (r) {
+        if (r.status !== 200) { publicThreads(host, slug); return; }
+        var t = r.data.thread;
+        main.innerHTML = '<p><button type="button" id="f-pubback">← Back to the room</button></p>' +
+          '<article class="forum-card"><h3>' + esc(t.title) + "</h3>" +
+          '<p class="muted">in ' + esc(t.room_name) + " · by @" + esc(t.author) + "</p></article>" +
+          r.data.posts.map(function (p) {
+            return '<article class="forum-card"><p class="muted">@' + esc(p.author) + " · " +
+              esc(new Date(p.created_at).toLocaleString()) + "</p><p>" + esc(p.body) + "</p></article>";
+          }).join("") +
+          '<p class="muted">Reading is open to everyone. To join in, sign in above.</p>';
+        document.getElementById("f-pubback").addEventListener("click", function () { publicThreads(host, slug); });
       });
     }
 
@@ -332,17 +443,29 @@
 
     function renderMessages() {
       var main = document.getElementById("f-main");
-      if (!me.pm_adult) {
-        main.innerHTML = '<div class="forum-card"><h3>Messages are adults-only</h3>' +
-          '<p class="muted">Private messages open to members 18 and older. Requests are opt-in, blocking and reporting always available, ' +
-          'and a moderator can read a message only when it has been reported.</p>' +
-          '<label><input type="checkbox" id="f-adult"> I confirm I am 18 or older</label> ' +
+      if (!me.pm_enabled) {
+        var band = me.profile ? me.profile.age_status : "unknown";
+        var rules = 'Requests are opt-in, blocking and reporting are always available, ' +
+          'and a moderator can read a message only when it has been reported.';
+        if (band === "unknown") {
+          main.innerHTML = '<div class="forum-card"><h3>Messages need your birthday</h3>' +
+            '<p class="muted">Private messages run inside age groups — members 13–17 message ' +
+            'each other, adults message adults, and no messages cross between the groups. Your ' +
+            'account has no date of birth on it yet, so your group can\'t be verified. Set it ' +
+            'once on <a href="account.html">your account page</a>, then enable messages here. ' + rules + '</p></div>';
+          return;
+        }
+        main.innerHTML = '<div class="forum-card"><h3>' +
+          (band === "adult" ? "Messages — adults with adults" : "Messages — your age group") + '</h3>' +
+          '<p class="muted">Private messages run inside age groups: members 13–17 message each ' +
+          'other, adults (18+) message adults, and no messages cross between the groups. ' +
+          'Your account\'s birthday puts you in the ' + (band === "adult" ? "adult" : "13–17") +
+          ' group. ' + rules + '</p>' +
           '<button type="button" id="f-attest">Enable messages</button><p class="tiny forum-note" aria-live="polite"></p></div>';
         document.getElementById("f-attest").addEventListener("click", function () {
-          if (!document.getElementById("f-adult").checked) { note("Confirm only if it is true of you."); return; }
-          call("/forum/pm/attest", { method: "POST", body: { adult: true } }).then(function (r) {
-            if (r.data && r.data.pm_enabled) { me.pm_adult = true; renderMessages(); }
-            else note("Messages could not be enabled.");
+          call("/forum/pm/enable", { method: "POST", body: { enable: true } }).then(function (r) {
+            if (r.data && r.data.pm_enabled) { me.pm_enabled = true; renderMessages(); }
+            else note((r.data && r.data.error) || "Messages could not be enabled.");
           });
         });
         return;
@@ -437,11 +560,11 @@
         '<div class="forum-tabs" id="f-roomtabs" role="group" aria-label="Rooms"></div>' +
         '<div id="f-main"></div>';
       document.getElementById("f-signout").addEventListener("click", function () {
-        call("/forum/auth/sign-out", { method: "POST", body: {} }).then(function () { setToken(null); me = null; renderSignIn("email"); });
+        call("/forum/auth/sign-out", { method: "POST", body: {} }).then(function () { me = null; boot(); });
       });
       document.getElementById("f-delacct").addEventListener("click", function () {
-        if (!global.confirm("Delete your account? Your personal data is purged; your posts stay under an anonymized handle.")) return;
-        call("/forum/me/delete", { method: "POST", body: { confirm: true } }).then(function () { setToken(null); me = null; renderSignIn("email"); });
+        if (!global.confirm("Delete your account? Your personal data — email, birthday, birth details and saved readings — is purged; your posts stay under an anonymized handle.")) return;
+        call("/forum/me/delete", { method: "POST", body: { confirm: true } }).then(function () { me = null; boot(); });
       });
       root.querySelectorAll("[data-view]").forEach(function (b) {
         b.addEventListener("click", function () { setView(b.getAttribute("data-view")); });
@@ -466,24 +589,19 @@
     }
 
     function boot() {
-      if (!token()) { renderSignIn("email"); return; }
-      call("/forum/me").then(function (r) {
+      /* The boot check is a plain GET status call: it creates
+       * nothing, sends nothing, and touches no rate limit — it only
+       * asks whether the cookie session is live and whether the
+       * forum store exists at all (501 → not open yet). */
+      call("/forum/auth/status").then(function (r) {
         if (r.status === 501) { renderNotOpen(); return; }
-        if (r.status === 200 && r.data.member) {
-          me = { id: r.data.member.id, handle: r.data.member.handle, pm_adult: r.data.pm_adult };
+        if (r.status === 200 && r.data.signed_in && r.data.member) {
+          me = { id: r.data.member.id, handle: r.data.member.handle, pm_enabled: r.data.pm_enabled, profile: r.data.profile };
           renderApp();
-        } else { setToken(null); renderSignIn("email"); }
+        } else renderSignIn("email");
       }).catch(renderError);
     }
-    /* A visitor with no token might still be pre-open: probe the forum
-     * before showing sign-in, so the page never invites codes it
-     * cannot send. */
-    if (!token()) {
-      call("/forum/auth/request-code", { method: "POST", body: { email: "probe@invalid" } }).then(function (r) {
-        if (r.status === 501) renderNotOpen();
-        else renderSignIn("email");
-      }).catch(renderError);
-    } else boot();
+    boot();
   }
 
   if (typeof document !== "undefined") {
