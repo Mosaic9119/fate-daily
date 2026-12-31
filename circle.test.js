@@ -1,13 +1,25 @@
-/* circle.test.js — Inner Circle validation + Worker board behavior. */
+/* circle.test.js — Inner Circle client validation + Worker board behavior.
+ * The client half tracks the forum rebuild (FORUM-BUILD.md): circle.js
+ * now validates handles, threads, and messages for the /forum routes.
+ * The worker half still exercises verify.js's legacy /circle board,
+ * which keeps its own behavior until the forum flip. */
 "use strict";
 const assert = require("assert");
 const C = require("./circle.js");
 
-assert.strictEqual(C.validatePost("", "hi").ok, true);
-assert.strictEqual(C.validatePost("", "x").ok, false);
-assert.strictEqual(C.validatePost("", "x".repeat(501)).ok, false);
-assert.strictEqual(C.validatePost("", "  a real message  ").name, "Anonymous reader");
-assert.strictEqual(C.validatePost("Dot", "hello").name, "Dot");
+assert.strictEqual(C.validateHandle("north_reader").ok, true);
+assert.strictEqual(C.validateHandle("North_Reader").handle, "north_reader");
+assert.strictEqual(C.validateHandle("ab").ok, false);
+assert.strictEqual(C.validateHandle("has space").ok, false);
+assert.strictEqual(C.validateHandle("x".repeat(21)).ok, false);
+assert.strictEqual(C.validateThread("A title", "A real opening post.").ok, true);
+assert.strictEqual(C.validateThread("no", "body").ok, false);
+assert.strictEqual(C.validateThread("A title", "x").ok, false);
+assert.strictEqual(C.validateThread("A title", "x".repeat(4001)).ok, false);
+assert.strictEqual(C.validateMessage("hello").ok, true);
+assert.strictEqual(C.validateMessage("   ").ok, false);
+assert.strictEqual(C.validateMessage("x".repeat(2001)).ok, false);
+assert.deepStrictEqual(C.REACTION_KINDS, ["like", "insightful", "thanks"]);
 
 (async function main() {
   const W = await import("./worker/verify.js");

@@ -4,15 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Inner Circle — Fate Daily</title>
-<meta name="description" content="The Inner Circle is Fate Daily's membership: a readers' commons for comparative astrology and tarot. Enrollment is not yet open — join the list, and use the commons board.">
+<meta name="description" content="The Inner Circle is Fate Daily's membership commons: three rooms for readers of comparative astrology and tarot — threads, replies, reactions, follows and private messages. Join the list; the forum opens here.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=IM+Fell+English:ital@0;1&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <style>
   .circle-msg{border:1px solid rgba(227,197,101,.3);border-radius:12px;padding:.7rem 1rem;margin:0 0 .7rem;background:rgba(11,16,38,.55)}
-  #circle-form textarea,#circle-form input{width:100%;max-width:72ch;display:block;margin:.3rem 0 .8rem}
   #circle-join input{max-width:40ch}
+  .forum-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0}
+  .forum-tabs button[aria-pressed="true"]{background:#e3c565;color:#0b1026}
+  .forum-card{border:1px solid rgba(227,197,101,.3);border-radius:12px;padding:.8rem 1rem;margin:0 0 .8rem;background:rgba(11,16,38,.55)}
+  .forum-card h3{margin:.1rem 0 .4rem}
+  .forum-actions{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}
+  .forum-actions button{font-size:.85rem;padding:.25rem .6rem}
+  .forum-actions button.active{background:#e3c565;color:#0b1026}
+  .forum-form input,.forum-form textarea{width:100%;max-width:72ch;display:block;margin:.3rem 0 .8rem}
+  .forum-views{display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0}
+  .forum-views button[aria-pressed="true"]{background:#e3c565;color:#0b1026}
+  .dq-choice{margin-right:.5rem}
+  .dq-choice[aria-pressed="true"]{background:#e3c565;color:#0b1026}
 </style>
 </head>
 <body>
@@ -26,15 +37,15 @@
   <img class="section-banner" src="assets/rooms/circle-room.webp" alt="The Inner Circle — the members’ table, laid for study in company" loading="lazy">
   <p class="eyebrow">The Inner Circle</p>
   <h1>The membership, stated plainly</h1>
-  <p>The Inner Circle is Fate Daily's membership for readers who practice the comparative method: a private commons where members post readings, compare doctrines, and study together — the same discipline as the Council and the University, carried on in company.</p>
-  <h2>What membership will include</h2>
+  <p>The Inner Circle is Fate Daily's membership for readers who practice the comparative method: a commons where members post readings, compare doctrines, and study together — the same discipline as the Council and the University, carried on in company.</p>
+  <h2>What membership includes</h2>
   <ul>
-    <li>The members' commons: a moderated board for readings, questions, and comparisons (open below, now, to every reader).</li>
+    <li>The members' forum below: three rooms — Today's Sky, Charts &amp; Tarot, and the Commons — with threads, replies, reactions, private saves, follows, and private messages between members.</li>
     <li>Full University access when enrollment opens (the entitlement check is already built into the site and the verify Worker).</li>
     <li>Members' study sessions built on the Archives' primary sources.</li>
   </ul>
-  <h2>Its status today: not yet open</h2>
-  <p><b>Enrollment is not open and no membership can be bought.</b> There is no subscription to activate until paid access can be verified end to end — the same rule that keeps the University's checkout paused. Anyone who tries to sell you a Fate Daily membership today is not us. When enrollment opens, the price and terms will be printed here first.</p>
+  <h2>Enrollment and the forum are different doors</h2>
+  <p><b>No membership can be bought today.</b> There is no subscription to activate until paid access can be verified end to end — the same rule that keeps the University's checkout paused. Anyone who tries to sell you a Fate Daily membership today is not us. The forum, when it opens, is free to join-list members: you sign in with a handle and a code we email you — no real name, ever.</p>
   <form id="circle-join">
     <label>Join the list — we write when the Circle opens
       <input type="email" id="circle-email" autocomplete="email" placeholder="you@example.com" required>
@@ -42,15 +53,16 @@
     <button type="submit">Join the list</button>
     <p class="tiny" id="circle-join-status" aria-live="polite"></p>
   </form>
-  <h2>The commons board</h2>
-  <p class="muted">Pseudonymous by design: no email is collected or displayed, and a display name is optional. Moderation: three reader reports hide a message pending review, and you can hide anything on your own device. Be the reader you would want to study with.</p>
-  <div id="circle-board" aria-live="polite"></div>
-  <form id="circle-form">
-    <label>Display name (optional)<input type="text" id="circle-name" maxlength="40" placeholder="Anonymous reader"></label>
-    <label>Your message<textarea id="circle-text" rows="4" maxlength="500" required placeholder="A reading, a question, a comparison…"></textarea></label>
-    <button type="submit">Post to the commons</button>
-    <p class="tiny" id="circle-status" aria-live="polite"></p>
-  </form>
+
+  <h2>The commons forum</h2>
+  <p>Three rooms, one daily question, and the whole interaction layer: threads and replies, one-tap reactions, saves only you can see, follows, and private messages by request. Members debate methods and exchange readings here — that exchange is the point.</p>
+  <h3>How your activity is used, in plain words</h3>
+  <p class="muted">We read the forum in aggregate — how many reactions, saves and shares, which rooms and topics stay active — to learn what readers want. We never profile or target anyone from birth details, private messages, or bookmarks, and we never sell or share individual activity histories. Private messages and saves are excluded from insight reports. Moderators can read a private message only when it has been reported, and every such action is logged. We promise no encryption and no absolute confidentiality — we promise the rules below, enforced.</p>
+  <h3>Conduct</h3>
+  <p class="muted">Debate methods and sources, not members. No harassment, threats, spam, solicitation, doxxing, or posting another's chart or private data without permission. Astrology and tarot here are reflective study — not guaranteed outcomes, and not medical, legal, or financial advice. Private messages are adults-only (18+). Mosaic's rule, in his words: “if adults are texting minors inappropriately.. we report if find out” — such reports go to the platform and the proper authorities, not merely a ban. You can delete your own posts at any time: they leave public view at once and are held ninety days in a moderation-only vault for report and appeal evidence, then purged. Reports and appeals are answered from the moderation queue.</p>
+  <div id="forum-root" aria-live="polite">
+    <p class="muted">Loading the forum…</p>
+  </div>
 </main>
 <footer class="site-footer">
   <p><a href="index.html">Fate Daily</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>

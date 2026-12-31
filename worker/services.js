@@ -13,8 +13,14 @@
  *   POST /circle        -> post a message (pseudonymous, max 500 chars).
  *   POST /circle/report -> report a message; 3 reports hide it pending
  *                          review (moderation rule, 2026-12-28).
+ *   /forum/*            -> the Inner Circle Commons forum (FORUM-BUILD.md),
+ *                          handled by forum/forum.js against the D1 binding
+ *                          FORUM_DB. Without the binding every /forum route
+ *                          answers an honest 501. The legacy /circle board
+ *                          above keeps working until the forum flip.
  * No secrets, no personal data beyond what a route states.
  */
+import { handleForum } from "./forum/forum.js";
 const SITE = "https://fatedaily.app";
 
 function json(body, status) {
@@ -34,6 +40,9 @@ function validateEmail(email) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/forum" || url.pathname.startsWith("/forum/")) {
+      return handleForum(request, env);
+    }
     if (request.method === "OPTIONS") return json({}, 204);
     try {
       if (url.pathname === "/circle" && request.method === "GET") {

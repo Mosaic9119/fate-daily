@@ -12,3 +12,18 @@ id = "f675d18860f7492ab1e7c4a25720ab04"
 [[kv_namespaces]]
 binding = "CIRCLE"
 id = "d394310ddb224a1f8d501319594c41fc"
+
+# Forum database (FORUM-BUILD.md point 12). The database was created in
+# the dashboard Dec 31, 2026 (the stored API token has no D1 scope:
+# GET /d1/database returns 401 code 10000 and POST .../query returns
+# 403 code 7403, both verified Dec 31). FORUM_DB was bound to
+# fate-daily-services by API script upload Dec 31, 2026, alongside the
+# two KV bindings above. The schema is NOT applied yet — same token
+# scope blocks it; apply worker/forum/schema-dashboard-paste.sql in
+# the D1 console, then worker/forum/seed.sql.
+[[d1_databases]]
+binding = "FORUM_DB"
+database_name = "fate-daily-forum"
+database_id = "eb9180f4-ff21-4fe4-a8ca-6bc1f4d5eefb"
+# Until FORUM_MAIL is bound on the Worker, /forum/auth/request-code
+# answers an honest 501 and the site shows the forum as not open yet.
