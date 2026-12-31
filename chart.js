@@ -198,7 +198,7 @@
           return aspectLine(a, "Transiting ");
         }).join("") + "</ul>"
       : '<p class="muted">No exact transits within orb today. A quiet sky.</p>';
-    html += '<p class="tiny">Method: planetary positions computed in your browser from JPL Keplerian orbital elements (valid 1800–2050, typically within a degree, usually far tighter); Moon from a lunar series (~0.3°); Rising sign from local sidereal time at your birthplace. Whole-sign houses. Your birth data never leaves this page.</p>';
+    html += '<p class="tiny">Method: planetary positions computed in your browser from JPL Keplerian orbital elements (valid 1800–2050, typically within a degree, usually far tighter); Moon from a lunar series (~0.3°); Rising sign from local sidereal time at your birthplace. Whole-sign houses. The one-line reading beside each planet is keyed to the classical doctrine: the planet\'s nature and the sign\'s quality as Ptolemy sets them out (Tetrabiblos, Book I — the natures and qualities of the planets), read in the topic of its house from the twelve places (Manilius, Astronomica, Book II — the twelve places of the chart). Short plain-words summaries in that doctrine, not quotations; the masters\' full sourced readings of a chart live in the Greats and Council sections. Your birth data never leaves this page.</p>';
     html += "</div></div>";
     out.innerHTML = html;
     out.scrollIntoView({ behavior: "smooth", block: "nearest" });

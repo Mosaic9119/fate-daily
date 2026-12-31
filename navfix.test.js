@@ -23,14 +23,22 @@ assert.ok(!tabs.includes('37 lessons'), 'no stale 37-lesson count in tabs.js');
 const css = read('styles.css');
 assert.ok(css.includes('scroll-margin-top'), 'scroll-margin offsets present');
 
-/* Item 2 (fonts): every page loads the home page's full font stack. */
+/* Item 2 (fonts), as amended by the exact-app round (point 4): every
+   page loads Pirata One + IM Fell English + Jost — and the old display
+   serif is gone from every page, stylesheet and script. */
 const PAGES = ['index.html', 'archives.html', 'school.html', 'shop.html', 'reading.html',
   'journal.html', 'circle.html', 'deck.html', 'privacy.html', 'terms.html', 'delete-data.html'];
 for (const p of PAGES) {
   const html = read(p);
-  assert.ok(html.includes('Cinzel+Decorative'), p + ' loads Cinzel Decorative');
+  assert.ok(!html.includes('Cinzel'), p + ': old display serif removed');
+  assert.ok(!html.includes('Cormorant'), p + ': old quote serif removed');
   assert.ok(html.includes('IM+Fell+English'), p + ' loads IM Fell English');
   assert.ok(html.includes('Pirata+One'), p + ' loads Pirata One');
+  assert.ok(html.includes('Jost'), p + ' loads Jost');
+}
+for (const f of ['styles.css', 'shop.css', 'school.css', 'peer.css', 'tabs.js', 'nav.js', 'funnel.js', 'app.js']) {
+  assert.ok(!read(f).includes('Cinzel'), f + ': no old display serif anywhere');
+  assert.ok(!read(f).includes('Cormorant'), f + ': no old quote serif anywhere');
 }
 
 /* Item 4 LANDED with the redesign: the hero's FREE / $4.99 price cards
@@ -67,13 +75,37 @@ assert.ok(nav.includes('index.html#chart'), 'nav.js Chart links to the chart');
    frame in line with Perplexity's mockup — Mosaic's ruling that his
    mockup, not Otzar's paraphrase, is the reference of record. */
 const funnel = read('funnel.js');
-assert.ok(idx.includes('Start with a question.'), 'Ask headline matches the mockup');
 assert.ok(funnel.includes('Pick a topic. Get a straight answer.'), 'topic subline matches the mockup');
 assert.ok(funnel.includes('Free. No account.'), 'free note under the topics');
 assert.ok(css.includes('.focus-grid{display:grid;grid-template-columns:1fr 1fr'), 'topics in the 1+2+2 grid');
 assert.ok(css.includes('.focus-grid .focus-btn:first-child{grid-column:1/-1}'), 'first topic spans full width');
-assert.ok(idx.includes('assets/rooms/council-chamber.webp'), 'Council block carries the council-chamber illustration');
 assert.ok(idx.includes('not live until the paid reading passes its check'), '2027 panel states its gate honestly');
+
+/* Exact-app round (Dec 29, later): Perplexity's 10-point diff under the
+   reconciliation note, relaying Mosaic's "I want this exact app." */
+assert.ok(idx.includes('One question. Centuries of wisdom.'), 'exact-app headline (point 3)');
+assert.ok(idx.includes('See how the old masters answer it, and why they differ.'), 'exact-app sub-line (point 3)');
+assert.ok(!idx.includes('Start with a question.'), 'reconciliation headline retired');
+assert.ok(funnel.includes('What is this about?'), 'question heading in the funnel (point 3)');
+assert.ok(!funnel.includes('Step 1 of 2') && !funnel.includes('Step 2 of 2'), 'no step labels anywhere (point 3)');
+assert.ok(css.includes('background:url("assets/rooms/observatory.webp")'), 'observatory painting behind the Ask headline (point 2)');
+assert.ok(!/\.hero-bg\{[^}]*empire-hero/.test(css), 'hero backdrop is not the old hero image (point 2)');
+for (const hex of ['#0B1026', '#121B3D', '#16224A', '#080D22'])
+  assert.ok(css.includes(hex), 'exact palette present: ' + hex + ' (point 1)');
+assert.ok(css.includes('.panel,.panel.highlight{'), 'sections unboxed (point 5)');
+assert.ok(css.includes('.tarot-banner{height:180px;object-position:50% 78%}'), 'tarot banner crop: 180px at 50% 78%');
+assert.ok(idx.includes('class="section-banner tarot-banner" src="assets/rooms/arcana.webp"'), 'tarot banner is the arcana painting at the top of the Tarot tab');
+assert.ok(idx.includes('class="council-art" src="assets/rooms/engravings/oracle.webp"'), 'Council picture is the oracle engraving (point 7)');
+assert.ok(css.includes('.council-art{') && css.includes('height:190px;object-fit:cover;object-position:50% 58%'), 'Council picture: 190px at 50% 58% (point 7)');
+assert.ok(!idx.includes('council-chamber.webp'), 'council-chamber usage replaced per point 7');
+assert.ok(idx.includes('id="quiz-open"') && idx.includes('id="quiz-wrap" hidden'), '2027 quiz is one card that opens it (point 7)');
+assert.ok(css.includes('#daily-result .tarot-face{flex:0 0 auto;width:210px;height:315px}'), 'Today card ~210px wide (point 8)');
+assert.ok(css.includes('.screen-off{display:none!important}'), 'tool screens hide off-screen sections (point 9)');
+assert.ok(tabs.includes('tool-back'), 'tool screens carry a Back arrow (point 9)');
+assert.ok(tabs.includes('history.back()'), 'Back arrow unwinds the tool history entry (point 9)');
+assert.ok(idx.slice(idx.indexOf('id="chart-chooser"'), idx.indexOf('id="chart"')).includes('assets/rooms/observatory.webp'), 'observatory painting heads the Chart tab (point 9)');
+assert.ok(!tabs.includes('more-arrow'), 'More rows carry no arrows (point 10)');
+assert.ok(tabs.includes('<h2>More</h2>'), 'More heading is "More" (point 10)');
 assert.ok(idx.includes('>Ask a question</a>'), 'Today carries the Ask a question button');
 assert.ok(idx.includes('<summary>Why this reading?</summary>'), 'Today why link matches the mockup');
 assert.ok(idx.includes('<h2>Whose chart?</h2>'), 'Chart chooser heading matches the mockup');
@@ -88,10 +120,13 @@ assert.ok(css.includes('.nav-ico svg{width:21px;height:21px}'), 'bar icons sized
 for (const d of ['40 lessons in astrology and tarot.', 'Read the masters in the original.',
   'Digital products and editions.', 'Your private journal on this device.', "Members' posts and rooms."])
   assert.ok(tabs.includes(d), 'More row copy: ' + d);
-/* Explore the Empire: his visible-first order on Ask. */
+/* Explore the Empire: his visible-first order on Ask. Searched inside
+   the Empire section only — the oracle engraving also serves as the
+   Council picture higher on Ask (exact-app point 7). */
+const empireSlice = idx.slice(idx.indexOf('id="empire"'), idx.indexOf('id="council"'));
 const order = ['engravings/university.webp', 'engravings/archives.webp', 'engravings/emporium.webp',
-  'engravings/journal.webp', 'engravings/circle.webp', 'engravings/oracle.webp'].map((s) => idx.indexOf(s));
+  'engravings/journal.webp', 'engravings/circle.webp', 'engravings/oracle.webp'].map((s) => empireSlice.indexOf(s));
 assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), 'Explore order: School, Archives, Emporium, Book of Fate, Inner Circle first');
 assert.ok(css.includes('.empire-grid{display:flex;overflow-x:auto'), 'Explore scrolls horizontally on phones');
 
-console.log('navfix.test.js OK: fonts, Back-button, scroll offsets, 40 lessons, one bottom menu everywhere, hero price cards removed, mockup reconciliation (headline, topic grid, icons, council art, 2027 gate line, Explore order, More copy)');
+console.log('navfix.test.js OK: fonts (Pirata/Fell/Jost only), Back-button, scroll offsets, 40 lessons, one bottom menu everywhere, hero price cards removed, mockup reconciliation, exact-app 10 points');

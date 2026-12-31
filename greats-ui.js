@@ -118,7 +118,9 @@
         "<p>" + esc(m.reading) + "</p>" +
         '<p class="greats-factors">' + m.keyFactors.map(function (f) {
           return "<span>" + esc(f) + "</span>";
-        }).join("") + "</p></article>";
+        }).join("") + "</p>" +
+        (m.source ? '<p class="source-line"><span>Method source</span> ' +
+          esc(m.source) + "</p>" : "") + "</article>";
     });
     html += "</div>";
     html += '<p class="tiny">These are modern readings written in each master\'s method and tradition, computed from your real chart and that day\'s transits — they are not quotations from the masters. Planetary positions are calculated in your browser from JPL Keplerian orbital elements (typically within a degree, usually far tighter; Moon ~0.3°). Whole-sign houses, traditional rulers. Birth data never leaves this page.</p>';

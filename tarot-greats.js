@@ -15,27 +15,35 @@
   var MASTERS = [
     { id: "etteilla", name: "Etteilla", era: "1785",
       work: "Etteilla · first professional tarot reader",
+      source: "Etteilla, ou Manière de se récréer avec le jeu de tarots, 1785 — the first tarot divination manual",
       method: "Fortune-telling, practical and blunt: what happens, to whom, in money, love and news." },
     { id: "levi", name: "Éliphas Lévi", era: "1854",
       work: "Éliphas Lévi · Dogme et Rituel de la Haute Magie",
+      source: "Dogme et Rituel de la Haute Magie, 1854–56 — the trump–letter correspondences",
       method: "Occult Kabbalah: Hebrew letters, paths on the Tree of Life, the card as a key of initiation." },
     { id: "papus", name: "Papus", era: "1889",
       work: "Papus · Tarot of the Bohemians",
+      source: "Le Tarot des Bohémiens, 1889 — the trumps as an initiatory system",
       method: "Esoteric synthesis: Egyptian mystery, the sacred Name in four suits, stages of the initiate." },
     { id: "waite", name: "A. E. Waite", era: "1909",
       work: "A. E. Waite · The Pictorial Key to the Tarot",
+      source: "The Pictorial Key to the Tarot, 1910 — divinatory meanings and the pictured symbolism",
       method: "Mystical symbolism: the image as a veil over a spiritual state, divinatory meanings kept distinct." },
     { id: "smith", name: "Pamela Colman Smith", era: "1909",
       work: "Pamela Colman Smith · the artist of the deck",
+      source: "The Waite–Smith deck itself, 1909 — her pictured scenes are the source",
       method: "The picture itself: figures, gesture, landscape and story. What the scene is doing, before any system." },
     { id: "crowley", name: "Crowley & Harris", era: "1944",
       work: "Aleister Crowley & Lady Frieda Harris · The Book of Thoth",
+      source: "The Book of Thoth, 1944 — the Thoth attributions and titles",
       method: "Astrology, Kabbalah and alchemy fused: decans, dignities, elemental physics of the card." },
     { id: "jodorowsky", name: "Alejandro Jodorowsky", era: "2004",
       work: "Alejandro Jodorowsky · The Way of Tarot",
+      source: "The Way of Tarot, 2004 (with Marianne Costa) — the Marseille image read as a mirror",
       method: "Psychological healing: no prediction. The card as a mirror of family, body and the unconscious." },
     { id: "pollack", name: "Rachel Pollack", era: "1980",
       work: "Rachel Pollack · Seventy-Eight Degrees of Wisdom",
+      source: "Seventy-Eight Degrees of Wisdom, 1980 — the Fool's journey through the trumps",
       method: "Jungian story: archetype, journey, and the reading as a tale the querent is living." }
   ];
 
@@ -376,7 +384,7 @@
       var jitter = ((hash(seedBase + "|" + m.id) % 41) - 20) / 100; // -0.20..0.20
       var tone = clamp(valence * w.gain + w.bias + jitter, -2.5, 2.5);
       tone = Math.round(tone * 100) / 100;
-      return { id: m.id, name: m.name, era: m.era, work: m.work, method: m.method,
+      return { id: m.id, name: m.name, era: m.era, work: m.work, source: m.source, method: m.method,
         reading: readings[m.id], tone: tone, toneWord: toneWord(tone),
         keyFactors: keyFactors(m.id, c, corr, reversed) };
     });

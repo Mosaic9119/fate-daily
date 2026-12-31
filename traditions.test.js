@@ -35,8 +35,66 @@ ok("all lines substantive (>=60 chars, attributed)", allSubstantive, "min " + mi
 ok("no filler line", noFiller);
 ok("no fabricated quotes (no quote marks)", noQuotes);
 ok("emoji-free lines", noEmoji);
-const minor = deck.find((c) => c.arcana === "Minor");
-ok("minors return null (Majors first)", F.linesFor(minor, false) === null && F.linesFor(minor, true) === null, minor.name);
+const wands = deck.filter((c) => c.arcana === "Minor" && /Wands/.test(c.name));
+ok("deck has 14 wands", wands.length === 14, wands.length);
+let wandsCovered = true, wandsDistinct = true, wandsSubstantive = true, wandsMin = Infinity;
+for (const card of wands) {
+  for (const reversed of [false, true]) {
+    const lines = F.linesFor(card, reversed);
+    if (!lines || lines.length !== 8) { wandsCovered = false; continue; }
+    if (new Set(lines.map((l) => l.line)).size !== 8) wandsDistinct = false;
+    for (const l of lines) { wandsMin = Math.min(wandsMin, l.line.length); if (l.line.length < 60) wandsSubstantive = false; }
+  }
+  const up = F.linesFor(card, false), rev = F.linesFor(card, true);
+  if (up && rev) for (let i = 0; i < 8; i++) if (up[i].line === rev[i].line) wandsDistinct = false;
+}
+ok("all 14 wands x2 orientations: 8 lines each", wandsCovered);
+ok("wands lines distinct and substantive", wandsDistinct && wandsSubstantive, "min " + wandsMin);
+const cups = deck.filter((c) => c.arcana === "Minor" && /Cups/.test(c.name));
+ok("deck has 14 cups", cups.length === 14, cups.length);
+let cupsCovered = true, cupsDistinct = true, cupsSubstantive = true, cupsMin = Infinity;
+for (const card of cups) {
+  for (const reversed of [false, true]) {
+    const lines = F.linesFor(card, reversed);
+    if (!lines || lines.length !== 8) { cupsCovered = false; continue; }
+    if (new Set(lines.map((l) => l.line)).size !== 8) cupsDistinct = false;
+    for (const l of lines) { cupsMin = Math.min(cupsMin, l.line.length); if (l.line.length < 60) cupsSubstantive = false; }
+  }
+  const up = F.linesFor(card, false), rev = F.linesFor(card, true);
+  if (up && rev) for (let i = 0; i < 8; i++) if (up[i].line === rev[i].line) cupsDistinct = false;
+}
+ok("all 14 cups x2 orientations: 8 lines each", cupsCovered);
+ok("cups lines distinct and substantive", cupsDistinct && cupsSubstantive, "min " + cupsMin);
+const swords = deck.filter((c) => c.arcana === "Minor" && /Swords/.test(c.name));
+ok("deck has 14 swords", swords.length === 14, swords.length);
+let swordsCovered = true, swordsDistinct = true, swordsSubstantive = true, swordsMin = Infinity;
+for (const card of swords) {
+  for (const reversed of [false, true]) {
+    const lines = F.linesFor(card, reversed);
+    if (!lines || lines.length !== 8) { swordsCovered = false; continue; }
+    if (new Set(lines.map((l) => l.line)).size !== 8) swordsDistinct = false;
+    for (const l of lines) { swordsMin = Math.min(swordsMin, l.line.length); if (l.line.length < 60) swordsSubstantive = false; }
+  }
+  const up = F.linesFor(card, false), rev = F.linesFor(card, true);
+  if (up && rev) for (let i = 0; i < 8; i++) if (up[i].line === rev[i].line) swordsDistinct = false;
+}
+ok("all 14 swords x2 orientations: 8 lines each", swordsCovered);
+ok("swords lines distinct and substantive", swordsDistinct && swordsSubstantive, "min " + swordsMin);
+const pentacles = deck.filter((c) => c.arcana === "Minor" && /Pentacles/.test(c.name));
+ok("deck has 14 pentacles", pentacles.length === 14, pentacles.length);
+let pentCovered = true, pentDistinct = true, pentSubstantive = true, pentMin = Infinity;
+for (const card of pentacles) {
+  for (const reversed of [false, true]) {
+    const lines = F.linesFor(card, reversed);
+    if (!lines || lines.length !== 8) { pentCovered = false; continue; }
+    if (new Set(lines.map((l) => l.line)).size !== 8) pentDistinct = false;
+    for (const l of lines) { pentMin = Math.min(pentMin, l.line.length); if (l.line.length < 60) pentSubstantive = false; }
+  }
+  const up = F.linesFor(card, false), rev = F.linesFor(card, true);
+  if (up && rev) for (let i = 0; i < 8; i++) if (up[i].line === rev[i].line) pentDistinct = false;
+}
+ok("all 14 pentacles x2 orientations: 8 lines each", pentCovered);
+ok("pentacles lines distinct and substantive", pentDistinct && pentSubstantive, "min " + pentMin);
 ok("unknown/null card returns null", F.linesFor(null, false) === null && F.linesFor({ name: "Nope", arcana: "Major" }, false) === null);
 console.log(failures ? ("FAILURES: " + failures) : "ALL PASS");
 process.exit(failures ? 1 : 0);

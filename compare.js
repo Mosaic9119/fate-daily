@@ -158,7 +158,7 @@
           "</td><td>" + esc(c.formatted) + "</td></tr>";
       }).join("") + "</tbody></table></div>";
 
-    html += '<p class="tiny">Method: both natal charts computed in your browser from JPL Keplerian orbital elements (typically within a degree, usually far tighter; Moon ~0.3°). Synastry aspects use standard orbs; area scores are Fate Daily\'s weighted model over those aspects, calibrated so a typical pair scores near 50. Daily scores add that day\'s transits (12:00 UTC) to both charts. Birth data never leaves this page.</p>';
+    html += '<p class="tiny">Method: both natal charts computed in your browser from JPL Keplerian orbital elements (typically within a degree, usually far tighter; Moon ~0.3°). Synastry aspects use standard orbs; area scores are Fate Daily\'s weighted model over those aspects, calibrated so a typical pair scores near 50. Daily scores add that day\'s transits (12:00 UTC) to both charts. The thread and day readings follow the classical doctrine of aspects — trine and sextile harmonious, square and opposition discordant — as Ptolemy sets it out (Tetrabiblos, Book I), the doctrine he applies to the concord of two charts in Book IV, On Marriage; they are short summaries in that doctrine, not quotations. Birth data never leaves this page.</p>';
     html += "</div></div>";
     out.innerHTML = html;
     out.scrollIntoView({ behavior: "smooth", block: "nearest" });

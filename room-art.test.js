@@ -44,10 +44,12 @@ ok("empire card surface is navy, not purple",
 ok("engraving images cover-crop without stretching",
   /\.empire-art\{[^}]*object-fit:cover/.test(css) && /\.empire-art\{[^}]*width:100%/.test(css));
 
-/* Chart banner: the observatory painting heads the birth-chart panel
- * (restored Dec 29, 2026 at Mosaic's flag — the rebuild rounds dropped it). */
-const chartSection = html.slice(html.indexOf('id="chart"'), html.indexOf('id="greats"'));
-ok("chart panel carries the observatory banner",
+/* Chart banner: the observatory painting heads the Chart tab
+ * (restored Dec 29, 2026 at Mosaic's flag — the rebuild rounds dropped
+ * it; the exact-app round moved it to the very top of the tab, over
+ * the choices, since each tool is now its own screen). */
+const chartSection = html.slice(html.indexOf('id="chart-chooser"'), html.indexOf('id="chart"'));
+ok("chart tab carries the observatory banner",
   chartSection.includes('<img class="section-banner" src="assets/rooms/observatory.webp"'));
 const obsPath = path.join(__dirname, "assets", "rooms", "observatory.webp");
 ok("observatory painting exists in assets/rooms",
@@ -59,9 +61,9 @@ ok("section banner cover-crops without stretching",
  * after the Chart/observatory restoration): each section heads with its
  * room painting — Arcana over Tarot, Synastry over Compare, Editions
  * (press room) over the Editions block on archives.html. */
-const tarotSection = html.slice(html.indexOf('id="tarot-greats"'), html.indexOf('id="compare"'));
-ok("tarot panel carries the arcana banner",
-  tarotSection.includes('<img class="section-banner" src="assets/rooms/arcana.webp"'));
+const tarotSection = html.slice(html.indexOf('id="tarot-head"'), html.indexOf('id="free"'));
+ok("tarot tab carries the arcana banner, card-table crop",
+  tarotSection.includes('<img class="section-banner tarot-banner" src="assets/rooms/arcana.webp"'));
 const compareSection = html.slice(html.indexOf('id="compare"'), html.indexOf('id="compat"'));
 ok("synastry panel carries the synastry banner",
   compareSection.includes('<img class="section-banner" src="assets/rooms/synastry.webp"'));

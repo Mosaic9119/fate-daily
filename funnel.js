@@ -83,23 +83,23 @@
   ];
 
   var ASTRO_MASTERS = {
-    "Ptolemy": { era: "2nd century", source: "Tetrabiblos", doctrine: "Nature and temperament", method: "Reads planetary nature, temperament, dignity, and the physical causes of the heavens. The chart shows what a person is built for; counsel is alignment with that nature.", short: "planetary nature, temperament, and dignity" },
-    "Vettius Valens": { era: "2nd century", source: "Anthology", doctrine: "Lot, profection, and time-lords", method: "Reads lots, whole-sign places, annual profections, and time-lords to judge what is allotted and when it ripens. Timing, not effort alone, opens the door.", short: "lots, profections, and the time-lord of the year" },
-    "Dorotheus of Sidon": { era: "1st century", source: "Carmen Astrologicum", doctrine: "Nativity and election", method: "Reads the nativity for what is promised, then elects the right moment to act on it. The same act succeeds or fails by the hour chosen for it.", short: "what the nativity promises and the elected hour to act" },
-    "Manilius": { era: "1st century", source: "Astronomica", doctrine: "Cosmic order and places", method: "Reads the twelve places as a cosmic architecture and the native as one thread in that weave. Counsel is finding the place where your thread bears weight.", short: "the twelve places and your thread in the cosmic weave" },
-    "Abu Ma'shar": { era: "9th century", source: "The Great Introduction", doctrine: "Cycles and conjunctions", method: "Reads great cycles, conjunctions, and the turning of ages over the individual chart. A personal season is judged inside a much longer turning.", short: "great cycles and conjunctions turning over the chart" },
-    "William Lilly": { era: "17th century", source: "Christian Astrology", doctrine: "Horary significators and reception", method: "Casts the question itself and judges significators, reception, and applying aspects: who moves toward whom, and whether the matter perfects. Plain, practical, and timed.", short: "significators, reception, and who applies to whom" }
+    "Ptolemy": { era: "2nd century", source: "Tetrabiblos, Book I — the natures and qualities of the planets", doctrine: "Nature and temperament", method: "Reads planetary nature, temperament, dignity, and the physical causes of the heavens. The chart shows what a person is built for; counsel is alignment with that nature.", short: "planetary nature, temperament, and dignity" },
+    "Vettius Valens": { era: "2nd century", source: "Anthology, Book IV, chapter 11 — annual profections and the lord of the year", doctrine: "Lot, profection, and time-lords", method: "Reads lots, whole-sign places, annual profections, and time-lords to judge what is allotted and when it ripens. Timing, not effort alone, opens the door.", short: "lots, profections, and the time-lord of the year" },
+    "Dorotheus of Sidon": { era: "1st century", source: "Carmen Astrologicum, Book V — elections and interrogations", doctrine: "Nativity and election", method: "Reads the nativity for what is promised, then elects the right moment to act on it. The same act succeeds or fails by the hour chosen for it.", short: "what the nativity promises and the elected hour to act" },
+    "Manilius": { era: "1st century", source: "Astronomica, Book II — the twelve places of the chart", doctrine: "Cosmic order and places", method: "Reads the twelve places as a cosmic architecture and the native as one thread in that weave. Counsel is finding the place where your thread bears weight.", short: "the twelve places and your thread in the cosmic weave" },
+    "Abu Ma'shar": { era: "9th century", source: "Great Introduction — natures and dignities; On the Great Conjunctions — the great cycles", doctrine: "Cycles and conjunctions", method: "Reads great cycles, conjunctions, and the turning of ages over the individual chart. A personal season is judged inside a much longer turning.", short: "great cycles and conjunctions turning over the chart" },
+    "William Lilly": { era: "17th century", source: "Christian Astrology, Book I — significators and dignities; Book II, chapters XIX–XXI — judgment of questions", doctrine: "Horary significators and reception", method: "Casts the question itself and judges significators, reception, and applying aspects: who moves toward whom, and whether the matter perfects. Plain, practical, and timed.", short: "significators, reception, and who applies to whom" }
   };
   var ASTRO_NAMES = Object.keys(ASTRO_MASTERS);
   var TAROT_MASTERS = {
-    "Etteilla": { era: "18th century", source: "Etteilla's tarot writings", doctrine: "Keywords and reversals", method: "Assigns settled upright and reversed keywords to every card and judges the spread by those fixed meanings. One question, one judgment.", short: "fixed upright and reversed keywords" },
-    "Eliphas Levi": { era: "19th century", source: "Transcendental Magic", doctrine: "Correspondences", method: "Reads each trump through Hebrew letters, elements, and occult correspondences. The card is a key in a symbolic system, not a picture alone.", short: "Hebrew-letter and elemental correspondences" },
-    "Papus": { era: "19th century", source: "The Tarot of the Bohemians", doctrine: "The restored system", method: "Systematises the trumps into a complete initiatory architecture and reads position within that system first.", short: "position inside the whole trump system" },
-    "Arthur Edward Waite": { era: "20th century", source: "The Pictorial Key to the Tarot", doctrine: "Symbolism and divinatory meaning", method: "Reads the pictured symbolism against traditional divinatory meanings, cautiously, and warns against forcing a card past what it shows.", short: "pictured symbolism checked against traditional meanings" },
-    "Pamela Colman Smith": { era: "20th century", source: "the Waite-Smith deck scenes", doctrine: "The scene itself", method: "Painted a scene on every pip card; her method reads the story in the image — who acts, who waits, where the eye is led — before any keyword.", short: "the story staged in the scene" },
-    "Crowley & Harris": { era: "20th century", source: "The Book of Thoth", doctrine: "Astrology inside the card", method: "Builds astrological and elemental attributions into every card and reads dignity between neighbouring cards.", short: "astrological attributions and elemental dignity" },
-    "Jodorowsky": { era: "20th century", source: "The Way of Tarot", doctrine: "The card as medicine", method: "Reads the Marseille image as a mirror of the querent's family story and prescribes a small symbolic act to move it.", short: "the Marseille image and a healing act" },
-    "Rachel Pollack": { era: "20th century", source: "Seventy-Eight Degrees of Wisdom", doctrine: "Story and insight", method: "Reads the spread as a story of insight: mythic parallels and the querent's own associations carry the meaning.", short: "myth, story, and the querent's associations" }
+    "Etteilla": { era: "18th century", source: "Etteilla, ou Manière de se récréer avec le jeu de tarots, 1785", doctrine: "Keywords and reversals", method: "Assigns settled upright and reversed keywords to every card and judges the spread by those fixed meanings. One question, one judgment.", short: "fixed upright and reversed keywords" },
+    "Eliphas Levi": { era: "19th century", source: "Dogme et Rituel de la Haute Magie, 1854–56", doctrine: "Correspondences", method: "Reads each trump through Hebrew letters, elements, and occult correspondences. The card is a key in a symbolic system, not a picture alone.", short: "Hebrew-letter and elemental correspondences" },
+    "Papus": { era: "19th century", source: "Le Tarot des Bohémiens, 1889", doctrine: "The restored system", method: "Systematises the trumps into a complete initiatory architecture and reads position within that system first.", short: "position inside the whole trump system" },
+    "Arthur Edward Waite": { era: "20th century", source: "The Pictorial Key to the Tarot, 1910", doctrine: "Symbolism and divinatory meaning", method: "Reads the pictured symbolism against traditional divinatory meanings, cautiously, and warns against forcing a card past what it shows.", short: "pictured symbolism checked against traditional meanings" },
+    "Pamela Colman Smith": { era: "20th century", source: "the Waite–Smith deck itself, 1909 — the pictured scenes", doctrine: "The scene itself", method: "Painted a scene on every pip card; her method reads the story in the image — who acts, who waits, where the eye is led — before any keyword.", short: "the story staged in the scene" },
+    "Crowley & Harris": { era: "20th century", source: "The Book of Thoth, 1944", doctrine: "Astrology inside the card", method: "Builds astrological and elemental attributions into every card and reads dignity between neighbouring cards.", short: "astrological attributions and elemental dignity" },
+    "Jodorowsky": { era: "20th century", source: "The Way of Tarot, 2004 (with Marianne Costa)", doctrine: "The card as medicine", method: "Reads the Marseille image as a mirror of the querent's family story and prescribes a small symbolic act to move it.", short: "the Marseille image and a healing act" },
+    "Rachel Pollack": { era: "20th century", source: "Seventy-Eight Degrees of Wisdom, 1980", doctrine: "Story and insight", method: "Reads the spread as a story of insight: mythic parallels and the querent's own associations carry the meaning.", short: "myth, story, and the querent's associations" }
   };
 
 
@@ -267,6 +267,7 @@
       master: name,
       label: name,
       tradition: m.era + " · " + m.source,
+      source: m.source,
       doctrine: m.doctrine,
       method: m.method,
       verdict: verdict,
@@ -547,6 +548,7 @@
         '<p class="verdict-line">' + esc(s.verdict) + '</p>' +
         '<p class="verdict-body">' + esc(s.body) + '</p>' +
         (s.method ? '<p class="verdict-method"><span>Method</span> ' + esc(s.method) + '</p>' : "") +
+        (s.source ? '<p class="verdict-method"><span>Method source</span> ' + esc(s.source) + '</p>' : "") +
         '</article>';
     }
     return '<div class="verdict-pair">' + side("old", v.old) +

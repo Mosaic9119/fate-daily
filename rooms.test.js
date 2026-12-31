@@ -10,6 +10,11 @@
 //  - Chart opens with the observatory painting, Tarot with the arcana
 //    temple, Synastry (Compare) with the sun-and-moon terrace — section
 //    banners on index.html; the Editions press room banners archives.html.
+//    EXACT-APP AMENDMENT (Dec 29, later): the Chart and Tarot paintings
+//    moved to the very top of their tabs (the chooser / tab-head
+//    sections), because each tool now opens as its own screen; the
+//    Tarot banner carries the card-table crop (tarot-banner class).
+//    The paintings themselves are unchanged.
 //  - The Emporium painting backs the Emporium page via shop.css.
 //  - All ten room paintings exist in assets/rooms/ as valid WEBP files.
 //    The remaining five (oracle, university, archives, journal, circle)
@@ -24,12 +29,12 @@ const path = require("node:path");
 const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
 
 const html = read("index.html");
-const chart = html.slice(html.indexOf('id="chart"'), html.indexOf('id="greats"'));
+const chart = html.slice(html.indexOf('id="chart-chooser"'), html.indexOf('id="chart"'));
 assert.ok(chart.includes('<img class="section-banner" src="assets/rooms/observatory.webp"'),
-  "chart section banners with the observatory painting");
-const tarot = html.slice(html.indexOf('id="tarot-greats"'), html.indexOf('id="compare"'));
-assert.ok(tarot.includes('<img class="section-banner" src="assets/rooms/arcana.webp"'),
-  "tarot section banners with the arcana temple painting");
+  "chart tab opens with the observatory painting");
+const tarot = html.slice(html.indexOf('id="tarot-head"'), html.indexOf('id="free"'));
+assert.ok(tarot.includes('<img class="section-banner tarot-banner" src="assets/rooms/arcana.webp"'),
+  "tarot tab opens with the arcana painting, card-table crop");
 const compare = html.slice(html.indexOf('id="compare"'), html.indexOf('id="compat"'));
 assert.ok(compare.includes('<img class="section-banner" src="assets/rooms/synastry.webp"'),
   "compare section banners with the synastry terrace painting");

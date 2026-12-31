@@ -36,6 +36,19 @@ for (const f of fs.readdirSync(root).filter(f => /\.(html|css)$/.test(f))) {
 }
 assert.deepEqual(missing, [], "referenced assets missing from www/:\n" + missing.join("\n"));
 
+// The five topic-button emblems ship whole and byte-identical in the
+// native build (Astra's Dec 30, 2026 packaging regression: funnel.js
+// builds these paths in JS, so the markup scan above cannot catch a
+// missing copy — assert them explicitly).
+for (const a of ["topic-person.webp", "topic-love.webp", "topic-money.webp",
+                 "topic-career.webp", "topic-myself.webp"]) {
+  const src = path.join(root, "assets", "topics", a);
+  const dst = path.join(www, "assets", "topics", a);
+  assert.ok(fs.existsSync(dst), "topic emblem present in www: " + a);
+  assert.ok(fs.readFileSync(src).equals(fs.readFileSync(dst)),
+            "topic emblem byte-identical in www: " + a);
+}
+
 // The illustrated deck ships whole in the native build.
 const srcDeck = fs.readdirSync(path.join(root, "assets", "deck", "astra")).length;
 const wwwDeck = fs.readdirSync(path.join(www, "assets", "deck", "astra")).length;

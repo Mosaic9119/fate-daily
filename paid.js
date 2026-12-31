@@ -468,29 +468,65 @@
       if (params.get("focus")) out.focus = params.get("focus");
       if (params.get("from")) out.otherSign = params.get("from");
     } catch (e) {}
-    out.birthDate = val("greats-date") || val("chart-date") ||
-      val("verdict-birth-date") || val("quiz-date") || val("cmp-a-date") || "";
-    out.birthTime = val("greats-time") || val("chart-time") || "";
-    var unk = document.getElementById("greats-unknown") ||
-      document.getElementById("chart-unknown-time");
-    out.timeKnown = !!out.birthTime && !(unk && unk.checked);
-    out.lat = val("greats-lat") || val("chart-lat") || "";
-    out.lon = val("greats-lon") || val("chart-lon") || "";
-    out.offsetHours = val("greats-offset") || val("chart-offset") || "";
+    /* ATOMIC BIRTH PROFILES (Astra's independent recheck, Dec 29 20:50
+       CST, on main 2e952bf): the old gather picked each field from
+       whichever form happened to supply it first — birth date/time from
+       one form, the unknown-time flag from another form's checkbox
+       (the first checkbox element that EXISTED won, checked or not),
+       and the city by a cross-form score — so a chart built in the
+       Chart form (Chicago, unknown-time checked) came out with the
+       Greats form's stale New York city and timeKnown=true. Wrong city
+       AND a wrongly-claimed known time. The fix: choose ONE profile
+       source and take ALL of its fields together — date, time, its own
+       unknown-time checkbox, its own city select, its own custom-place
+       fields. Priority among profiles that carry a birth date is the
+       historical order (greats, chart, cmp-a); a profile with no date
+       never lends its city, time or checkbox to another profile's
+       date. cmp-b is the OTHER person in a comparison, never used. */
+    var profiles = [
+      { p: "greats", unk: "greats-unknown" },
+      { p: "chart", unk: "chart-unknown-time" },
+      { p: "cmp-a", unk: "cmp-a-unknown" }
+    ].map(function (cfg) {
+      var unkEl = document.getElementById(cfg.unk);
+      return {
+        p: cfg.p,
+        date: val(cfg.p + "-date"), time: val(cfg.p + "-time"),
+        unknown: !!(unkEl && unkEl.checked),
+        lat: val(cfg.p + "-lat"), lon: val(cfg.p + "-lon"),
+        offsetHours: val(cfg.p + "-offset")
+      };
+    });
+    var active = null;
+    for (var pi = 0; pi < profiles.length; pi++) {
+      if (profiles[pi].date) { active = profiles[pi]; break; }
+    }
+    if (active) {
+      out.birthDate = active.date;
+      out.birthTime = active.time || "";
+      out.lat = active.lat || ""; out.lon = active.lon || "";
+      out.offsetHours = active.offsetHours || "";
+    } else {
+      /* No dated profile: a verdict/quiz date may still be on the page
+         (those forms carry no time/city of their own, so nothing is
+         borrowed for them), and the city fallback below may still save
+         a genuinely picked place on its own. */
+      out.birthDate = val("verdict-birth-date") || val("quiz-date") || "";
+      out.birthTime = ""; out.lat = ""; out.lon = ""; out.offsetHours = "";
+    }
+    out.timeKnown = !!out.birthTime && !(active && active.unknown);
     /* The birthplace the visitor actually picked lives in the city
-       <select>s (indices into the shared CITIES table). Resolve every
-       select on the page and prefer the one the visitor actually moved
-       — a non-default preset, or a filled-in custom place — over
-       another form's untouched default: first-select-wins saved one
-       form's default city for a chart set in another form, and on
-       index.html (paid.js loads before places.js) the factory-captured
-       Places was undefined, so NO place was saved at all (Perplexity
-       verification, Dec 29: "checkout saves the place as blank"; the
-       paid page then omitted the Rising sign and houses). cmp-b is the
-       OTHER person in a comparison, so it is never used here. */
+       <select>s (indices into the shared CITIES table). With an active
+       profile, ONLY that profile's select is read. With no active
+       profile, the best genuinely-picked city across the forms may
+       still save (the long-standing no-date checkout path). On
+       index.html (paid.js loads before places.js) Places is resolved
+       lazily at call time, so the select is actually read (Perplexity
+       verification, Dec 29: "checkout saves the place as blank"). */
     var Pl = placesApi();
     if (Pl) {
-      var cityPairs = [["greats-city", "greats"], ["chart-city", "chart"], ["cmp-a-city", "cmp-a"]];
+      var cityPairs = active ? [[active.p + "-city", active.p]]
+        : [["greats-city", "greats"], ["chart-city", "chart"], ["cmp-a-city", "cmp-a"]];
       var chosen = null, chosenScore = -1;
       for (var ci = 0; ci < cityPairs.length; ci++) {
         var sel = document.getElementById(cityPairs[ci][0]);

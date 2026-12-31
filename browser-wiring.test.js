@@ -189,4 +189,72 @@ function stubStorage(sandbox) {
   assert.strictEqual(out2.tz, "America/Chicago");
 })();
 
+/* ---- Astra's independent recheck (Dec 29, 20:50 CST, on 2e952bf):
+ * a NEW cross-form bug in gatherFromPage. The Chart form holds a full
+ * profile — date 1990-06-15, time 08:30, Chicago picked, unknown-time
+ * CHECKED — while the Greats form holds only a stale touched New York
+ * city and an unchecked unknown box. The old gather mixed the forms:
+ * it returned New York and timeKnown=true. All fields must come from
+ * ONE profile atomically: Chicago, and time withheld. The mirror case
+ * (full Greats profile, stale Chart city) must keep the Greats set. -- */
+(function () {
+  const s = makeSandbox();
+  load(s, ["paid.js", "deck.js", "places.js", "astro.js", "forecast.js"]);
+  stubStorage(s);
+  const els = {
+    "chart-date": fakeEl("1990-06-15"),
+    "chart-time": fakeEl("08:30"),
+    "chart-city": fakeEl("2", { "data-touched": "1" }),   // Chicago, IL
+    "chart-unknown-time": fakeEl(""),
+    "greats-city": fakeEl("6", { "data-touched": "1" }),  // stale New York
+    "greats-unknown": fakeEl(""),
+    "tg-card": fakeEl("The Fool")
+  };
+  els["chart-unknown-time"].checked = true;
+  els["greats-unknown"].checked = false;
+  s.document = {
+    getElementById: (id) => els[id] || null,
+    addEventListener: () => {}
+  };
+  s.location = { search: "" };
+  const out = s.FatePaid.gatherFromPage();
+  assert.strictEqual(out.birthDate, "1990-06-15");
+  assert.strictEqual(out.birthTime, "08:30", "the active (chart) profile's time is gathered");
+  assert.strictEqual(out.timeKnown, false,
+    "the ACTIVE form's checked unknown-time box withholds the time (was true: the Greats checkbox won by existing first)");
+  assert.strictEqual(out.placeName, "Chicago, IL",
+    "the ACTIVE form's city is saved (was 'New York, NY' from the stale Greats form)");
+  assert.strictEqual(out.tz, "America/Chicago");
+
+  /* Mirror: full Greats profile (New York, time known), stale Chart
+   * city (Chicago, touched) and a checked Chart unknown box that must
+   * NOT leak into the Greats profile. */
+  const s2 = makeSandbox();
+  load(s2, ["paid.js", "deck.js", "places.js", "astro.js", "forecast.js"]);
+  stubStorage(s2);
+  const els2 = {
+    "greats-date": fakeEl("1985-01-01"),
+    "greats-time": fakeEl("03:30"),
+    "greats-city": fakeEl("6", { "data-touched": "1" }),  // New York
+    "greats-unknown": fakeEl(""),
+    "chart-city": fakeEl("2", { "data-touched": "1" }),   // stale Chicago
+    "chart-unknown-time": fakeEl(""),
+    "tg-card": fakeEl("The Fool")
+  };
+  els2["greats-unknown"].checked = false;
+  els2["chart-unknown-time"].checked = true;
+  s2.document = {
+    getElementById: (id) => els2[id] || null,
+    addEventListener: () => {}
+  };
+  s2.location = { search: "" };
+  const out2 = s2.FatePaid.gatherFromPage();
+  assert.strictEqual(out2.birthDate, "1985-01-01");
+  assert.strictEqual(out2.timeKnown, true,
+    "the Greats profile's own unchecked unknown box keeps its time known (the Chart checkbox must not leak in)");
+  assert.strictEqual(out2.placeName, "New York, NY",
+    "the ACTIVE (greats) profile's city is saved, not the stale Chart city");
+  assert.strictEqual(out2.tz, "America/New_York");
+})();
+
 console.log("browser-wiring.test.js OK");

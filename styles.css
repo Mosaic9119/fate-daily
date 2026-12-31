@@ -238,6 +238,11 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .traditions-list li{background:rgba(21,13,34,.55);border:1px solid rgba(212,175,103,.28);border-radius:12px;padding:12px 14px;color:var(--muted);line-height:1.5}
 .traditions-list strong{color:var(--text)}
 .tradition-lens{color:var(--gold);font-size:.82rem}
+.tradition-work{display:block;color:var(--muted);font-size:.8rem;font-style:italic;margin-top:2px}
+/* The citation layer: a quiet source line on every reading — gold label,
+   muted body, present on the reading itself, never only in a footer. */
+.source-line{margin:12px 0 0;padding-top:10px;border-top:1px solid rgba(212,175,103,.22);color:var(--muted);font-size:.88rem;line-height:1.5}
+.source-line span{display:block;color:var(--gold);font-size:.68rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;margin-bottom:3px}
 
 /* Pick a pile */
 .pile-row{

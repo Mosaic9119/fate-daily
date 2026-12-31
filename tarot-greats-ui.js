@@ -62,7 +62,9 @@
         "<p>" + esc(m.reading) + "</p>" +
         '<p class="greats-factors">' + m.keyFactors.map(function (f) {
           return "<span>" + esc(f) + "</span>";
-        }).join("") + "</p></article>";
+        }).join("") + "</p>" +
+        (m.source ? '<p class="source-line"><span>Method source</span> ' +
+          esc(m.source) + "</p>" : "") + "</article>";
     });
     html += "</div>";
     html += '<p class="tiny">These are modern readings written in each master\'s tradition and doctrine — they are not quotations. Correspondences follow Golden Dawn attributions (Hebrew letter, element, planet and sign for the trumps; suit element, sephirah and decan for the minors), with Thoth titles for the Crowley and Harris reading. Same card, day and person always give the same council.</p>';

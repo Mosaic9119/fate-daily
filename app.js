@@ -170,6 +170,11 @@
       '<p class="orientation">' + (draw.reversed ? "Reversed" : "Upright") + " &middot; " + escapeHtml(c.arcana) + " Arcana</p>" +
       '<p class="card-blunt">' + escapeHtml(bluntLine(draw)) + "</p>" +
       "<p>" + escapeHtml(meaning) + "</p>" +
+      '<p class="source-line"><span>Doctrine</span> A short plain-words summary of this card ' +
+      'drawn from the eight traditions\' doctrines — Etteilla, Lévi, Papus, Waite, Smith, ' +
+      'Crowley &amp; Harris, Jodorowsky, Pollack. Each master\'s own reading of the same card, ' +
+      'with its work cited, is compared in the Tarot section under “What the traditions say.” ' +
+      'Not a quotation from any master.</p>' +
       "</div></div>";
   }
 
@@ -180,7 +185,9 @@
     if (!lines) return "";
     var items = lines.map(function (l) {
       return '<li><strong>' + escapeHtml(l.name) + '</strong> <span class="tradition-lens">' +
-        escapeHtml(l.lens) + '</span><br>' + escapeHtml(l.line) + "</li>";
+        escapeHtml(l.lens) + '</span>' +
+        (l.work ? '<span class="tradition-work">Method source: ' + escapeHtml(l.work) + '</span>' : "") +
+        '<br>' + escapeHtml(l.line) + "</li>";
     }).join("");
     return '<div class="traditions"><h4>What the traditions say</h4>' +
       '<p class="muted">One card, eight traditions — modern readings in each master\'s doctrine, not quotations. Where they agree, and where they split, is the reading.</p>' +
@@ -508,6 +515,12 @@
       '<div class="score-track"><div class="score-fill" id="compat-fill"></div></div>' +
       '<p class="card-blunt">' + escapeHtml(result.line) + "</p>" +
       '<p>' + escapeHtml(za.blunt) + " " + escapeHtml(zb.blunt) + "</p>" +
+      '<p class="source-line"><span>Doctrine</span> This pairing follows the classical harmony ' +
+      'of the triplicities — which signs agree and which strain, as Ptolemy sets it out in ' +
+      'Tetrabiblos, Book I, the doctrine he applies to couples in Book IV, On Marriage. ' +
+      'The score is our plain sizing of that harmony, and the lines above are short summaries ' +
+      'in that doctrine — not quotations. The full chart-by-chart comparison is in the ' +
+      'Compare section below.</p>' +
       '<p class="tiny">Free preview. The full breakdown — communication, conflict style, and the year ahead for the two of you — is in the $4.99 one-off Council of Masters reading, personalized to you and generated instantly on this site after checkout. <button type="button" class="link-btn" data-checkout-interest="full-reading">Get it via Stripe checkout</button> — one payment, no subscription.</p>' +
       "</div></div>";
     requestAnimationFrame(function () {
@@ -533,7 +546,12 @@
     out.innerHTML = '<div class="reading-card"><div class="tarot-face" aria-hidden="true">' +
       '<span class="glyph">' + z.glyph + '</span><span class="face-name">' + z.name + "</span></div>" +
       "<div><p class=\"orientation\">Your Sun sign &middot; " + z.element + "</p><h3>" + z.name + "</h3>" +
-      '<p class="card-blunt">' + escapeHtml(z.blunt) + "</p><p>" + z.trait + "</p></div></div>";
+      '<p class="card-blunt">' + escapeHtml(z.blunt) + "</p><p>" + z.trait + "</p>" +
+      '<p class="source-line"><span>Doctrine</span> This sketch follows the sign\'s nature in ' +
+      'the classical doctrine — its triplicity and quality, as Ptolemy sets out the natures ' +
+      'of the signs in Tetrabiblos, Book I. The lines above are a short plain-words summary ' +
+      'of that nature, not a quotation. The masters read real computed charts in the Chart ' +
+      'and Council sections.</p></div></div>';
   });
 
   /* ---------- 2027 quiz funnel ---------- */

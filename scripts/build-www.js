@@ -9,6 +9,11 @@ fs.cpSync(path.join(root,'icons'),path.join(out,'icons'),{recursive:true});
 // Only the astra/ folder is copied — the _otzar-proof-*.webp reference images
 // beside it are NOT deck assets and are never deployed.
 fs.cpSync(path.join(root,'assets','deck','astra'),path.join(out,'assets','deck','astra'),{recursive:true});
+// Topic-button emblems, referenced dynamically from funnel.js at
+// assets/topics/topic-<id>.webp — the markup scan in www-assets.test.js
+// cannot see JS-built paths, and the build dropped this whole directory
+// (Astra's native-packaging regression report, Dec 30, 2026, 00:50 CST).
+fs.cpSync(path.join(root,'assets','topics'),path.join(out,'assets','topics'),{recursive:true});
 // Home-grid room engravings, referenced from index.html at the same path.
 fs.cpSync(path.join(root,'assets','rooms','engravings'),path.join(out,'assets','rooms','engravings'),{recursive:true});
 // Room paintings in webp form (e.g. the observatory banner over the birth

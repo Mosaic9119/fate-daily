@@ -21,6 +21,12 @@
       if (!drawn) { out.innerHTML = '<p class="muted">The spread could not be drawn.</p>'; return; }
       var html = '<h3>' + esc(drawn.spreadName) + (variant === "marseille" ? " · Marseille titles" : "") + "</h3>" +
         '<p class="muted">Whole-spread pass first: ' + esc(drawn.demographics.summary) + "</p>" +
+        '<p class="source-line"><span>Sources</span> Each card\'s short meaning is a plain-words ' +
+        'summary drawn from the eight traditions\' doctrines — Etteilla, Lévi, Papus, Waite, ' +
+        'Smith, Crowley &amp; Harris, Jodorowsky, Pollack; the eight masters\' own readings of ' +
+        'your significator, each with its work cited, are given in the council below. The ' +
+        'whole-spread composition pass (trumps, suits and courts before keywords) follows the ' +
+        'method taught in the University, Module 7. Summaries in those doctrines, not quotations.</p>' +
         drawn.cards.map(function (c) {
           var art = (typeof FateCardArt !== "undefined" && FateCardArt.face) ? FateCardArt.face(c.cardId) : null;
           return '<div class="doctrine-box">' +
@@ -32,7 +38,8 @@
       if (drawn.council) {
         html += '<h3>The eight masters on your significator — ' + esc(drawn.cards[0].displayName) + "</h3>" +
           '<div class="verdict-pair">' + drawn.council.masters.map(function (m) {
-            return '<div class="master-card"><p class="verdict-label">' + esc(m.name) + "</p><p>" + esc(m.reading) + "</p></div>";
+            return '<div class="master-card"><p class="verdict-label">' + esc(m.name) + "</p><p>" + esc(m.reading) + "</p>" +
+              (m.source ? '<p class="source-line"><span>Method source</span> ' + esc(m.source) + "</p>" : "") + "</div>";
           }).join("") + "</div>";
       }
       out.innerHTML = html;
