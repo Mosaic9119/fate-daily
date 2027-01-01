@@ -509,10 +509,21 @@
     return resolvedServicesBase;
   }
 
+  /* The signed-in member's own sign, as the session module carries
+   * it ({ id, name } on a signed-in session) — validated against the
+   * funnel's own sign table, so a session value the funnel does not
+   * know names nothing. Pure: the render path feeds it the live
+   * session; tests feed it plain objects. */
+  function memberSignOf(sess) {
+    if (!sess || !sess.signedIn || !sess.sign) return null;
+    return signById(sess.sign.id) ? sess.sign : null;
+  }
+
   var api = {
     SIGNS: SIGNS, FOCUSES: FOCUSES, ASTRO_MASTERS: ASTRO_MASTERS, TAROT_MASTERS: TAROT_MASTERS,
     WAITLIST_EMAIL: WAITLIST_EMAIL, WORKER_URL: WORKER_URL, SERVICES_URL: SERVICES_URL, CHECKOUT_HOLD: CHECKOUT_HOLD, SITE_HOST: SITE_HOST,
     hashString: hashString, signById: signById, focusById: focusById,
+    memberSignOf: memberSignOf,
     todayKey: todayKey, verdictFor: verdictFor, compatVerdict: compatVerdict, archetypeFor: archetypeFor,
     parseParams: parseParams, buildUrl: buildUrl,
     verdictShareUrl: verdictShareUrl, compatSendUrl: compatSendUrl,
@@ -713,6 +724,7 @@
       '<div class="verdict-actions"><button type="button" class="link-btn" data-action="restart" data-event="verdict_restart">Start again</button></div>';
     drawVerdictCard(v);
     bindVerdictActions(app);
+    applyMemberBirth();
     if (!opts.keepUrl) {
       try {
         window.history.replaceState(null, "", verdictShareUrl(baseUrl(), v));
@@ -754,6 +766,7 @@
       '<div class="verdict-actions"><button type="button" class="link-btn" data-action="restart" data-event="verdict_restart">Get my own verdict</button></div>';
     drawVerdictCard(v);
     bindVerdictActions(app);
+    applyMemberBirth();
     track("compat_verdict_viewed", { from: pair.a.id, to: pair.b.id });
     track("recipient_complete", { from: pair.a.id, to: pair.b.id });
     track("verdict_complete", { sign: pair.b.id, focus: "person", compat: true });
@@ -781,6 +794,30 @@
     track("compat_landing_viewed", { from: fromSignId, ref: state.params.ref, utm_source: state.params.utm_source });
   }
 
+  /* The member session, when the session module has resolved it
+   * (session.js loads before this file on the home page). Null for
+   * every guest and while the check is still in flight — the guest
+   * path renders exactly as before. */
+  function memberSessionNow() {
+    var FS = typeof window !== "undefined" ? window.FateSession : null;
+    return FS && FS.current ? FS.current() : null;
+  }
+
+  /* The verdict's optional birth-date input, filled from the
+   * member's account when it is empty and the account carries a
+   * birthday — visibly (the note says where it came from) and
+   * editably; "Use it below" then carries it exactly as if typed. */
+  function applyMemberBirth() {
+    var input = document.getElementById("verdict-birth-date");
+    if (!input || input.value) return;
+    var sess = memberSessionNow();
+    if (sess && sess.signedIn && sess.profile && sess.profile.dob) {
+      input.value = sess.profile.dob;
+      note("verdict-birth-note",
+        "Your birth date from your account is filled in — change it if this reading is not about you.");
+    }
+  }
+
   function renderEntry(app) {
     if (!state.focus) {
       app.innerHTML =
@@ -794,13 +831,19 @@
         '<p class="free-note">Free. No account.</p>';
     } else {
       var focus = focusById(state.focus);
+      var mine = memberSignOf(memberSessionNow());
       app.innerHTML =
         '<h2 class="ask-heading">' + esc(focus.label) + ' — pick your sign</h2>' +
         '<div class="sign-grid" role="group" aria-label="Pick your sign">' +
         SIGNS.map(function (s) {
-          return '<button type="button" class="sign-btn" data-action="sign" data-sign="' + s.id +
-            '" data-event="verdict_sign_picked"><strong>' + esc(s.name) + '</strong><span>' + esc(s.dates) + "</span></button>";
+          var yours = mine && s.id === mine.id;
+          return '<button type="button" class="sign-btn' + (yours ? " yours" : "") +
+            '" data-action="sign" data-sign="' + s.id +
+            '" data-event="verdict_sign_picked"><strong>' + esc(s.name) + '</strong><span>' + esc(s.dates) +
+            (yours ? " · your sign" : "") + "</span></button>";
         }).join("") + "</div>" +
+        (mine ? '<p class="tiny">Your sign from your account is <strong>' + esc(mine.name) +
+          '</strong> — tap it, or pick any other.</p>' : "") +
         '<div class="verdict-actions">' +
         '<button type="button" class="btn btn-ghost" data-action="pull-card" data-event="verdict_card_pulled">I don\'t know my sign — pull a card</button>' +
         '<button type="button" class="link-btn" data-action="back" data-event="verdict_back">Back</button></div>' +
@@ -1169,6 +1212,18 @@
     }
     if (p.focus) state.focus = p.focus;
     renderEntry(app);
+    /* If the member session resolves after the first render, the
+     * sign step and the birth input pick the member up then: the
+     * sign grid re-renders with their sign marked, and an empty
+     * birth input fills from the account. A verdict already on
+     * screen is never re-rendered under the visitor. */
+    var FS = typeof window !== "undefined" ? window.FateSession : null;
+    if (FS && FS.onReady) {
+      FS.onReady(function () {
+        if (state.focus && !state.verdict) renderEntry(app);
+        applyMemberBirth();
+      });
+    }
   }
 
   if (document.readyState === "loading") {

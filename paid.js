@@ -1314,23 +1314,81 @@
   }
   function initAccountSave(host, sessionId, record) {
     if (!host || typeof fetch === "undefined") return;
-    var state = { email: "", member: null, saved: false, agePass: null };
+    var state = { email: "", member: null, profile: null, saved: false, agePass: null };
     function note(msg) {
       var n = document.getElementById("acct-note");
       if (n) n.textContent = msg || "";
     }
+    /* A "Myself" reading may fill an UNSET account profile with its
+       birth details (session.js holds the rule and the lock: a set
+       birthday never changes, another person's reading never
+       writes). Best-effort and quiet on failure — the profile is a
+       memory aid, never a gate on the reading. */
+    function maybeWriteBack() {
+      var FS = pageGlobal("FateSession");
+      if (!FS || !FS.fillProfileFromReading) return;
+      FS.fillProfileFromReading(record).then(function (res) {
+        if (res && res.updated) {
+          note("This reading's birth details now stand in your account profile — " +
+            "your birthday was not set there before. See it under Account.");
+        }
+      }).catch(function () {});
+    }
+    /* Signed in, the reading saves ITSELF (Mosaic's ruling, Dec 31,
+       2026, 19:34 CST: one login carries memory through the app) —
+       no tap asked, and the panel says so plainly. The Worker
+       re-verifies the payment before storing, and re-saving the
+       same session refreshes the one saved copy. If the automatic
+       save does not go through, the panel falls back to the manual
+       button rather than pretend. */
     function renderSignedIn() {
+      var m = state.member || {};
+      host.innerHTML =
+        '<div class="doctrine-box"><p class="verdict-label">Your account</p>' +
+        '<p class="muted">Signed in as ' + esc(m.handle || "member") + '.</p>' +
+        '<p id="acct-save-state">Saving this reading to your account…</p>' +
+        '<p class="tiny" id="acct-note" aria-live="polite"></p></div>';
+      maybeWriteBack();
+      accountCall("/account/readings", {
+        method: "POST",
+        body: { session_id: sessionId, record: record }
+      }).then(function (r) {
+        if (r.data && r.data.saved) {
+          state.saved = true;
+          var kept = document.getElementById("acct-note");
+          host.innerHTML =
+            '<div class="doctrine-box"><p class="verdict-label">Your account</p>' +
+            '<p class="muted">Signed in as ' + esc(m.handle || "member") + '.</p>' +
+            '<p id="acct-save-state">' + (r.data.already
+              ? 'Saved to your account — the copy under <a href="account.html">Account</a> ' +
+                'now matches this reading; delete it there any time.'
+              : 'Saved to your account — find it under <a href="account.html">Account</a>, ' +
+                'delete it there any time.') + '</p>' +
+            '<p class="tiny" id="acct-note" aria-live="polite">' +
+            esc(kept ? kept.textContent : "") + '</p></div>';
+        } else {
+          renderManualSave((r.data && r.data.error) ||
+            "That save did not go through — the reading is still on this page.");
+        }
+      }).catch(function () {
+        renderManualSave("Could not reach your account just now — the reading is still on this page.");
+      });
+    }
+    /* The manual save, kept for exactly one case: the automatic
+       save failed and the member retries by hand. */
+    function renderManualSave(reason) {
       var m = state.member || {};
       host.innerHTML =
         '<div class="doctrine-box"><p class="verdict-label">Your account</p>' +
         '<p class="muted">Signed in as ' + esc(m.handle || "member") +
         '. Save this reading to your account and it opens on any device from ' +
-        '<a href="account.html">Your readings</a> — not only in this browser.</p>' +
+        '<a href="account.html">Account</a> — not only in this browser.</p>' +
         '<p><button type="button" class="btn btn-gold" id="acct-save"' +
         (state.saved ? " disabled" : "") + '>' +
         (state.saved ? "Saved to your account" : "Save this reading to your account") +
         '</button></p>' +
         '<p class="tiny" id="acct-note" aria-live="polite"></p></div>';
+      note(reason || "");
       var btn = document.getElementById("acct-save");
       if (btn) btn.addEventListener("click", function () {
         btn.disabled = true;
@@ -1343,8 +1401,8 @@
             state.saved = true;
             btn.textContent = "Saved to your account";
             note(r.data.already
-              ? "Updated — the saved copy under Your readings now matches this reading."
-              : "Saved — find it under Your readings (account.html), on any device.");
+              ? "Updated — the saved copy under Account now matches this reading."
+              : "Saved — find it under Account, on any device.");
           } else {
             btn.disabled = false;
             note((r.data && r.data.error) ||
@@ -1512,15 +1570,31 @@
     }
     /* Boot on the side-effect-free status check: it creates nothing
      * and sends nothing — it only asks whether the cookie session
-     * is live. */
-    accountCall("/account/auth/status").then(function (r) {
-      if (r.status === 200 && r.data && r.data.signed_in && r.data.member) {
-        state.member = r.data.member;
+     * is live. Through the shared session when the page provides it
+     * (reading.html loads session.js first) — one status check per
+     * page serves the whole app — and through this file's own call
+     * otherwise. */
+    var FS = pageGlobal("FateSession");
+    var statusPromise = FS && FS.load ? FS.load().then(function (sess) {
+      return sess && sess.signedIn
+        ? { member: sess.member, email: sess.email || "", profile: sess.profile || null }
+        : { member: null };
+    }).catch(function () { return { member: null }; })
+    : accountCall("/account/auth/status").then(function (r) {
+      return (r.status === 200 && r.data && r.data.signed_in && r.data.member)
+        ? { member: r.data.member, email: r.data.email || "", profile: r.data.profile || null }
+        : { member: null };
+    }).catch(function () { return { member: null }; });
+    statusPromise.then(function (s) {
+      if (s.member) {
+        state.member = s.member;
+        state.email = s.email || "";
+        state.profile = s.profile || null;
         renderSignedIn();
       } else {
         renderSignedOut();
       }
-    }).catch(function () { renderSignedOut(); });
+    });
   }
 
   function formHtml(d) {
@@ -1536,7 +1610,7 @@
     }).join("");
     return '<form id="reading-form" class="waitlist-box">' +
       '<h3>Personalize your reading</h3>' +
-      '<p class="muted">Your details are calculated in your browser and saved on this device. They leave it only if you choose, after paying, to save the reading to your account — then the record it was built from is stored on our account service, so you can open the reading on any device, and deleting the reading or the account removes it.</p>' +
+      '<p class="muted">Your details are calculated in your browser and saved on this device. After paying, the reading is saved to your account — automatically while you are signed in, or when you choose the save offer if you are not — and the record it was built from is then stored on our account service, so you can open the reading on any device; deleting the reading or the account removes it.</p>' +
       '<label>Your sign <select id="rf-sign">' + signOpts + '</select></label>' +
       '<label>What is this about? <select id="rf-focus">' + focusOpts + '</select></label>' +
       '<label>Your question (optional) <input id="rf-question" type="text" maxlength="300" value="' + esc(d.question || "") + '" placeholder="e.g. Will they come back?"></label>' +
@@ -1585,6 +1659,70 @@
        snapshot. The re-personalize form merges into and writes back
        this record only (see bindForm), never the global draft. */
     var orderRecord = null;
+    /* The member session (Mosaic's ruling, Dec 31, 2026, 19:34 CST:
+       "One login should carry memory all throughout the app").
+       Loaded once, through FateSession where the page provides it
+       (reading.html does) and otherwise through this file's own
+       status call, and raced against a short timeout so a slow
+       account service can never hold a paid reading hostage — on
+       any failure the page proceeds as a guest, exactly as before.
+       The session NEVER feeds the order snapshot or the device
+       draft: it only prefills the personalize form, visibly, and
+       powers the account panel below. Resolves to
+       { member, profile, signId } or null. */
+    var sessionPromise = null;
+    function memberSession() {
+      if (sessionPromise) return sessionPromise;
+      var FS = pageGlobal("FateSession");
+      var raw = FS && FS.load ? FS.load() : accountCall("/account/auth/status")
+        .then(function (r) {
+          return (r.status === 200 && r.data) ? r.data : { signed_in: false };
+        })
+        .catch(function () { return { signed_in: false }; });
+      sessionPromise = Promise.race([
+        Promise.resolve(raw),
+        new Promise(function (res) { setTimeout(function () { res(null); }, 1500); })
+      ]).then(function (sess) {
+        if (!sess) return null;
+        if (sess.signedIn && sess.member) {
+          return { member: sess.member, profile: sess.profile || null,
+            signId: sess.sign ? sess.sign.id : signIdForProfile(sess.profile) };
+        }
+        if (sess.signed_in && sess.member) {
+          return { member: sess.member, profile: sess.profile || null,
+            signId: signIdForProfile(sess.profile) };
+        }
+        return null;
+      }).catch(function () { return null; });
+      return sessionPromise;
+    }
+    /* The profile birthday's Sun sign, computed by the same
+       ephemeris the readings use — never a date-range table. */
+    function signIdForProfile(profile) {
+      if (!profile || !profile.dob || !deps.Astro) return "";
+      try {
+        var chart = deps.Astro.natalChart(new Date(profile.dob + "T12:00:00Z"), 0, 0, false);
+        var sun = null;
+        (chart.planets || []).forEach(function (p) { if (p.name === "Sun") sun = p; });
+        var id = sun && sun.sign ? String(sun.sign).toLowerCase() : "";
+        return SIGNS.indexOf(id) >= 0 ? id : "";
+      } catch (e) { return ""; }
+    }
+    /* The account profile as personalize-form values. The
+       birthplace is offered only when it names a place the app's
+       own table knows — free text is never dressed up as
+       coordinates the member never gave. */
+    function profileFormData(sess) {
+      var p = (sess && sess.profile) || {};
+      var Places = placesApi();
+      return {
+        sign: sess ? sess.signId || "" : "",
+        birthDate: /^\d{4}-\d{2}-\d{2}$/.test(p.dob || "") ? p.dob : "",
+        birthTime: /^\d{2}:\d{2}$/.test(p.birth_time || "") ? p.birth_time : "",
+        placeName: p.birth_place && Places && Places.indexOfName(p.birth_place) >= 0
+          ? p.birth_place : ""
+      };
+    }
     function show(data, opts) {
       orderRecord = data;
       var reading = buildReading(data, deps);
@@ -1602,9 +1740,33 @@
           saveBtn.disabled = true;
         });
       }
-      if (formHost) formHost.innerHTML =
-        '<details class="verdict-depth"><summary>Change your details / re-personalize</summary>' +
-        formHtml(normalize(data)) + '</details>';
+      if (formHost) {
+        var merged = normalize(data);
+        /* Profile prefill (the same Dec 31 ruling): fields THIS
+           order's record does not carry are filled from the signed-in
+           member's account, in the open, under a note that says so.
+           The order's own values always win, every field stays
+           editable, and nothing is saved anywhere until the buyer
+           submits — the form remains formFinal, its values at submit
+           the buyer's word. This is a visible starting point, never
+           the silent inheritance the draft rules forbid. */
+        var filledFromAccount = [];
+        if (opts && opts.session) {
+          var pv = profileFormData(opts.session);
+          if (!merged.birthDate && pv.birthDate) { merged.birthDate = pv.birthDate; filledFromAccount.push("birth date"); }
+          if (!merged.birthTime && pv.birthTime) { merged.birthTime = pv.birthTime; filledFromAccount.push("birth time"); }
+          if (!merged.placeName && pv.placeName) { merged.placeName = pv.placeName; filledFromAccount.push("birthplace"); }
+          if (!merged.sign && pv.sign) { merged.sign = pv.sign; filledFromAccount.push("sign"); }
+        }
+        formHost.innerHTML =
+          (filledFromAccount.length
+            ? '<p class="muted" id="rf-profile-note">From your account: ' +
+              filledFromAccount.join(", ") + ' — filled in below. Change any of it; ' +
+              'this reading is rebuilt from what the form says when you submit.</p>'
+            : "") +
+          '<details class="verdict-depth"><summary>Change your details / re-personalize</summary>' +
+          formHtml(merged) + '</details>';
+      }
       bindForm();
       /* The account save offer rides on a VERIFIED payment only: it
        * appears once this page has confirmed the session with Stripe,
@@ -1697,11 +1859,34 @@
       /* This link's own order snapshot — never the global last
          draft (Astra's retest, Dec 31, 2026, 17:32 CST: an old paid
          link reopened after a new draft had begun rendered the new
-         person's data under the old order's payment). */
-      var snapshot = loadOrderSnapshot(sessionId);
-      if (snapshot && (snapshot.sign || snapshot.birthDate)) {
-        show(snapshot, { fromSaved: true });
-      } else {
+         person's data under the old order's payment). The member
+         session resolves alongside: it can prefill the form from
+         the member's OWN account, but it never supplies another
+         order's details and never replaces the snapshot. */
+      memberSession().then(function (sess) {
+        var snapshot = loadOrderSnapshot(sessionId);
+        if (snapshot && (snapshot.sign || snapshot.birthDate)) {
+          show(snapshot, { fromSaved: true, session: sess });
+          return;
+        }
+        var pv = sess ? profileFormData(sess) : null;
+        if (pv && (pv.birthDate || pv.sign)) {
+          /* Signed in, nothing saved for this order on this device:
+             the form starts from the member's OWN account — named as
+             such, every field editable, and the submission becomes
+             this session's snapshot exactly as a typed one does. */
+          el.innerHTML = '<p class="eyebrow">Payment verified</p>' +
+            '<h2 class="verdict-headline">Interpretations according to the greats.</h2>' +
+            '<p class="muted">Ptolemy, Vettius Valens, Dorotheus of Sidon, Manilius, Abu Ma\'shar, William Lilly \u2014 ' +
+            'and the tarot greats Etteilla, \u00c9liphas L\u00e9vi, Papus, A. E. Waite, Pamela Colman Smith, Crowley &amp; Harris, ' +
+            'Jodorowsky, Rachel Pollack. Signed in as ' + esc(sess.member.handle || "member") +
+            ' — the details in the form below came from your account. Change any of them; ' +
+            'the masters read what the form says when you submit, and the finished reading ' +
+            'saves to your account.</p>';
+          if (formHost) formHost.innerHTML = formHtml(pv);
+          bindForm();
+          return;
+        }
         el.innerHTML = '<p class="eyebrow">Payment verified</p>' +
           '<h2 class="verdict-headline">Interpretations according to the greats.</h2>' +
           '<p class="muted">Ptolemy, Vettius Valens, Dorotheus of Sidon, Manilius, Abu Ma\'shar, William Lilly \u2014 ' +
@@ -1713,7 +1898,7 @@
            snapshot (see bindForm). */
         if (formHost) formHost.innerHTML = formHtml({});
         bindForm();
-      }
+      });
     }).catch(function () {
       refuse("We could not reach the payment check just now, so we cannot confirm this session yet. " +
         "You have not lost a paid reading \u2014 reload this page in a moment to verify again.");

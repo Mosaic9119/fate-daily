@@ -120,3 +120,18 @@ assert.strictEqual(F.CHECKOUT_HOLD, false, "CTA hold restored after regression p
 assert.ok(funnelSrc.includes("Sales are paused while we verify the paid delivery"),
   "hold branch swaps the CTA for the free comparison + pause notice");
 console.log("funnel.test.js CTA hold OK");
+
+/* The member's own sign, from the shared session (Mosaic's ruling,
+ * Dec 31, 2026, 19:34 CST — one login carries memory through the
+ * app): the sign step marks it only for a signed-in member whose
+ * sign the funnel's own table knows. */
+assert.deepStrictEqual(
+  F.memberSignOf({ signedIn: true, sign: { id: "leo", name: "Leo" } }),
+  { id: "leo", name: "Leo" },
+  "a signed-in member's sign is theirs");
+assert.strictEqual(F.memberSignOf({ signedIn: false, sign: { id: "leo", name: "Leo" } }), null,
+  "a signed-out session marks nothing");
+assert.strictEqual(F.memberSignOf({ signedIn: true, sign: { id: "ophiuchus", name: "?" } }), null,
+  "a sign the funnel does not know marks nothing");
+assert.strictEqual(F.memberSignOf(null), null, "no session, no mark");
+console.log("funnel.test.js member sign OK");

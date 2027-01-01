@@ -257,4 +257,723 @@ function stubStorage(sandbox) {
   assert.strictEqual(out2.tz, "America/New_York");
 })();
 
-console.log("browser-wiring.test.js OK");
+/* ---- Checkout in in-app browsers (Dec 31, ~16:00 CST): Mosaic's
+ * $4.99 tap inside Instagram's WKWebView sat on "Opening secure
+ * checkout…" forever — and when he reopened the Emporium, the
+ * preserved page was STILL frozen in that state. Three behaviors:
+ *   1. If location.assign is swallowed, a tappable fallback link to
+ *      the Stripe URL appears and the button restores.
+ *   2. If navigation proceeds (pagehide fires), no fallback appears.
+ *   3. A button found frozen in the busy state heals itself on page
+ *      load and on pageshow. ---- */
+function FakeEl(tag) {
+  this.tagName = tag; this.children = []; this.parentNode = null;
+  this.attrs = {}; this.textContent = ""; this.disabled = false;
+  this.className = ""; this.href = "";
+}
+FakeEl.prototype.setAttribute = function (k, v) { this.attrs[k] = String(v); };
+FakeEl.prototype.getAttribute = function (k) {
+  return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null;
+};
+FakeEl.prototype.removeAttribute = function (k) { delete this.attrs[k]; };
+FakeEl.prototype.appendChild = function (c) {
+  c.parentNode = this; this.children.push(c); return c;
+};
+FakeEl.prototype.querySelector = function (sel) {
+  const m = /\[([a-z-]+)\]/.exec(sel);
+  const attr = m && m[1];
+  for (let i = 0; i < this.children.length; i++) {
+    const c = this.children[i];
+    if (attr && c.getAttribute && c.getAttribute(attr) !== null) return c;
+    const deep = c.querySelector && c.querySelector(sel);
+    if (deep) return deep;
+  }
+  return null;
+};
+FakeEl.prototype.closest = function () {
+  return this.getAttribute("data-checkout-interest") !== null ? this : null;
+};
+function makeCheckoutPage(s, opts) {
+  opts = opts || {};
+  const docHandlers = {}, winHandlers = {};
+  const host = new FakeEl("div");
+  const btn = new FakeEl("button");
+  btn.setAttribute("data-checkout-interest", "full-reading");
+  btn.className = opts.btnClass || "btn btn-gold";
+  btn.textContent = opts.label || "Get the Council of Masters — $4.99";
+  host.appendChild(btn);
+  let note = null;
+  if (opts.withNote) {
+    note = new FakeEl("p");
+    note.setAttribute("data-checkout-status", "");
+    note.textContent = opts.noteText || "";
+    host.appendChild(note);
+  }
+  s.document = {
+    readyState: "complete",
+    addEventListener: (t, fn) => { (docHandlers[t] = docHandlers[t] || []).push(fn); },
+    createElement: (tag) => new FakeEl(tag),
+    getElementById: () => null,
+    querySelectorAll: (sel) =>
+      sel === "[data-checkout-interest]" ? [btn] : []
+  };
+  s.addEventListener = (t, fn) => { (winHandlers[t] = winHandlers[t] || []).push(fn); };
+  s.location = { search: opts.search || "", assign: opts.assign || function () {} };
+  if (opts.fetchImpl) s.fetch = opts.fetchImpl;
+  stubStorage(s);
+  return { docHandlers, winHandlers, host, btn, note };
+}
+const STRIPE_URL = "https://checkout.stripe.com/c/pay/cs_test123";
+const okStripeFetch = () => Promise.resolve({
+  ok: true, status: 200, json: async () => ({ url: STRIPE_URL })
+});
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* Behavior 3a: a page preserved in the frozen state (busy label, no
+ * recorded label — the pre-fix code) heals on load. */
+(function () {
+  const s = makeSandbox();
+  const page = makeCheckoutPage(s, { withNote: true, noteText: "stale" });
+  page.btn.disabled = true;
+  page.btn.setAttribute("aria-busy", "true");
+  page.btn.textContent = "Opening secure checkout…";
+  load(s, ["paid.js"]); // auto-init runs the reset
+  assert.strictEqual(page.btn.textContent, "Get the Council of Masters — $4.99",
+    "frozen button restores its normal label on load");
+  assert.strictEqual(page.btn.disabled, false, "frozen button is re-enabled on load");
+  assert.strictEqual(page.btn.getAttribute("aria-busy"), null,
+    "frozen button loses aria-busy on load");
+  assert.strictEqual(page.note.textContent, "", "the stale status line clears on load");
+})();
+
+/* Behavior 3b: pageshow heals a button frozen after load, restoring
+ * the label recorded for IT (the link-style button keeps its own
+ * wording), and a healthy button is left untouched. */
+(function () {
+  const s = makeSandbox();
+  const page = makeCheckoutPage(s, {
+    btnClass: "link-btn", label: "Get it via Stripe checkout"
+  });
+  load(s, ["paid.js"]);
+  assert.strictEqual(page.btn.textContent, "Get it via Stripe checkout",
+    "a healthy button is not rewritten on load");
+  assert.strictEqual(page.btn.getAttribute("data-checkout-label"),
+    "Get it via Stripe checkout", "the healthy label is recorded at load");
+  page.btn.disabled = true;
+  page.btn.setAttribute("aria-busy", "true");
+  page.btn.textContent = "Opening secure checkout…";
+  (page.winHandlers.pageshow || []).forEach((fn) => fn({ persisted: true }));
+  assert.strictEqual(page.btn.textContent, "Get it via Stripe checkout",
+    "pageshow restores the button's own recorded label");
+  assert.strictEqual(page.btn.disabled, false, "pageshow re-enables the button");
+  assert.strictEqual(page.btn.getAttribute("aria-busy"), null);
+})();
+
+/* Behaviors 1 + 2: the click flow against a swallowed navigation and
+ * against a navigation that actually leaves. */
+(async () => {
+  /* 1 — assign() is swallowed by the webview: fallback link appears. */
+  {
+    const s = makeSandbox();
+    const assigned = [];
+    const page = makeCheckoutPage(s, {
+      fetchImpl: okStripeFetch,
+      assign: (u) => { assigned.push(u); }
+    });
+    s.FATE_CHECKOUT_NAV_MS = 40;
+    load(s, ["paid.js"]);
+    page.docHandlers.click.forEach((fn) =>
+      fn({ target: page.btn, preventDefault: function () {} }));
+    await sleep(10);
+    assert.deepStrictEqual(assigned, [STRIPE_URL],
+      "the click still attempts the script-driven navigation first");
+    assert.strictEqual(page.btn.textContent, "Opening secure checkout…",
+      "button is on the busy label while navigation is attempted");
+    await sleep(150);
+    const link = page.host.querySelector("[data-checkout-fallback]");
+    assert.ok(link, "a fallback link appears when navigation is swallowed");
+    assert.strictEqual(link.href, STRIPE_URL,
+      "the fallback link points at the Stripe checkout URL");
+    assert.strictEqual(link.textContent, "Tap to continue to secure checkout");
+    assert.strictEqual(page.btn.disabled, false,
+      "the button is restored when the fallback appears");
+    assert.strictEqual(page.btn.textContent, "Get the Council of Masters — $4.99",
+      "the button's normal label is restored when the fallback appears");
+    assert.strictEqual(page.btn.getAttribute("aria-busy"), null);
+    const note = page.host.querySelector("[data-checkout-status]");
+    assert.ok(note && /you have not been charged/.test(note.textContent),
+      "the fallback keeps the no-charge honesty wording");
+  }
+  /* 2 — navigation proceeds (pagehide fires): no fallback, ever. */
+  {
+    const s = makeSandbox();
+    let page;
+    page = makeCheckoutPage(s, {
+      fetchImpl: okStripeFetch,
+      assign: () => {
+        (page.winHandlers.pagehide || []).forEach((fn) => fn({}));
+      }
+    });
+    s.FATE_CHECKOUT_NAV_MS = 40;
+    load(s, ["paid.js"]);
+    page.docHandlers.click.forEach((fn) =>
+      fn({ target: page.btn, preventDefault: function () {} }));
+    await sleep(150);
+    assert.strictEqual(page.host.querySelector("[data-checkout-fallback]"), null,
+      "no fallback link when the navigation actually leaves the page");
+    assert.strictEqual(page.btn.textContent, "Opening secure checkout…",
+      "the departing page is left exactly as it was");
+  }
+  /* 3 — Idempotent checkout (Astra, Dec 31, 16:31): the navigation
+   * was swallowed, the fallback restored the button, and the visitor
+   * taps AGAIN. The second tap is the same order retrying — it must
+   * re-offer the URL already obtained, never mint a second Stripe
+   * session (the /checkout fetch fires exactly once). The gather
+   * carries a sign (the verdict's URL params), so the checkout save
+   * seals a real draft whose identity the retry can match. */
+  {
+    const s = makeSandbox();
+    let fetchCalls = 0;
+    const countingFetch = () => {
+      fetchCalls++;
+      return Promise.resolve({
+        ok: true, status: 200, json: async () => ({ url: STRIPE_URL })
+      });
+    };
+    const page = makeCheckoutPage(s, {
+      search: "?sign=leo",
+      fetchImpl: countingFetch,
+      assign: () => {}
+    });
+    s.FATE_CHECKOUT_NAV_MS = 40;
+    load(s, ["paid.js"]);
+    page.docHandlers.click.forEach((fn) =>
+      fn({ target: page.btn, preventDefault: function () {} }));
+    await sleep(150);
+    assert.strictEqual(fetchCalls, 1,
+      "the first tap creates the checkout session");
+    assert.ok(page.host.querySelector("[data-checkout-fallback]"),
+      "the swallowed navigation produced the fallback link");
+    page.docHandlers.click.forEach((fn) =>
+      fn({ target: page.btn, preventDefault: function () {} }));
+    await sleep(150);
+    assert.strictEqual(fetchCalls, 1,
+      "the retry tap re-offers the same session — no second /checkout call");
+    const link2 = page.host.querySelector("[data-checkout-fallback]");
+    assert.ok(link2, "the fallback link is offered again on the retry");
+    assert.strictEqual(link2.href, STRIPE_URL,
+      "the retry offers the SAME checkout URL, not a new session");
+  }
+  /* ---- Reading page saved-details disclosure (Mosaic, Dec 31,
+   * 2026): his test purchase verified and the page silently rebuilt
+   * the reading from details saved on his phone the day before
+   * (Aries · the person on my mind · a card dated Dec 30). The saved
+   * path must now say so at the top of the reading; the fresh-device
+   * branch keeps its own explanation and gains no disclosure. ---- */
+  function makeReadingPage(s) {
+    const app = { innerHTML: "" };
+    const formHost = { innerHTML: "" };
+    s.document = {
+      readyState: "complete",
+      addEventListener: () => {},
+      createElement: (tag) => new FakeEl(tag),
+      getElementById: (id) =>
+        id === "reading-app" ? app :
+        id === "reading-form-host" ? formHost : null,
+      querySelectorAll: () => []
+    };
+    s.addEventListener = () => {};
+    s.location = { search: "?session_id=cs_test_reading1" };
+    s.fetch = () => Promise.resolve({
+      ok: true, status: 200, json: async () => ({ paid: true })
+    });
+    stubStorage(s);
+    return { app, formHost };
+  }
+  const READING_SCRIPTS = ["deck.js", "places.js", "astro.js", "greats.js",
+    "tarot-greats.js", "forecast.js", "journal.js", "paid.js"];
+  /* Saved path, full record: disclosure at the top, naming the saved
+   * sign, focus and card-drawn date; re-personalize stays reachable.
+   * The record is seeded as the session's ORDER SNAPSHOT — the real
+   * sequence (checkout binds the sealed record to its Stripe
+   * session; the reading page renders that snapshot). Seeding the
+   * global draft instead was the pre-fix setup: the page no longer
+   * reads the global record at all (Astra's retest, Dec 31, 17:32). */
+  {
+    const s = makeSandbox();
+    const page = makeReadingPage(s);
+    load(s, READING_SCRIPTS);
+    s.FatePaid.saveOrderSnapshot("cs_test_reading1", {
+      sign: "aries", focus: "person", cardName: "Nine of Pentacles",
+      reversed: true, date: "2026-12-30"
+    });
+    await sleep(50);
+    const disclosure = "Built from details saved on this device — Aries · " +
+      "The person on my mind · card drawn Dec 30, 2026. Not you, or not now? " +
+      "Change your details below and the masters re-read it.";
+    assert.ok(page.app.innerHTML.includes(disclosure),
+      "the saved-path reading carries the disclosure naming sign, focus and draw date");
+    assert.ok(page.app.innerHTML.indexOf("Built from details saved on this device") <
+      page.app.innerHTML.indexOf("Your personalized Council of Masters reading"),
+      "the disclosure sits at the top of the reading");
+    assert.ok(!page.app.innerHTML.includes("Your saved details were not on this device"),
+      "the saved path does not borrow the fresh-device wording");
+    assert.ok(page.formHost.innerHTML.includes("Change your details / re-personalize"),
+      "the re-personalize affordance stays reachable under the disclosure");
+  }
+  /* Saved path, card but no draw date: the line renders, the date is
+   * omitted rather than invented. */
+  {
+    const s = makeSandbox();
+    const page = makeReadingPage(s);
+    load(s, READING_SCRIPTS);
+    s.FatePaid.saveOrderSnapshot("cs_test_reading1", {
+      sign: "aries", focus: "person", cardName: "Nine of Pentacles",
+      reversed: true
+    });
+    await sleep(50);
+    assert.ok(page.app.innerHTML.includes(
+      "Built from details saved on this device — Aries · The person on my mind."),
+      "a dateless saved record still gets the disclosure");
+    assert.ok(!page.app.innerHTML.includes("card drawn"),
+      "no draw date is claimed when the record carries none");
+  }
+  /* Fresh device: the branch is unchanged — its own explanation, the
+   * personalize form, and no saved-details disclosure. */
+  {
+    const s = makeSandbox();
+    const page = makeReadingPage(s);
+    load(s, READING_SCRIPTS);
+    await sleep(50);
+    assert.ok(page.app.innerHTML.includes(
+      "Your saved details were not on this device; enter them and they read you, personalized."),
+      "the fresh-device branch keeps its own explanation");
+    assert.ok(!page.app.innerHTML.includes("Built from details saved on this device"),
+      "no saved-details disclosure on a fresh device");
+    assert.ok(page.formHost.innerHTML.includes("Personalize your reading"),
+      "the fresh-device branch still offers the personalize form");
+  }
+  /* ---- Accounts save offer (ACCOUNTS-BUILD.md, Dec 31): after a
+   * VERIFIED reading renders, #reading-account-host carries the save
+   * offer — the sign-in form for a signed-out buyer, the one-tap save
+   * for a signed-in member (the Worker's HttpOnly cookie session,
+   * shared with circle.js; the panel boots on the side-effect-free
+   * /account/auth/status check). An UNVERIFIED visit never sees it. ---- */
+  function makeAccountPage(s, opts) {
+    const app = { innerHTML: "" };
+    const formHost = { innerHTML: "" };
+    const acctHost = { innerHTML: "" };
+    s.document = {
+      readyState: "complete",
+      addEventListener: () => {},
+      createElement: (tag) => new FakeEl(tag),
+      getElementById: (id) =>
+        id === "reading-app" ? app :
+        id === "reading-form-host" ? formHost :
+        id === "reading-account-host" ? acctHost : null,
+      querySelectorAll: () => []
+    };
+    s.addEventListener = () => {};
+    s.location = { search: "?session_id=cs_test_reading1" };
+    s.fetch = (url) => {
+      const u = String(url);
+      if (u.includes("fate-daily-verify")) {
+        return Promise.resolve({ ok: true, status: 200, json: async () => ({ paid: true }) });
+      }
+      if (u.endsWith("/account/auth/status")) {
+        return opts.signedIn
+          ? Promise.resolve({ ok: true, status: 200, json: async () => ({ signed_in: true, member: { id: 1, handle: "ada_accounts" }, email: "ada@test.invalid" }) })
+          : Promise.resolve({ ok: true, status: 200, json: async () => ({ signed_in: false }) });
+      }
+      return Promise.resolve({ ok: false, status: 404, json: async () => ({}) });
+    };
+    stubStorage(s);
+    return { app, formHost, acctHost };
+  }
+  /* Signed-out buyer: the offer is the emailed-code sign-in. The
+   * order's record rides as its session snapshot (the real checkout
+   * sequence), seeded after load — the page verifies, then renders
+   * the snapshot, and only a rendered reading carries the offer. */
+  {
+    const s = makeSandbox();
+    const page = makeAccountPage(s, { signedIn: false });
+    load(s, READING_SCRIPTS);
+    s.FatePaid.saveOrderSnapshot("cs_test_reading1",
+      { sign: "aries", focus: "person", cardName: "Nine of Pentacles", date: "2026-12-30" });
+    await sleep(80);
+    assert.ok(page.acctHost.innerHTML.includes("Keep this reading"),
+      "a verified reading offers the account save");
+    assert.ok(page.acctHost.innerHTML.includes("Email me a sign-in code"),
+      "a signed-out buyer gets the emailed-code sign-in inline");
+  }
+  /* Signed-in member: the offer is the one-tap save. */
+  {
+    const s = makeSandbox();
+    const page = makeAccountPage(s, { signedIn: true });
+    load(s, READING_SCRIPTS);
+    s.FatePaid.saveOrderSnapshot("cs_test_reading1",
+      { sign: "aries", focus: "person", cardName: "Nine of Pentacles", date: "2026-12-30" });
+    await sleep(80);
+    assert.ok(page.acctHost.innerHTML.includes("Save this reading to your account"),
+      "a signed-in member gets the one-tap save");
+    assert.ok(page.acctHost.innerHTML.includes("ada_accounts"),
+      "the panel names the signed-in member");
+  }
+  /* ---- Astra's retest at the REAL entry points (Dec 31, 2026,
+   * 17:32 CST): the draft-identity build passed its save() cases,
+   * but the actual click — save(gatherFromPage(), {checkout:true})
+   * — still merged into a sealed same-visit order, and the reading
+   * page read the global last draft instead of the link's own
+   * order. This block walks the whole chain on ONE shared device
+   * storage (one tab): checkout → swallowed-navigation retry →
+   * fresh page loads for three more purchases → Stripe return →
+   * the OLD link reopened → re-personalize. ---- */
+  {
+    const sharedLocal = {}, sharedSession = {};
+    const installShared = (s) => {
+      s.localStorage = {
+        getItem: (k) => (k in sharedLocal ? sharedLocal[k] : null),
+        setItem: (k, v) => { sharedLocal[k] = String(v); },
+        removeItem: (k) => { delete sharedLocal[k]; }
+      };
+      s.sessionStorage = {
+        getItem: (k) => (k in sharedSession ? sharedSession[k] : null),
+        setItem: (k, v) => { sharedSession[k] = String(v); },
+        removeItem: (k) => { delete sharedSession[k]; }
+      };
+    };
+    const URLS = ["https://checkout.stripe.com/c/pay/cs_e2e_a",
+      "https://checkout.stripe.com/c/pay/cs_e2e_b",
+      "https://checkout.stripe.com/c/pay/cs_e2e_c",
+      "https://checkout.stripe.com/c/pay/cs_e2e_d"];
+    let fetchCalls = 0;
+    const seqFetch = () => {
+      const url = URLS[fetchCalls]; fetchCalls++;
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({ url }) });
+    };
+    function makeIndexPage(els, search) {
+      const s = makeSandbox();
+      const docHandlers = {}, winHandlers = {};
+      const host = new FakeEl("div");
+      const btn = new FakeEl("button");
+      btn.setAttribute("data-checkout-interest", "full-reading");
+      btn.textContent = "Get the Council of Masters — $4.99";
+      host.appendChild(btn);
+      s.document = {
+        readyState: "complete",
+        addEventListener: (t, fn) => { (docHandlers[t] = docHandlers[t] || []).push(fn); },
+        createElement: (tag) => new FakeEl(tag),
+        getElementById: (id) => els[id] || null,
+        querySelectorAll: (sel) => sel === "[data-checkout-interest]" ? [btn] : []
+      };
+      s.addEventListener = (t, fn) => { (winHandlers[t] = winHandlers[t] || []).push(fn); };
+      s.location = { search: search || "", assign: () => {} };
+      s.fetch = seqFetch;
+      s.FATE_CHECKOUT_NAV_MS = 40;
+      installShared(s);
+      load(s, ["paid.js", "deck.js", "places.js", "astro.js", "forecast.js"]);
+      return { s, btn, host,
+        click: () => docHandlers.click.forEach((fn) =>
+          fn({ target: btn, preventDefault: function () {} })) };
+    }
+    /* Order A: the chart form filled in full, a card genuinely
+     * picked in Tarot Greats. The click seals it and binds its
+     * snapshot to session A. */
+    const pageA = makeIndexPage({
+      "chart-date": fakeEl("1980-05-05"),
+      "chart-time": fakeEl("14:30"),
+      "tg-person": fakeEl("Old Person"),
+      "tg-question": fakeEl("Old question?"),
+      "tg-card": fakeEl("The Tower", { "data-touched": "1" }),
+      "tg-orientation": fakeEl("reversed")
+    }, "");
+    pageA.click();
+    await sleep(30);
+    assert.strictEqual(fetchCalls, 1, "order A's tap creates its session");
+    const P1 = pageA.s.FatePaid;
+    const orderA = P1.load();
+    assert.strictEqual(orderA.draftOrdered, true, "order A is sealed at checkout");
+    assert.strictEqual(orderA.person, "Old Person");
+    const snapA = P1.loadOrderSnapshot("cs_e2e_a");
+    assert.ok(snapA, "checkout bound a snapshot to session A");
+    assert.strictEqual(snapA.person, "Old Person");
+    assert.strictEqual(snapA.cardName, "The Tower");
+    /* The swallowed-navigation retry on the SAME page: the same
+     * attempt resumed — same identity, no second session. */
+    await sleep(150);
+    pageA.click();
+    await sleep(30);
+    assert.strictEqual(fetchCalls, 1,
+      "the retry re-offers session A — no second /checkout call");
+    assert.strictEqual(P1.load().draftId, orderA.draftId,
+      "the retry keeps order A's identity");
+    /* Order B: a FRESH page load in the same tab (the earlier
+     * attempt is spent), a sign-only gather against sealed A —
+     * Astra's case (b) at the real click. */
+    const pageB = makeIndexPage({}, "?sign=virgo");
+    pageB.click();
+    await sleep(30);
+    assert.strictEqual(fetchCalls, 2,
+      "(b) a direct sign-only checkout after a sealed order mints a NEW session");
+    const orderB = pageB.s.FatePaid.load();
+    assert.notStrictEqual(orderB.draftId, orderA.draftId,
+      "(b) the sign-only order has its own identity");
+    assert.strictEqual(orderB.sign, "virgo");
+    assert.strictEqual(orderB.birthDate, "",
+      "(b) order A's birth date does not carry over");
+    assert.strictEqual(orderB.person, "", "(b) order A's person does not carry over");
+    assert.strictEqual(orderB.question, "");
+    assert.strictEqual(orderB.cardName, "", "(b) order A's card does not carry over");
+    assert.strictEqual(orderB.yearAhead, false, "(b) order A's product flags do not carry over");
+    assert.strictEqual(pageB.s.FatePaid.loadOrderSnapshot("cs_e2e_a").person,
+      "Old Person", "order A's snapshot is untouched by order B");
+    assert.strictEqual(pageB.s.FatePaid.loadOrderSnapshot("cs_e2e_b").sign, "virgo",
+      "order B bound its own snapshot to session B");
+    /* Order C: changed DOB with its own person/question/card —
+     * Astra's case (a) at the real click. */
+    const pageC = makeIndexPage({
+      "chart-date": fakeEl("1992-03-03"),
+      "tg-person": fakeEl("Person C"),
+      "tg-question": fakeEl("Question C?"),
+      "tg-card": fakeEl("The Tower", { "data-touched": "1" }),
+      "tg-orientation": fakeEl("")
+    }, "");
+    pageC.click();
+    await sleep(30);
+    assert.strictEqual(fetchCalls, 3, "(a) the changed-DOB checkout mints a new session");
+    const orderC = pageC.s.FatePaid.load();
+    assert.notStrictEqual(orderC.draftId, orderA.draftId,
+      "(a) the changed-DOB order does not reuse order A's identity");
+    assert.notStrictEqual(orderC.draftId, orderB.draftId,
+      "(a) nor order B's identity");
+    assert.strictEqual(orderC.person, "Person C");
+    assert.strictEqual(orderC.cardName, "The Tower");
+    /* Order D: the SAME birth date as C, nothing else — Astra's
+     * case (c) at the real click. */
+    const pageD = makeIndexPage({ "chart-date": fakeEl("1992-03-03") }, "");
+    pageD.click();
+    await sleep(30);
+    assert.strictEqual(fetchCalls, 4, "(c) the same-DOB checkout mints a new session");
+    const orderD = pageD.s.FatePaid.load();
+    assert.notStrictEqual(orderD.draftId, orderC.draftId,
+      "(c) the same-DOB order has its own identity");
+    assert.strictEqual(orderD.person, "", "(c) person C does not remain");
+    assert.strictEqual(orderD.question, "", "(c) question C does not remain");
+    assert.strictEqual(orderD.cardName, "", "(c) card C does not remain");
+    /* The Stripe return for order A, reopened LAST — the device
+     * draft now holds order D. The link must render A's order. */
+    function makeReadingPage2(sessionId) {
+      const s = makeSandbox();
+      const app = { innerHTML: "", scrollIntoView: () => {} };
+      const formHost = { innerHTML: "" };
+      const formHandlers = {};
+      const form = {
+        addEventListener: (t, fn) => { (formHandlers[t] = formHandlers[t] || []).push(fn); }
+      };
+      const fields = {
+        "rf-sign": fakeEl("leo"), "rf-focus": fakeEl("money"),
+        "rf-question": fakeEl("New question?"), "rf-person": fakeEl(""),
+        "rf-birth": fakeEl("1991-02-02"), "rf-time": fakeEl("")
+      };
+      s.document = {
+        readyState: "complete",
+        addEventListener: () => {},
+        createElement: (tag) => new FakeEl(tag),
+        getElementById: (id) =>
+          id === "reading-app" ? app :
+          id === "reading-form-host" ? formHost :
+          id === "reading-form" ? form :
+          (fields[id] || null),
+        querySelectorAll: () => []
+      };
+      s.addEventListener = () => {};
+      s.location = { search: "?session_id=" + sessionId };
+      s.fetch = (url) => String(url).includes("fate-daily-verify")
+        ? Promise.resolve({ ok: true, status: 200, json: async () => ({ paid: true }) })
+        : Promise.resolve({ ok: true, status: 200, json: async () => ({ signed_in: false }) });
+      installShared(s);
+      load(s, READING_SCRIPTS);
+      return { s, app, formHost, formHandlers };
+    }
+    const rA = makeReadingPage2("cs_e2e_a");
+    await sleep(60);
+    assert.ok(rA.app.innerHTML.includes("re: Old Person"),
+      "the reopened old link renders ITS order (A), not the device's latest draft (D)");
+    assert.ok(rA.app.innerHTML.includes("Built from details saved on this device"),
+      "the snapshot path carries the saved-details disclosure");
+    assert.ok(!rA.app.innerHTML.includes("Person C"),
+      "none of the later orders' details leak into order A's reading");
+    /* Re-personalizing from A's link edits A's snapshot only. */
+    rA.formHandlers.submit.forEach((fn) => fn({ preventDefault: function () {} }));
+    const snapA2 = rA.s.FatePaid.loadOrderSnapshot("cs_e2e_a");
+    assert.strictEqual(snapA2.birthDate, "1991-02-02",
+      "re-personalizing A's link updates A's snapshot");
+    assert.strictEqual(snapA2.question, "New question?");
+    assert.strictEqual(snapA2.cardName, "The Tower",
+      "the order's card survives its re-personalization (changed DOB included)");
+    const globalAfter = rA.s.FatePaid.load();
+    assert.strictEqual(globalAfter.draftId, orderD.draftId,
+      "the global draft is untouched by A's re-personalization");
+    assert.strictEqual(globalAfter.birthDate, "1992-03-03");
+    assert.ok(rA.app.innerHTML.includes("Your personalized Council of Masters reading"),
+      "the reading re-renders from the form");
+    /* A verified session with NO snapshot on this device: the
+     * entry form — never the global last draft. */
+    const rX = makeReadingPage2("cs_e2e_unknown");
+    await sleep(60);
+    assert.ok(rX.app.innerHTML.includes("Your saved details were not on this device"),
+      "a verified session with no snapshot gets the entry form, not the global draft");
+    assert.ok(!rX.app.innerHTML.includes("Your personalized Council of Masters reading"),
+      "no reading is rendered from the global last draft");
+  }
+  /* ---- One login carries memory through the app (Mosaic, Dec 31,
+   * 2026, 19:34 CST): reading.html loads session.js before paid.js.
+   * A signed-in member's verified reading prefills its personalize
+   * form from the ACCOUNT — labeled, the order's own values winning
+   * — and saves itself to the account; a "Myself" reading fills an
+   * UNSET profile, and nothing else ever writes to the profile. ---- */
+  const SESSION_READING_SCRIPTS = ["deck.js", "places.js", "astro.js", "greats.js",
+    "tarot-greats.js", "forecast.js", "journal.js", "session.js", "paid.js"];
+  function makeSessionPage(s, opts) {
+    const app = { innerHTML: "" };
+    const formHost = { innerHTML: "" };
+    const acctHost = { innerHTML: "" };
+    const calls = [];
+    s.document = {
+      readyState: "complete",
+      addEventListener: () => {},
+      createElement: (tag) => new FakeEl(tag),
+      getElementById: (id) =>
+        id === "reading-app" ? app :
+        id === "reading-form-host" ? formHost :
+        id === "reading-account-host" ? acctHost : null,
+      querySelectorAll: () => []
+    };
+    s.addEventListener = () => {};
+    s.location = { search: "?session_id=cs_test_reading1" };
+    s.fetch = (url, o) => {
+      const u = String(url);
+      let body = null;
+      try { body = o && o.body ? JSON.parse(o.body) : null; } catch (e) {}
+      calls.push({ url: u, method: (o && o.method) || "GET", body });
+      if (u.includes("fate-daily-verify")) {
+        return Promise.resolve({ ok: true, status: 200, json: async () => ({ paid: true }) });
+      }
+      if (u.endsWith("/account/auth/status")) {
+        return Promise.resolve({ ok: true, status: 200, json: async () => ({
+          signed_in: true, member: { id: 7, handle: "ada_session" },
+          email: "ada@test.invalid", profile: opts.profile }) });
+      }
+      if (u.endsWith("/account/readings")) {
+        return Promise.resolve({ ok: true, status: 200,
+          json: async () => (opts.saveResult || { saved: true }) });
+      }
+      if (u.endsWith("/account/profile")) {
+        return Promise.resolve({ ok: true, status: 200,
+          json: async () => ({ updated: true, profile: opts.profile }) });
+      }
+      return Promise.resolve({ ok: false, status: 404, json: async () => ({}) });
+    };
+    stubStorage(s);
+    return { app, formHost, acctHost, calls };
+  }
+  const FULL_PROFILE = { dob: "1990-06-15", birth_time: "08:30",
+    birth_place: "Fargo, ND", age_status: "adult" };
+  const UNSET_PROFILE = { dob: null, birth_time: null, birth_place: null,
+    age_status: "adult" };
+  const hasCall = (page, suffix, method) =>
+    page.calls.some((c) => c.url.endsWith(suffix) && (!method || c.method === method));
+  /* Prefill, visibly + the reading saves itself. The order's own
+   * record carries sign and birth date; the account fills only the
+   * birth time and birthplace the order lacks, under a note. */
+  {
+    const s = makeSandbox();
+    const page = makeSessionPage(s, { profile: FULL_PROFILE });
+    load(s, SESSION_READING_SCRIPTS);
+    s.FatePaid.saveOrderSnapshot("cs_test_reading1",
+      { sign: "aries", focus: "person", cardName: "Nine of Pentacles",
+        date: "2026-12-30", birthDate: "1990-06-15" });
+    await sleep(500);
+    assert.ok(page.formHost.innerHTML.includes('id="rf-profile-note"'),
+      "the personalize form names the account prefill");
+    assert.ok(page.formHost.innerHTML.includes("From your account: birth time, birthplace"),
+      "the note lists exactly what the account filled — the order's own values won the rest");
+    assert.ok(page.formHost.innerHTML.includes('value="08:30"'),
+      "the profile's birth time sits in the form, editable");
+    const fargoIdx = s.FatePlaces.indexOfName("Fargo, ND");
+    assert.ok(page.formHost.innerHTML.includes(
+      '<option value="' + fargoIdx + '" selected>Fargo, ND</option>'),
+      "the profile's birthplace is the selected place");
+    assert.ok(hasCall(page, "/account/readings", "POST"),
+      "the signed-in reading saved itself — no tap asked");
+    const saveCall = page.calls.find((c) => c.url.endsWith("/account/readings"));
+    assert.strictEqual(saveCall.body.session_id, "cs_test_reading1",
+      "the auto-save carries this order's own session");
+    assert.ok(page.acctHost.innerHTML.includes("Saved to your account"),
+      "the panel says plainly that the reading is saved");
+    assert.ok(page.acctHost.innerHTML.includes("delete it there any time"),
+      "the panel says where it lives and that it can be deleted there");
+    assert.ok(!hasCall(page, "/account/profile", "POST"),
+      "a reading about another person never writes to the profile");
+  }
+  /* Signed in, nothing saved for this order on this device: the
+   * form starts from the member's account, named as such. */
+  {
+    const s = makeSandbox();
+    const page = makeSessionPage(s, { profile: FULL_PROFILE });
+    load(s, SESSION_READING_SCRIPTS);
+    await sleep(500);
+    assert.ok(page.app.innerHTML.includes("Signed in as ada_session"),
+      "the signed-in fresh branch names the member");
+    assert.ok(page.app.innerHTML.includes("came from your account"),
+      "the signed-in fresh branch says where the form's details came from");
+    assert.ok(page.formHost.innerHTML.includes('value="1990-06-15"'),
+      "the form starts from the account's birthday");
+    assert.ok(!page.app.innerHTML.includes("Your saved details were not on this device"),
+      "no fresh-device wording is shown to a signed-in member");
+  }
+  /* A failed automatic save falls back to the manual button —
+   * never a silent loss, never a false 'saved'. */
+  {
+    const s = makeSandbox();
+    const page = makeSessionPage(s, { profile: FULL_PROFILE, saveResult: { error: "not stored" } });
+    load(s, SESSION_READING_SCRIPTS);
+    s.FatePaid.saveOrderSnapshot("cs_test_reading1",
+      { sign: "aries", focus: "person", cardName: "Nine of Pentacles",
+        date: "2026-12-30", birthDate: "1990-06-15" });
+    await sleep(500);
+    assert.ok(page.acctHost.innerHTML.includes('id="acct-save"'),
+      "a failed auto-save offers the manual save button");
+    assert.ok(page.acctHost.innerHTML.includes("Save this reading to your account"),
+      "the manual save is offered by its name");
+    assert.ok(!page.acctHost.innerHTML.includes("Saved to your account — find it"),
+      "a failed save is never dressed as a saved reading");
+  }
+  /* A "Myself" reading fills an UNSET profile — and only that. */
+  {
+    const s = makeSandbox();
+    const page = makeSessionPage(s, { profile: UNSET_PROFILE });
+    load(s, SESSION_READING_SCRIPTS);
+    s.FatePaid.saveOrderSnapshot("cs_test_reading1",
+      { sign: "aries", focus: "self", cardName: "The Fool",
+        date: "2026-12-30", birthDate: "1990-06-15",
+        birthTime: "08:30", placeName: "Fargo, ND" });
+    await sleep(500);
+    const wb = page.calls.find((c) => c.url.endsWith("/account/profile") && c.method === "POST");
+    assert.ok(wb, "a Myself reading writes its birth details to the unset profile");
+    assert.strictEqual(wb.body.dob, "1990-06-15", "the write-back carries the birthday");
+    assert.strictEqual(wb.body.birth_place, "Fargo, ND", "the write-back carries the birthplace");
+  }
+  {
+    const s = makeSandbox();
+    const page = makeSessionPage(s, { profile: FULL_PROFILE });
+    load(s, SESSION_READING_SCRIPTS);
+    s.FatePaid.saveOrderSnapshot("cs_test_reading1",
+      { sign: "aries", focus: "self", cardName: "The Fool",
+        date: "2026-12-30", birthDate: "1990-06-15" });
+    await sleep(500);
+    assert.ok(!hasCall(page, "/account/profile", "POST"),
+      "a set birthday is never rewritten by a reading — the lock holds");
+  }
+  console.log("browser-wiring.test.js OK");
+})().catch(e=>{console.error(e);process.exit(1)});

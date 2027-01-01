@@ -1,0 +1,102 @@
+// account.js — the Account page's pure pieces (ACCOUNTS-BUILD.md):
+// email validation for the sign-in form, and the disclosure-language
+// summary that names what a saved reading was built from. The browser
+// wiring is exercised end to end by worker/accounts.test.js and
+// worker/forum/rehearse-accounts.js against the real Worker.
+// Run: node account.test.js
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+const A = require("./account.js");
+
+assert.strictEqual(A.WORKER_URL, "https://fate-daily-services.fatedailyapp.workers.dev");
+assert.strictEqual(A.TOKEN_KEY, undefined,
+  "no session token is exposed to page storage — the session is the Worker's HttpOnly cookie, one identity, two doors");
+
+/* email validation */
+assert.deepStrictEqual(A.validateEmail("  Ada@Example.com "),
+  { ok: true, email: "ada@example.com" });
+assert.strictEqual(A.validateEmail("not-an-email").ok, false);
+assert.strictEqual(A.validateEmail("").ok, false);
+assert.strictEqual(A.validateEmail("a@b").ok, false);
+
+/* dates render the house way, and bad dates render nothing */
+assert.strictEqual(A.humanDate("2026-12-30"), "Dec 30, 2026");
+assert.strictEqual(A.humanDate("2027-01-05T09:00:00.000Z"), "Jan 5, 2027");
+assert.strictEqual(A.humanDate("2026-13-01"), "");
+assert.strictEqual(A.humanDate(""), "");
+assert.strictEqual(A.humanDate(null), "");
+
+/* the summary names exactly what the record carries — the saved-details
+ * disclosure's language (sign · about · person · card · drawn date) */
+assert.strictEqual(A.readingSummary({
+  sign: "aries", focusLabel: "The person on my mind", person: "Alex",
+  cardName: "Nine of Pentacles", reversed: true, date: "2026-12-30"
+}), "Aries · The person on my mind · re: Alex · Nine of Pentacles reversed · card drawn Dec 30, 2026");
+
+/* since paid.js's date split, the draw date is cardDate — the
+ * reading/purchase date in `date` is never dressed up as the draw
+ * date; `date` stands in only for pre-split records (above) */
+assert.strictEqual(A.readingSummary({
+  sign: "aries", focusLabel: "The person on my mind",
+  cardName: "Nine of Pentacles", reversed: false,
+  cardDate: "2026-12-30", date: "2026-12-31"
+}), "Aries · The person on my mind · Nine of Pentacles · card drawn Dec 30, 2026");
+
+/* a card with no draw date is named without one — never invented */
+assert.strictEqual(A.readingSummary({
+  sign: "aries", focusLabel: "The person on my mind",
+  cardName: "Nine of Pentacles", reversed: false
+}), "Aries · The person on my mind · Nine of Pentacles");
+assert.ok(!A.readingSummary({ cardName: "The Fool" }).includes("card drawn"));
+
+/* the question stands in when there is no focus label */
+assert.strictEqual(A.readingSummary({ sign: "leo", question: "Will they come back?" }),
+  "Leo · Will they come back?");
+
+/* the year-ahead product names itself */
+assert.ok(A.readingSummary({ sign: "leo", yearAhead: true, year: 2027 })
+  .includes("your 2027, month by month"));
+
+/* an empty record summarizes to nothing, and an unknown sign is not named */
+assert.strictEqual(A.readingSummary({}), "");
+assert.strictEqual(A.readingSummary({ sign: "bogus", cardName: "The Fool" }), "The Fool");
+
+/* The account page's empty-readings copy states the auto-save
+ * plainly (Dec 31, 2026, 19:34 CST ruling: signed in, a verified
+ * paid reading saves itself) — a copy check, since the wording is
+ * the contract the member reads. */
+const accountSrc = fs.readFileSync(path.join(__dirname, "account.js"), "utf8");
+assert.ok(accountSrc.includes("saves itself here"),
+  "empty-readings copy names the automatic save");
+
+/* The surface entries route here with the flow in the hash (Mosaic,
+ * Dec 31, 2026, 19:45 CST): #login opens on the sign-in box, #signup
+ * on the create box — the two boxes carry the ids the router looks
+ * for, and the router runs on render and on hashchange. */
+assert.ok(accountSrc.includes('id="acct-login-box"'), "sign-in box carries its route id");
+assert.ok(accountSrc.includes('id="acct-signup-box"'), "create box carries its route id");
+assert.ok(accountSrc.includes("openFlowFromHash"), "the hash router exists");
+assert.ok(accountSrc.includes('"#login"') && accountSrc.includes('"#signup"'),
+  "the router knows both flows");
+
+/* Sign up ASKS FOR THE BIRTHDAY (Mosaic, Dec 31, 2026, 19:46 CST):
+ * the create flow names the birthday in its opening copy and carries
+ * it as a visible, labeled field in the profile step — the order is
+ * age group, then handle + birthday, then email for the code — and
+ * the login path's set-once completion asks for it too when a
+ * profile has none. */
+assert.ok(accountSrc.includes("Sign up asks for your birthday"),
+  "create box names the birthday ask up front");
+assert.ok(accountSrc.includes("No account is created without the birthday"),
+  "create box states the birthday is required");
+assert.ok(accountSrc.includes('<label>Birthday (date of birth) <input id="acct-dob" type="date"></label>'),
+  "signup carries the visible, labeled birthday field");
+assert.ok(accountSrc.includes('<label>Birthday (date of birth) <input id="prof-dob" type="date"></label>'),
+  "the set-once completion asks for the birthday too");
+assert.ok(accountSrc.indexOf('id="acct-age-block"') < accountSrc.indexOf('id="acct-dob"'),
+  "the age step comes before the birthday field");
+assert.ok(accountSrc.indexOf('id="acct-dob"') < accountSrc.indexOf('id="acct-create"'),
+  "the birthday is collected before the email step");
+
+console.log("account.test.js OK");

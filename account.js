@@ -342,8 +342,9 @@
         state.readings = (lr.data && lr.data.readings) || [];
         var list = state.readings.length
           ? state.readings.map(readingCard).join("")
-          : '<p class="muted">No saved readings yet. When you buy a Council of Masters ' +
-            'reading, its page offers to save it here.</p>';
+          : '<p class="muted">No saved readings yet. A Council of Masters reading bought ' +
+            'while you are signed in saves itself here; bought signed out, its page offers ' +
+            'the save here.</p>';
         app.innerHTML =
           profileHtml(state.profile, state.member, r.data.email) +
           '<div class="doctrine-box"><p class="verdict-label">Your saved readings</p>' +
