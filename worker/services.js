@@ -108,9 +108,14 @@ function validateEmail(email) {
  * its timeout and the doubt fallback ("show the app") fired — the
  * gate never bounced anyone. The decision now ALSO lives here, at
  * the edge, where there is no race: when the zone route for the
- * bare root (added in the dashboard, separately) sends
+ * apex (fatedaily.app/*, added in the dashboard, separately) sends
  * fatedaily.app/ to this Worker, the fd_forum session cookie is
- * checked against D1 before anything is served.
+ * checked against D1 before anything is served. (The route is a
+ * wildcard because the bare-root pattern matches only a queryless
+ * URL — a tagged root link never reached the gate until it was
+ * widened; the fetch handler passes every non-API apex path
+ * through to the origin, so the wider route changes nothing for
+ * the site's pages.)
  *
  * The safety rule outranks the gate: the home page must never
  * break. Only a DEFINITIVE signed-out answer redirects; a valid
@@ -262,10 +267,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     bindForumMail(env);
-    /* The edge landing gate: only the bare root of the apex host,
-     * which reaches this Worker solely through the zone route added
-     * for it. Everything else — the /api door, the workers.dev
-     * origin, every other path — flows on untouched below. */
+    /* The edge landing gate: only the bare root of the apex host
+     * is decided here. The apex reaches this Worker through the
+     * fatedaily.app/* zone route; every other apex path flows on
+     * below and is passed through to the Pages origin at the end
+     * of the handler, untouched. */
     if (isApexRoot(request, url)) {
       return handleRootGate(request, env, url);
     }
@@ -368,6 +374,27 @@ export default {
           at: new Date().toISOString()
         }));
         return json({ stored: true });
+      }
+      /* The apex host is a website first. The zone route for the
+       * root was widened to fatedaily.app/* because the bare-root
+       * pattern matches only a queryless URL — a tagged root link
+       * (Perplexity's catch) never reached the gate at all. With
+       * the widened route, EVERY apex path arrives here, so any
+       * apex path that is not this Worker's own surface (and not
+       * the /api door, whose unknown paths keep the API's honest
+       * 404) belongs to the Pages origin and is passed through to
+       * it, exactly as a direct visit is served. The API's own
+       * hosts (workers.dev) keep the plain 404 below. */
+      const onApiDoor = url.pathname === "/api" || url.pathname.startsWith("/api/");
+      if (url.hostname === APEX_HOST && !onApiDoor) {
+        try {
+          return await serveHome(request);
+        } catch (e) {
+          return new Response("fatedaily.app is having a moment — please try again shortly.", {
+            status: 502,
+            headers: { "content-type": "text/plain; charset=utf-8" }
+          });
+        }
       }
       return json({ error: "not found" }, 404);
     } catch (e) {
