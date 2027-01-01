@@ -299,6 +299,37 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  /* Guest arrivals (item 15, Perplexity via Dot's checklist,
+   * Dec 31, 2026, 22:13 CST): a visitor who came in through the
+   * guest door (the fd_guest cookie is set) already declined the
+   * account once — the hero does not greet them with the big
+   * Log in / Create account buttons again. For guest arrivals
+   * ONLY, the hero account spot starts with "What is this
+   * about?" leading into the Empire overview. Direct arrivals
+   * keep the ruled login-first surface untouched, and a signed-in
+   * member's swap (showMember) outranks this one. */
+  function hasGuestCookie() {
+    try {
+      var parts = String(document.cookie || "").split(";");
+      for (var i = 0; i < parts.length; i++) {
+        var eq = parts[i].indexOf("=");
+        if (eq < 0) continue;
+        if (parts[i].slice(0, eq).replace(/^\s+|\s+$/g, "") === "fd_guest" &&
+            parts[i].slice(eq + 1).replace(/^\s+|\s+$/g, "") === "1") return true;
+      }
+    } catch (e) { /* unreadable cookie — not a guest arrival */ }
+    return false;
+  }
+  function showGuest() {
+    var hero = document.getElementById("hero-account");
+    if (!hero) return;
+    hero.innerHTML = '<a class="btn btn-gold" href="#empire">What is this about?</a>' +
+      '<p class="hero-account-note">Choose a topic. Then pick your sign or draw a tarot card.</p>';
+  }
+  function onSession(sess) {
+    if (sess && sess.signedIn && sess.member) { showMember(sess); return; }
+    if (hasGuestCookie()) showGuest();
+  }
   function showMember(sess) {
     if (!sess || !sess.signedIn || !sess.member) return;
     var handle = sess.member.handle || "";
@@ -341,9 +372,9 @@
   function run() {
     if (typeof window !== "undefined" && window.FateSession &&
         typeof window.FateSession.onReady === "function") {
-      window.FateSession.onReady(showMember);
+      window.FateSession.onReady(onSession);
     } else {
-      probe().then(showMember).catch(function () {});
+      probe().then(onSession).catch(function () {});
     }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);

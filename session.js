@@ -93,6 +93,35 @@
     return out;
   }
 
+  /* The chart-prefill decision, in one place (Dot's correction,
+   * Dec 31, 2026, 21:02 CST — Astra found it live): the old
+   * prefill filled the member's birth time and birthplace into a
+   * chart form that already carried SOMEONE ELSE'S birth date, and
+   * it set the city select outright — replacing a city the visitor
+   * had chosen — so one person's chart was cast with another
+   * person's details. The rules now:
+   *   - Nothing fills without the profile's own birthday to check
+   *     against: no birthday on the account, no prefill.
+   *   - A birth date already in the form that is NOT the member's
+   *     birthday means the chart is someone else's: nothing fills.
+   *   - A field fills only while it is still empty — a typed time
+   *     is never overwritten, and a city the visitor chose (the
+   *     select's change flag) is never replaced.
+   * form: { dateValue, timeValue, cityTouched } — the form's state
+   * at the moment the session answer lands. Returns the values to
+   * fill ("" = leave the field alone). */
+  function chartPrefillPlan(vals, form) {
+    var none = { birthDate: "", birthTime: "", placeName: "" };
+    if (!vals || !vals.birthDate) return none;
+    var formDate = form && form.dateValue ? String(form.dateValue) : "";
+    if (formDate && formDate !== vals.birthDate) return none;
+    return {
+      birthDate: formDate ? "" : vals.birthDate,
+      birthTime: form && !form.timeValue ? (vals.birthTime || "") : "",
+      placeName: form && !form.cityTouched ? (vals.placeName || "") : ""
+    };
+  }
+
   /* The write-back decision, in one place: a reading may fill the
    * profile ONLY when the profile's birthday is still unset (the
    * set-once lock), the reading is a "Myself" reading (focus
@@ -133,6 +162,7 @@
     SERVICES_URL: SERVICES_URL, SIGN_NAMES: SIGN_NAMES,
     parseDob: parseDob, sunSignId: sunSignId,
     profileFormValues: profileFormValues,
+    chartPrefillPlan: chartPrefillPlan,
     writeBackBody: writeBackBody, normalizeStatus: normalizeStatus
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -271,30 +301,43 @@
     prefillChart(sess);
   }
 
-  /* The chart form prefills from the profile, labeled: only fields
-   * still empty are filled, and the note names what came from the
-   * account. The chart is always cast from what the form says. */
+  /* The chart form prefills from the profile, labeled — under the
+   * boundaries chartPrefillPlan decides (see its note): the
+   * member's own chart only, empty fields only, a chosen city
+   * never replaced. The chart is always cast from what the form
+   * says. */
+  var chartFilled = null; /* { time, cityIdx } — what WE filled */
   function prefillChart(sess) {
     var form = document.getElementById("chart-form");
     if (!form || !sess.profile) return;
     var vals = profileFormValues(sess.profile, pagePlaces(),
       sess.sign ? sess.sign.id : "");
-    var filled = [];
     var dateEl = document.getElementById("chart-date");
-    if (dateEl && !dateEl.value && vals.birthDate) {
-      dateEl.value = vals.birthDate;
+    var timeEl = document.getElementById("chart-time");
+    var cityEl = document.getElementById("chart-city");
+    if (!dateEl) return;
+    var plan = chartPrefillPlan(vals, {
+      dateValue: dateEl.value || "",
+      timeValue: timeEl ? timeEl.value || "" : "",
+      cityTouched: !!(cityEl && cityEl.getAttribute &&
+        cityEl.getAttribute("data-touched") === "1")
+    });
+    var filled = [];
+    if (plan.birthDate) {
+      dateEl.value = plan.birthDate;
       filled.push("birth date");
     }
-    var timeEl = document.getElementById("chart-time");
-    if (timeEl && !timeEl.value && vals.birthTime) {
-      timeEl.value = vals.birthTime;
+    chartFilled = { time: "", cityIdx: "" };
+    if (plan.birthTime && timeEl) {
+      timeEl.value = plan.birthTime;
+      chartFilled.time = plan.birthTime;
       filled.push("birth time");
     }
-    var cityEl = document.getElementById("chart-city");
-    if (cityEl && vals.placeName && pagePlaces()) {
-      var idx = pagePlaces().indexOfName(vals.placeName);
+    if (plan.placeName && cityEl && pagePlaces()) {
+      var idx = pagePlaces().indexOfName(plan.placeName);
       if (idx >= 0) {
         cityEl.value = String(idx);
+        chartFilled.cityIdx = String(idx);
         /* The change event matters: chart.js treats a fired change
          * as the visitor's own pick (it marks the select touched
          * and syncs the custom-place block), so the stored place
@@ -315,6 +358,47 @@
           " — change anything; the chart is cast from what the form says.";
         note.hidden = false;
       }
+    }
+    /* The mix can also arrive the other way round: the member's
+     * own time and place are filled first, and THEN a different
+     * birth date is typed — the chart is now someone else's, and
+     * the account's details must not ride along. When the date
+     * stops matching the profile birthday, take back exactly what
+     * this prefill put in (fields the visitor has since edited
+     * are theirs and stay). */
+    if ((chartFilled.time || chartFilled.cityIdx) &&
+        dateEl.getAttribute("data-acct-watch") !== "1") {
+      dateEl.setAttribute("data-acct-watch", "1");
+      dateEl.addEventListener("change", function () {
+        if (!chartFilled) return;
+        if (dateEl.value === vals.birthDate) return;
+        var took = [];
+        if (chartFilled.time && timeEl && timeEl.value === chartFilled.time) {
+          timeEl.value = "";
+          took.push("birth time");
+        }
+        if (chartFilled.cityIdx && cityEl &&
+            cityEl.value === chartFilled.cityIdx) {
+          cityEl.value = "0";
+          try {
+            if (cityEl.dispatchEvent && typeof Event === "function") {
+              cityEl.dispatchEvent(new Event("change"));
+            }
+          } catch (e) { /* the value is reset either way */ }
+          cityEl.removeAttribute("data-touched");
+          took.push("birthplace");
+        }
+        chartFilled = { time: "", cityIdx: "" };
+        if (took.length) {
+          var n2 = document.getElementById("chart-profile-note");
+          if (n2) {
+            n2.textContent = "That date is not your account's birthday, so " +
+              "your account's " + took.join(" and ") + " came back out — " +
+              "add this person's own, if you know them.";
+            n2.hidden = false;
+          }
+        }
+      });
     }
   }
 

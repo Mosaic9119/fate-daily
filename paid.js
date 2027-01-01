@@ -473,6 +473,32 @@
     };
   }
 
+  /* May the signed-in member's profile fill THIS order's form?
+   * Dot's correction (Dec 31, 2026, 21:02 CST — Astra found it
+   * live on the reading page too): on an order carrying someone
+   * else's birth date, the member's birth time, place AND SIGN
+   * filled the change-your-details form — the shown reading was
+   * the order's own, but the mix bit on submit, and the
+   * re-personalized reading came out built from two people's
+   * details. The gate, one place:
+   *   - The order carries a birth date: the profile may fill
+   *     only when that date IS the member's own birthday.
+   *   - The order names another person (a person on their
+   *     mind): the member's details never fill it.
+   *   - Otherwise (the member's own fresh order, nothing about
+   *     another person in it): the profile may fill the blanks.
+   * The order's own values always win either way — this gate
+   * only decides whether the profile is offered at all. */
+  function profileFillAllowed(record, pv) {
+    if (!pv) return false;
+    if (!pv.birthDate && !pv.birthTime && !pv.placeName && !pv.sign) return false;
+    if (record && record.birthDate) {
+      return !!pv.birthDate && record.birthDate === pv.birthDate;
+    }
+    if (record && record.person) return false;
+    return true;
+  }
+
   /* Sign-based six masters, personalized to sign + question/person.
      Used when no birth date was given; chart-based readings (real computed
      placements via FateGreats) replace these when a birth date exists. */
@@ -484,8 +510,45 @@
     "Abu Ma'shar": "Great Introduction — natures and dignities; On the Great Conjunctions — the great cycles",
     "William Lilly": "Christian Astrology, Book I — significators and dignities; Book II, chapters XIX–XXI — judgment of questions"
   };
+  var SIGN_WORK = {
+    "Ptolemy": "Tetrabiblos, 2nd century",
+    "Vettius Valens": "Anthologies, 2nd century",
+    "Dorotheus of Sidon": "Verse manual, 1st century",
+    "Manilius": "Astronomica, 1st century",
+    "Abu Ma'shar": "Great Introduction, 9th century",
+    "William Lilly": "Christian Astrology, 1647"
+  };
+  var SIGN_METHOD = {
+    "Ptolemy": "Natural causes: temperament, element, benefic and malefic condition",
+    "Vettius Valens": "Fate and lived cases: lot, profection, time-lords",
+    "Dorotheus of Sidon": "Houses and elections: choosing the right moment to begin",
+    "Manilius": "The woven cosmos: signs as fates in an ordered whole",
+    "Abu Ma'shar": "Cycles and conjunctions: the long rhythm behind a day",
+    "William Lilly": "Horary judgment: significators and a direct answer"
+  };
+  /* No sign and no birth date: the sign-based masters must not
+   * silently read as Capricorn (the old default) — each one says
+   * plainly what he is working from, which is nothing but the
+   * question, and names what his method would need. */
+  function noSignMasters(d) {
+    var q = d.question || (d.focusLabel ? d.focusLabel.toLowerCase() : "your question");
+    function entry(name, reading) {
+      return { name: name, work: SIGN_WORK[name], source: SIGN_SOURCE[name],
+        method: SIGN_METHOD[name], reading: reading };
+    }
+    return [
+      entry("Ptolemy", "No sign and no birth date were given, so there is no temperament for Ptolemy to read. His method starts from the native's sign and the planets' natures; with neither supplied, the honest content of this reading is the limit itself. On " + q + ", nothing in his manner can be said until the reading is given a sign — or a birth date, for a computed chart."),
+      entry("Vettius Valens", "Valens reads a nativity: lots, profections and time-lords cast from a birth chart and an age. This reading carries neither, so no allotment can be named and no timing promised in his manner. What his method asks for first is the birth date itself; until it is given, " + q + " stays unjudged here — deliberately, not by omission."),
+      entry("Dorotheus of Sidon", "Dorotheus elects the hour to begin — but an election is chosen against a nativity and a question's own chart, and this reading holds neither a sign nor a birth date. His counsel at this limit is the discipline, not a date: do not begin " + q + " in haste, and give the reading a sign or a birth date before asking it for a beginning."),
+      entry("Manilius", "Manilius weaves a life into the twelve places of a cast chart. With no sign and no birth date there is no thread placed in the weave for him to follow. His part of this reading is therefore the honest one: the pattern cannot be shown until the chart exists — a sign names the thread's colour, a birth date casts the whole cloth."),
+      entry("Abu Ma'shar", "Abu Ma'shar reads a life inside the great cycles, judged from the nativity's own turning points. No sign and no birth date were given, so no cycle can honestly be said to govern " + q + ". His counsel survives the limit: judge a setback by the longer period once the period can actually be computed — and not before."),
+      entry("William Lilly", "Lilly judges from a chart cast for the moment of the question; its houses appoint the significators, and a Sun sign alone appoints none. This reading has neither a question chart nor even a sign, so no significator can be named and no judgment given in his name. What his method requires is stated instead: a chart — of the question, or of the birth — before an answer.")
+    ];
+  }
+
   function signMasters(d) {
-    var m = SIGN_META[d.sign] || SIGN_META.capricorn;
+    var m = SIGN_META[d.sign] || null;
+    if (!m) return noSignMasters(d);
     var who = d.person ? d.person : "you";
     var q = d.question || (d.focusLabel ? d.focusLabel.toLowerCase() : "your question");
     var other = d.otherSign ? SIGN_META[d.otherSign] : null;
@@ -522,10 +585,9 @@
           " compounds across a cycle; " + m.shadow + " is how a good cycle gets wasted. Small deeds, honestly repeated, are his arithmetic." },
       { name:"William Lilly", source: SIGN_SOURCE["William Lilly"], work:"Christian Astrology, 1647",
         method:"Horary judgment: significators and a direct answer",
-        reading:"Lilly judges the question as asked: " + q + ". You are signified by " + m.ruler +
-          ", ruler of " + m.name + (other ? ", and " + who + " by " + other.ruler + ", ruler of " + other.name : "") +
-          ". His judgment is practical — if the significators apply to each other, proceed and put it in writing; if they separate, do not chase what is leaving. Either way he forbids the middle swamp of " +
-          m.shadow + ". Ask once, clearly, then act on the answer you actually received." }
+        reading:"Lilly judges questions from a chart cast for the moment of asking: its houses appoint the significators, and a Sun sign alone appoints none. No chart was cast for this reading, so no significator can be named for " +
+          who + " and no judgment of application or separation can honestly be given in his name — the limit is stated instead of dressed up as a judgment. What his method requires is a chart: of the question, or of the birth. His practical counsel survives the limit — ask once, clearly, put it in writing where it matters, and do not chase what is leaving; " +
+          m.shadow + " is the middle swamp he forbids." }
     ];
   }
 
@@ -540,8 +602,12 @@
   ];
 
   function modernReading(d) {
-    var m = SIGN_META[d.sign] || SIGN_META.capricorn;
+    var m = SIGN_META[d.sign] || null;
     var q = d.question || (d.focusLabel ? d.focusLabel.toLowerCase() : "your question");
+    if (!m) {
+      return "Modern doctrine reads patterns, and a pattern needs something to read. No sign and no birth date were given for this reading, so there is no pattern to name — only the question itself: " +
+        q + ". Add a sign, or a birth date for a computed chart, and the modern reading can point at the repeating move and the one honest change to test it against.";
+    }
     return "Modern doctrine reads the same " + m.name + " pattern as learned, not allotted. On " + q +
       ", the repeating move is " + m.shadow + " — and a pattern you can name is a pattern you can interrupt. " +
       "Your strength, " + m.gift + ", works best when it is chosen on purpose instead of run on autopilot. " +
@@ -643,7 +709,11 @@
         placeMissing: chart.placeMissing, placeName: d.placeName || "" };
     }
     if (!masters) {
-      if (!d.sign) d.sign = "capricorn";
+      /* No silent default sign (Astra's honesty standard, Dec 31,
+       * 2026): a record with no sign used to be read as Capricorn
+       * without saying so. signMasters now answers for the missing
+       * sign plainly — each master states what he is working from
+       * and what his method would need. */
       masters = signMasters(d);
     }
     var tarot = null;
@@ -659,7 +729,7 @@
         var tarotOpts = {
           reversed: reversed,
           question: d.question || d.focusLabel || "",
-          person: d.person || (d.sign ? SIGN_META[d.sign].name : ""),
+          person: d.person || (d.sign && SIGN_META[d.sign] ? SIGN_META[d.sign].name : ""),
           /* The eight masters read the card as DRAWN: a saved card
              speaks for its draw date (cardDate), not for the day the
              order was bought — the two dates are separate facts
@@ -715,7 +785,7 @@
     }
     return {
       data: d, date: today, basis: basis, chart: chart, dossier: dossier,
-      signName: d.sign ? SIGN_META[d.sign].name : "",
+      signName: d.sign && SIGN_META[d.sign] ? SIGN_META[d.sign].name : "",
       masters: masters, consensus: consensus,
       modern: modernReading(d),
       doctrineMap: DOCTRINE_MAP, tarot: tarot, forecast: forecast
@@ -919,6 +989,70 @@
     }
     return out;
   }
+  /* The pre-payment summary (Astra's ask, relayed in Dot's list,
+   * Dec 31, 2026): beside the checkout button the buyer sees —
+   * and can edit — the sign, the question, the card, and which
+   * birth details are missing, BEFORE paying. Two pure pieces:
+   *
+   * checkoutPreview(draft, gathered, edits): the record the order
+   * will carry, as the summary shows it — the page gather wins
+   * where it carries a value, the current draft otherwise, and
+   * the summary's own edits last. Plus the missing-birth list,
+   * computed from the same record: no birth date at all names
+   * just that (a computed chart needs it); a date without a time
+   * or a place names those.
+   *
+   * applySummaryEdits(record, edits): an edit the buyer made in
+   * the summary IS what the order carries — applied over the
+   * saved draft at checkout, blanks included (clearing the
+   * question in the summary clears it in the order; the draft
+   * merge's blank-skipping must not resurrect it). A changed card
+   * is the buyer's own pick from that moment: its deck id is
+   * recomputed by buildReading and its draw date is today. */
+  var SUMMARY_FIELDS = ["sign", "focus", "focusLabel", "question", "person",
+    "cardName", "reversed", "birthDate", "birthTime", "placeName"];
+  function applySummaryEdits(record, edits) {
+    var out = Object.assign({}, record || {});
+    if (!edits) return out;
+    ["sign", "focus", "question", "person", "cardName", "reversed"]
+      .forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(edits, k)) out[k] = edits[k];
+      });
+    if (Object.prototype.hasOwnProperty.call(edits, "focus")) {
+      out.focusLabel = FOCUS_LABEL[out.focus] || "";
+    }
+    if (Object.prototype.hasOwnProperty.call(edits, "cardName") &&
+        edits.cardName !== (record && record.cardName)) {
+      out.cardId = null;
+      out.cardDate = todayStr();
+    }
+    return normalize(out);
+  }
+  function checkoutPreview(draft, gathered, edits) {
+    var eff = {};
+    SUMMARY_FIELDS.forEach(function (k) {
+      var g = gathered ? gathered[k] : undefined;
+      eff[k] = (g !== "" && g != null && g !== false)
+        ? g : (draft ? draft[k] : undefined);
+    });
+    eff = applySummaryEdits(eff, edits);
+    var missing = [];
+    if (!eff.birthDate) missing.push("birth date");
+    else {
+      if (!eff.birthTime) missing.push("birth time");
+      if (!eff.placeName) missing.push("birthplace");
+    }
+    return {
+      sign: eff.sign || "", signName: eff.sign && SIGN_META[eff.sign]
+        ? SIGN_META[eff.sign].name : "",
+      focus: eff.focus || "", focusLabel: eff.focusLabel || "",
+      question: eff.question || "", person: eff.person || "",
+      cardName: eff.cardName || "", reversed: !!eff.reversed,
+      birthDate: eff.birthDate || "", birthTime: eff.birthTime || "",
+      placeName: eff.placeName || "", missingBirth: missing
+    };
+  }
+
   function trackStage(name) {
     try {
       if (typeof window !== "undefined" && window.FateAnalytics) {
@@ -1014,9 +1148,90 @@
    * idempotency would need the verify Worker's /checkout to accept
    * a key; the Worker is untouched, so this is the client half.) */
   var pendingCheckout = null;
+
+  /* The summary's edits, held from the buyer's own hand in the
+   * summary boxes (see checkoutPreview): applied over the saved
+   * draft in the click handler below, so what the summary shows
+   * at tap time is what the order carries. */
+  var summaryEdits = {};
+  function summaryDeckNames() {
+    try {
+      var deck = typeof TAROT_DECK !== "undefined" ? TAROT_DECK : null;
+      if (!deck || !deck.length) return [];
+      return deck.map(function (c) { return c && c.name; })
+        .filter(function (n) { return !!n; });
+    } catch (e) { return []; }
+  }
+  function renderCheckoutSummaries(exceptHost) {
+    if (typeof document === "undefined" || !document.querySelectorAll) return;
+    var hosts = document.querySelectorAll("[data-checkout-summary]");
+    if (!hosts.length) return;
+    var pv = checkoutPreview(load(), gatherFromPage(), summaryEdits);
+    var signOpts = '<option value="">Not set</option>' + SIGNS.map(function (s) {
+      return '<option value="' + s + '"' + (pv.sign === s ? " selected" : "") + '>' +
+        SIGN_META[s].name + '</option>';
+    }).join("");
+    var focusOpts = Object.keys(FOCUS_LABEL).map(function (f) {
+      return '<option value="' + f + '"' + (pv.focus === f ? " selected" : "") + '>' +
+        FOCUS_LABEL[f] + '</option>';
+    }).join("");
+    var cardOpts = '<option value="">Drawn for me when the reading opens</option>' +
+      summaryDeckNames().map(function (n) {
+        return '<option value="' + esc(n) + '"' +
+          (pv.cardName === n ? " selected" : "") + '>' + esc(n) + '</option>';
+      }).join("");
+    var birthLine = pv.birthDate
+      ? "Birth details: date " + pv.birthDate +
+        (pv.birthTime ? " · time " + pv.birthTime : "") +
+        (pv.placeName ? " · " + pv.placeName : "") +
+        (pv.missingBirth.length
+          ? " — missing: " + pv.missingBirth.join(", ") + "."
+          : " — all given.")
+      : "Birth details: none given — missing: birth date. Without it the " +
+        "reading works from your sign alone; add your birth details in the " +
+        "chart form on this page for a computed chart, and this summary updates.";
+    var html =
+      '<div class="checkout-summary"><p class="verdict-label">Before you pay — what this order carries</p>' +
+      '<label>Your sign <select data-sum="sign">' + signOpts + '</select></label>' +
+      '<label>What it is about <select data-sum="focus">' + focusOpts + '</select></label>' +
+      '<label>Your question <input type="text" data-sum="question" maxlength="300" value="' +
+        esc(pv.question) + '" placeholder="In your own words (optional)"></label>' +
+      '<label>Person on your mind <input type="text" data-sum="person" maxlength="80" value="' +
+        esc(pv.person) + '" placeholder="(optional)"></label>' +
+      '<label>Your card <select data-sum="cardName">' + cardOpts + '</select></label>' +
+      '<label><input type="checkbox" data-sum="reversed"' + (pv.reversed ? " checked" : "") +
+        (pv.cardName ? "" : " disabled") + '> Card reversed</label>' +
+      '<p class="tiny">' + esc(birthLine) + '</p>' +
+      '<p class="tiny">Edits here are what the reading is built from — check them before the button.</p></div>';
+    Array.prototype.forEach.call(hosts, function (host) {
+      if (host === exceptHost) return;
+      host.innerHTML = html;
+      host.querySelectorAll("[data-sum]").forEach(function (input) {
+        input.addEventListener("change", function () {
+          var k = input.getAttribute("data-sum");
+          summaryEdits[k] = input.type === "checkbox" ? !!input.checked : input.value;
+          renderCheckoutSummaries(host);
+        });
+      });
+    });
+  }
+
   function initCheckout() {
     if (typeof document === "undefined") return;
     resetStuckCheckoutButtons();
+    renderCheckoutSummaries();
+    if (document.addEventListener) {
+      /* The gather changes as the page's own forms change — keep
+       * the summary beside the button honest about what the order
+       * will carry. Changes inside a summary box re-render the
+       * OTHER boxes only (the wiring above), never the one being
+       * edited. */
+      document.addEventListener("change", function (ev) {
+        var t = ev.target;
+        if (t && t.closest && t.closest("[data-checkout-summary]")) return;
+        renderCheckoutSummaries();
+      });
+    }
     if (typeof window !== "undefined" && window.addEventListener) {
       window.addEventListener("pageshow", resetStuckCheckoutButtons);
       window.addEventListener("pagehide", function () {
@@ -1055,6 +1270,19 @@
       var savedDraft = save(gatherFromPage(), retryAttempt
         ? { checkout: true, resumeOrder: true }
         : { checkout: true });
+      /* The pre-payment summary's edits are the buyer's last word
+       * before paying (Astra's ask): applied over the sealed
+       * draft, identity intact, and written back to the draft's
+       * own key — so the snapshot bound to the Stripe session
+       * below, and the reading built from it, carry exactly what
+       * the summary showed. */
+      if (savedDraft && Object.keys(summaryEdits).length) {
+        savedDraft = applySummaryEdits(savedDraft, summaryEdits);
+        var sBack = storage();
+        if (sBack) {
+          try { sBack.setItem(KEY, JSON.stringify(savedDraft)); } catch (e) {}
+        }
+      }
       if (!retryAttempt) {
         /* A new purchase spends any earlier attempt's URL: it can
            never be re-offered against the new order's draft. */
@@ -1413,9 +1641,59 @@
         });
       });
     }
+    /* The two signed-out flows keep COMPLETELY separate state —
+     * the same separation account.js carries, and for the same
+     * reason (item 14a, Astra's reproduction, Dec 31, 2026,
+     * 22:17 CST): this panel used to run both flows through ONE
+     * email box and one shared state, so a pending creation grant
+     * rode along on whatever code request the box sent next —
+     * including a sign-in attempt under a different email. Now:
+     * the sign-in box's request NEVER carries a grant, each flow
+     * verifies against its OWN email, the create flow's email
+     * step lives inside the create box, and switching flows hides
+     * and resets the other box and clears its state; a late
+     * answer for an abandoned flow is ignored (panelEpoch). */
+    var panelSignup = { grant: null, agePass: null, email: "" };
+    var panelLogin = { email: "" };
+    var panelEpoch = 0;
+    var panelFlow = "login";
+    function clearPanelSignup() { panelSignup.grant = null; panelSignup.agePass = null; panelSignup.email = ""; }
+    function clearPanelLogin() { panelLogin.email = ""; }
+    function panelNote(id, msg) {
+      var n = document.getElementById(id);
+      if (n) n.textContent = msg || "";
+    }
+    function resetPanelBlocks(which) {
+      if (which === "signup") {
+        var ab = document.getElementById("acct-age-block");
+        var pb = document.getElementById("acct-profile-block");
+        var eb = document.getElementById("acct-email-block");
+        var s2 = document.getElementById("acct-su-step2");
+        if (ab) ab.hidden = false;
+        if (pb) pb.hidden = true;
+        if (eb) eb.hidden = true;
+        if (s2) s2.hidden = true;
+        panelNote("acct-age-note", ""); panelNote("acct-create-note", "");
+        panelNote("acct-su-note", "");
+      } else {
+        var st2 = document.getElementById("acct-step2");
+        if (st2) st2.hidden = true;
+        panelNote("acct-note", "");
+      }
+    }
+    function showPanelFlow(which) {
+      panelEpoch++;
+      panelFlow = which;
+      if (which === "signup") clearPanelLogin(); else clearPanelSignup();
+      var su = document.getElementById("acct-signup-box");
+      var li = document.getElementById("acct-login-box");
+      if (su) su.hidden = which !== "signup";
+      if (li) li.hidden = which !== "login";
+      resetPanelBlocks(which === "signup" ? "login" : "signup");
+    }
     function renderSignedOut() {
       host.innerHTML =
-        '<div class="doctrine-box"><p class="verdict-label">Keep this reading</p>' +
+        '<div class="doctrine-box" id="acct-login-box"><p class="verdict-label">Keep this reading</p>' +
         '<p class="muted">Right now this reading lives on this device. Save it to your ' +
         'account and it is yours on any screen. Sign in with a code we email you — ' +
         'no password, and a handle instead of your real name.</p>' +
@@ -1428,7 +1706,9 @@
         '<p><button type="button" class="btn btn-gold" id="acct-verify">Sign in</button></p>' +
         '</div>' +
         '<p class="tiny" id="acct-note" aria-live="polite"></p>' +
-        '<p class="muted">New here? Creating the account starts with one question — ' +
+        '<p class="tiny">New here? <a href="#signup" id="acct-to-signup">Create your account</a></p></div>' +
+        '<div class="doctrine-box" id="acct-signup-box" hidden><p class="verdict-label">Create your account</p>' +
+        '<p class="muted">Creating the account starts with one question — ' +
         'your age group. Nothing else is asked until it is answered, and an under-13 ' +
         'answer is refused on the spot: nothing is kept from it.</p>' +
         '<div id="acct-age-block">' +
@@ -1447,10 +1727,35 @@
         '<label>Date of birth <input id="acct-dob" type="date"></label>' +
         '<label>Birth time (optional) <input id="acct-btime" type="time"></label>' +
         '<label>Birthplace (optional) <input id="acct-bplace" type="text" maxlength="80" placeholder="City, region"></label>' +
-        '<p><button type="button" class="btn" id="acct-create">Create account — continue to email</button></p>' +
-        '<p class="tiny" id="acct-create-note" aria-live="polite"></p></div></div>';
+        '<p><button type="button" class="btn" id="acct-create">Continue to email</button></p>' +
+        '<p class="tiny" id="acct-create-note" aria-live="polite"></p></div>' +
+        '<div id="acct-email-block" hidden>' +
+        '<p class="muted">Last step, still in this box — your email. We send a code ' +
+        'to it, and entering the code finishes creating the account.</p>' +
+        '<label>Email <input id="acct-su-email" type="email" autocomplete="email" placeholder="you@example.com"></label>' +
+        '<p><button type="button" class="btn btn-gold" id="acct-su-send">Email me the code</button></p>' +
+        '<div id="acct-su-step2" hidden>' +
+        '<label>Code <input id="acct-su-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></label>' +
+        '<p><button type="button" class="btn btn-gold" id="acct-su-verify">Create my account</button></p>' +
+        '</div>' +
+        '<p class="tiny" id="acct-su-note" aria-live="polite"></p></div>' +
+        '<p class="tiny">Already have an account? <a href="#login" id="acct-to-login">Sign in</a></p></div>';
+      panelFlow = "login";
+      panelEpoch++;
+      var toSignup = document.getElementById("acct-to-signup");
+      if (toSignup) toSignup.addEventListener("click", function (ev) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        showPanelFlow("signup");
+      });
+      var toLogin = document.getElementById("acct-to-login");
+      if (toLogin) toLogin.addEventListener("click", function (ev) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        showPanelFlow("login");
+      });
       var ageBtn = document.getElementById("acct-age-continue");
       if (ageBtn) ageBtn.addEventListener("click", function () {
+        if (panelFlow !== "signup") showPanelFlow("signup");
+        var ep = panelEpoch;
         var an = document.getElementById("acct-age-note");
         var picked = document.querySelector('input[name="panel-ageband"]:checked');
         if (!picked) { if (an) an.textContent = "Choose your age group to continue."; return; }
@@ -1459,13 +1764,14 @@
         accountCall("/account/auth/age-step", {
           method: "POST", body: { age_band: picked.value }
         }).then(function (r) {
+          if (ep !== panelEpoch) return; /* abandoned flow: ignore */
           ageBtn.disabled = false;
           if (r.status === 501) {
             if (an) an.textContent = "Accounts are not open yet — nothing about you was stored.";
             return;
           }
           if (r.data && r.data.ok && r.data.age_pass) {
-            state.agePass = r.data.age_pass;
+            panelSignup.agePass = r.data.age_pass;
             var ab = document.getElementById("acct-age-block");
             var pb = document.getElementById("acct-profile-block");
             if (ab) ab.hidden = true;
@@ -1474,59 +1780,72 @@
             an.textContent = (r.data && r.data.error) || "That step could not be completed.";
           }
         }).catch(function () {
+          if (ep !== panelEpoch) return;
           ageBtn.disabled = false;
           if (an) an.textContent = "Could not reach the account service just now.";
         });
       });
       var createBtn = document.getElementById("acct-create");
       if (createBtn) createBtn.addEventListener("click", function () {
+        if (panelFlow !== "signup") showPanelFlow("signup");
+        var ep = panelEpoch;
         var cn = document.getElementById("acct-create-note");
         createBtn.disabled = true;
         if (cn) cn.textContent = "Checking…";
         accountCall("/account/auth/signup-profile", {
           method: "POST",
           body: {
-            age_pass: state.agePass,
+            age_pass: panelSignup.agePass,
             handle: val("acct-handle"), dob: val("acct-dob"),
             birth_time: val("acct-btime") || undefined,
             birth_place: val("acct-bplace") || undefined
           }
         }).then(function (r) {
+          if (ep !== panelEpoch) return; /* abandoned flow: ignore */
           createBtn.disabled = false;
           if (r.status === 501) {
             if (cn) cn.textContent = "Accounts are not open yet — nothing about you was stored.";
             return;
           }
           if (r.data && r.data.ok && r.data.grant) {
-            state.grant = r.data.grant;
-            state.agePass = null;
-            if (cn) cn.textContent = "Account started. Now enter your email above and " +
-              "ask for the sign-in code — entering the code finishes creating it.";
-            var em = document.getElementById("acct-email");
+            panelSignup.grant = r.data.grant;
+            panelSignup.agePass = null;
+            if (cn) cn.textContent = "Account started — the email step is right here, in this box.";
+            var pb2 = document.getElementById("acct-profile-block");
+            var eb2 = document.getElementById("acct-email-block");
+            if (pb2) pb2.hidden = true;
+            if (eb2) eb2.hidden = false;
+            var em = document.getElementById("acct-su-email");
             if (em) em.focus();
           } else if (cn) {
             cn.textContent = (r.data && r.data.error) || "That step could not be completed.";
           }
         }).catch(function () {
+          if (ep !== panelEpoch) return;
           createBtn.disabled = false;
           if (cn) cn.textContent = "Could not reach the account service just now.";
         });
       });
       var sendBtn = document.getElementById("acct-send");
       if (sendBtn) sendBtn.addEventListener("click", function () {
+        /* Engaging sign-in abandons any half-finished sign-up
+         * (showPanelFlow clears its grant and age pass), and this
+         * request is a plain login: a creation grant is NEVER
+         * sent on a login — the exact leak item 14a names. */
+        if (panelFlow !== "login") showPanelFlow("login");
+        var ep = panelEpoch;
         var email = val("acct-email");
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           note("Enter the email address the code should go to.");
           return;
         }
-        state.email = email;
+        panelLogin.email = email;
         sendBtn.disabled = true;
         note("Sending…");
-        var body = { email: email };
-        if (state.grant) body.signup_grant = state.grant;
         accountCall("/account/auth/request-code", {
-          method: "POST", body: body
+          method: "POST", body: { email: email }
         }).then(function (r) {
+          if (ep !== panelEpoch) return; /* abandoned flow: ignore */
           sendBtn.disabled = false;
           if (r.status === 501) {
             note("Accounts are not open yet — sign-in codes can't be sent until our " +
@@ -1541,29 +1860,102 @@
             note((r.data && r.data.error) || "That code could not be sent just now.");
           }
         }).catch(function () {
+          if (ep !== panelEpoch) return;
           sendBtn.disabled = false;
           note("Could not reach the account service just now.");
         });
       });
       var verifyBtn = document.getElementById("acct-verify");
       if (verifyBtn) verifyBtn.addEventListener("click", function () {
+        if (panelFlow !== "login") showPanelFlow("login");
+        var ep = panelEpoch;
         verifyBtn.disabled = true;
         note("Signing in…");
         accountCall("/account/auth/verify", {
           method: "POST",
-          body: { email: state.email, code: val("acct-code") }
+          body: { email: panelLogin.email, code: val("acct-code") }
         }).then(function (r) {
+          if (ep !== panelEpoch) return; /* abandoned flow: ignore */
           verifyBtn.disabled = false;
           if (r.data && r.data.signed_in) {
-            state.grant = null;
+            clearPanelSignup();
+            clearPanelLogin();
             state.member = r.data.member;
             renderSignedIn();
           } else {
             note((r.data && r.data.error) || "That code did not sign you in.");
           }
         }).catch(function () {
+          if (ep !== panelEpoch) return;
           verifyBtn.disabled = false;
           note("Could not reach the account service just now.");
+        });
+      });
+      /* The create box's own email step: the code request carries
+       * the creation grant (a code request for a new email without
+       * one is refused server-side), and its verify is the step
+       * that creates the account — against the SIGN-UP's email,
+       * never the sign-in box's. */
+      var suSendBtn = document.getElementById("acct-su-send");
+      if (suSendBtn) suSendBtn.addEventListener("click", function () {
+        if (panelFlow !== "signup") showPanelFlow("signup");
+        var ep = panelEpoch;
+        var email = val("acct-su-email");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          panelNote("acct-su-note", "Enter the email address the code should go to.");
+          return;
+        }
+        panelSignup.email = email;
+        suSendBtn.disabled = true;
+        panelNote("acct-su-note", "Sending…");
+        accountCall("/account/auth/request-code", {
+          method: "POST",
+          body: { email: email, signup_grant: panelSignup.grant }
+        }).then(function (r) {
+          if (ep !== panelEpoch) return; /* abandoned flow: ignore */
+          suSendBtn.disabled = false;
+          if (r.status === 501) {
+            panelNote("acct-su-note", "Accounts are not open yet — sign-in codes can't be sent " +
+              "until our email key is connected. Nothing about you was stored.");
+            return;
+          }
+          if (r.data && r.data.sent) {
+            var s2 = document.getElementById("acct-su-step2");
+            if (s2) s2.hidden = false;
+            panelNote("acct-su-note", "Code sent — it works for 10 minutes.");
+          } else {
+            panelNote("acct-su-note", (r.data && r.data.error) || "That code could not be sent just now.");
+          }
+        }).catch(function () {
+          if (ep !== panelEpoch) return;
+          suSendBtn.disabled = false;
+          panelNote("acct-su-note", "Could not reach the account service just now.");
+        });
+      });
+      var suVerifyBtn = document.getElementById("acct-su-verify");
+      if (suVerifyBtn) suVerifyBtn.addEventListener("click", function () {
+        if (panelFlow !== "signup") showPanelFlow("signup");
+        var ep = panelEpoch;
+        suVerifyBtn.disabled = true;
+        panelNote("acct-su-note", "Creating your account…");
+        accountCall("/account/auth/verify", {
+          method: "POST",
+          body: { email: panelSignup.email, code: val("acct-su-code") }
+        }).then(function (r) {
+          if (ep !== panelEpoch) return; /* abandoned flow: ignore */
+          suVerifyBtn.disabled = false;
+          if (r.data && r.data.signed_in) {
+            clearPanelSignup();
+            clearPanelLogin();
+            state.member = r.data.member;
+            renderSignedIn();
+          } else {
+            panelNote("acct-su-note", (r.data && r.data.error) || "That code did not finish the account.");
+          }
+        }).catch(function () {
+          if (ep !== panelEpoch) return;
+          suVerifyBtn.disabled = false;
+          panelNote("acct-su-note", "Could not reach the account service just now.");
         });
       });
     }
@@ -1752,10 +2144,15 @@
         var filledFromAccount = [];
         if (opts && opts.session) {
           var pv = profileFormData(opts.session);
-          if (!merged.birthDate && pv.birthDate) { merged.birthDate = pv.birthDate; filledFromAccount.push("birth date"); }
-          if (!merged.birthTime && pv.birthTime) { merged.birthTime = pv.birthTime; filledFromAccount.push("birth time"); }
-          if (!merged.placeName && pv.placeName) { merged.placeName = pv.placeName; filledFromAccount.push("birthplace"); }
-          if (!merged.sign && pv.sign) { merged.sign = pv.sign; filledFromAccount.push("sign"); }
+          /* The mixing gate (profileFillAllowed): on someone
+           * else's order the profile fills NOTHING — not the time,
+           * not the place, not the sign. */
+          if (profileFillAllowed(merged, pv)) {
+            if (!merged.birthDate && pv.birthDate) { merged.birthDate = pv.birthDate; filledFromAccount.push("birth date"); }
+            if (!merged.birthTime && pv.birthTime) { merged.birthTime = pv.birthTime; filledFromAccount.push("birth time"); }
+            if (!merged.placeName && pv.placeName) { merged.placeName = pv.placeName; filledFromAccount.push("birthplace"); }
+            if (!merged.sign && pv.sign) { merged.sign = pv.sign; filledFromAccount.push("sign"); }
+          }
         }
         formHost.innerHTML =
           (filledFromAccount.length
@@ -1926,5 +2323,8 @@
     cardNameFromSelectValue: cardNameFromSelectValue,
     quizReadingPayload: quizReadingPayload,
     gatherFromPage: gatherFromPage, savedDisclosure: savedDisclosure,
+    profileFillAllowed: profileFillAllowed, initAccountSave: initAccountSave,
+    checkoutPreview: checkoutPreview, applySummaryEdits: applySummaryEdits,
+    renderCheckoutSummaries: renderCheckoutSummaries,
     modernReading: modernReading, buildReading: buildReading };
 });

@@ -1,26 +1,88 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Delete my data — Fate Daily</title><meta name="description" content="Delete my data for Fate Daily tarot and astrology app.">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete my data — Fate Daily</title>
+<meta name="description" content="Delete my data for Fate Daily tarot and astrology app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=IM+Fell+English:ital@0;1&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css"></head><body>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+</head>
+<body>
 <header class="topbar">
-  <a class="logo" href="index.html">
-    <svg class="logo-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M68 12a38 38 0 1 0 20 52A44 44 0 0 1 68 12z" fill="currentColor"/></svg>
-    Fate&nbsp;Daily
-  </a>
-</header><main id="top">
-<section class="panel" style="margin-top:32px"><p class="eyebrow">Fate Daily</p><h2>Delete my data</h2>
-<p class="tiny">Last updated: December 21, 2026</p>
-<p>Fate Daily has no user accounts and holds no server copy of your birth chart, name, or questions.</p>
-<h3>Erase on-device data</h3><p>Tap below to erase your streak, tone choice, and no-repeat history stored by this browser or app web view, then confirm. Deleting the app also removes this data.</p>
-<button class="btn btn-gold" type="button" id="erase">Delete my on-device data</button>
-<p id="erase-note" aria-live="polite"></p>
-<script>document.getElementById('erase').addEventListener('click',function(){{try{{localStorage.clear();sessionStorage.clear();}}catch(e){{}}document.getElementById('erase-note').textContent='On-device Fate Daily data erased.';}});</script>
-<h3>Subscriptions</h3><p>Deleting data does not cancel a subscription. Cancel in App Store or Google Play subscription settings.</p>
-<p>Questions: <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a></p>
-<p><a href="index.html">Back to Fate Daily</a> · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Use</a> · <a href="delete-data.html">Delete my data</a></p>
-</section></main><footer><p class="footer-logo">Fate Daily</p>
-</footer><script src="nav.js"></script>
-</body></html>
+  <a class="brand" href="index.html"><img class="brand-mark" src="assets/fate-daily-emblem-agreed.jpg" alt="" width="34" height="34"><span class="brand-name">Fate Daily</span></a>
+  <nav class="topnav"><a href="index.html">Back to Fate Daily</a></nav>
+</header>
+<main class="page legal">
+  <h1>Delete my data</h1>
+  <p class="muted">Last updated December 31, 2026</p>
+
+  <h2>Two kinds of data, two different deletions</h2>
+  <p>Fate Daily has accounts. What you hold depends on whether you have one:</p>
+  <ul>
+    <li><strong>On this device.</strong> Readings you generate, drafts of orders, and app preferences are saved in this browser or app web view, on this device only. Erasing them is below — it is immediate, and it cannot be undone.</li>
+    <li><strong>On your account.</strong> If you created an account, your profile and the readings saved to your account are held on our account service. While you are signed in, paid readings save to your account automatically. Deleting them is done from your account page, not from here: <a href="account.html">Account</a> → <em>Delete my account</em> removes your profile and your saved readings. (Content held for moderation — reports and safety holds — is kept for the periods stated in the <a href="privacy.html">Privacy Policy</a> before it is purged.)</li>
+  </ul>
+  <p><strong>Erasing this device does not delete your account.</strong> If you have an account and want it gone, delete it from the account page as well. And the other way round: deleting your account does not clear what this device holds — erase here too if you want both.</p>
+
+  <h2>Erase this device</h2>
+  <p>Nothing is erased until you have seen exactly what will go and confirmed it.</p>
+  <p><button type="button" class="btn" id="erase-start">Show me what would be erased</button></p>
+  <div id="erase-confirm" hidden>
+    <p>Confirming will erase <strong>everything Fate Daily holds on this device</strong>, including:</p>
+    <ul>
+      <li>saved readings held on this device, including the details of any paid reading (sign, question, birth details and card);</li>
+      <li>order drafts and checkout details saved on this device;</li>
+      <li>Book of Fate journal entries stored on this device;</li>
+      <li>your streak, tone choice and no-repeat history;</li>
+      <li>form details this device remembers for you (birth date, time and place entries).</li>
+    </ul>
+    <p>It will <strong>not</strong> delete your account, your account profile, or readings saved to your account — those are deleted from the <a href="account.html">account page</a>. It will not cancel anything, and it cannot be undone.</p>
+    <p>
+      <button type="button" class="btn btn-gold" id="erase-confirm-btn">Erase everything listed above</button>
+      <button type="button" class="btn" id="erase-cancel">Keep my data</button>
+    </p>
+  </div>
+  <p id="erase-done" hidden>Done — everything Fate Daily held on this device has been erased. If you also have an account, delete it from the <a href="account.html">account page</a> to remove what the account service holds.</p>
+
+  <h2>Subscriptions</h2>
+  <p>Deleting data does not cancel a subscription. Cancel in App Store or Google Play subscription settings.</p>
+  <p>Questions: <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a></p>
+</main>
+<footer class="footer">
+  <p>Fate Daily</p>
+  <p class="footer-links"><a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="delete-data.html">Delete my data</a></p>
+</footer>
+<script>
+(function () {
+  var start = document.getElementById("erase-start");
+  var box = document.getElementById("erase-confirm");
+  var confirmBtn = document.getElementById("erase-confirm-btn");
+  var cancelBtn = document.getElementById("erase-cancel");
+  var done = document.getElementById("erase-done");
+  if (!start || !box || !confirmBtn) return;
+  /* Two-step by design: the first click only NAMES what will be
+   * erased. The erase itself runs only on the explicit confirm. */
+  start.addEventListener("click", function () {
+    box.hidden = false;
+    start.hidden = true;
+  });
+  if (cancelBtn) cancelBtn.addEventListener("click", function () {
+    box.hidden = true;
+    start.hidden = false;
+  });
+  confirmBtn.addEventListener("click", function () {
+    try { localStorage.clear(); } catch (e) {}
+    try { sessionStorage.clear(); } catch (e) {}
+    box.hidden = true;
+    done.hidden = false;
+  });
+})();
+</script>
+<script src="nav.js"></script>
+</body>
+</html>

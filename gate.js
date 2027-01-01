@@ -139,6 +139,27 @@
     return false;
   }
 
+  /* In-app section hashes (Dot's list, Dec 31, 2026, item 10):
+   * a root link carrying one of these (/#pricing and its kin —
+   * the Stripe cancel return, old shared links, bookmarks) names
+   * a place INSIDE the app, not the bare landing: a flow link,
+   * left alone by this gate. The ids are index.html's own section
+   * ids. isLanding below in fact passes EVERY hash but the bare
+   * ones — this named list exists for the other half of the fix:
+   * the edge gate cannot see fragments at all (they never reach a
+   * server), so a /#pricing arrival is 302'd to account.html with
+   * the fragment riding along, and account.js rescues exactly
+   * these named sections through the guest door. "#top" is not
+   * one: it is the logo's own anchor on the bare home page. */
+  var SECTION_HASHES = {};
+  ["#verdict", "#pricing", "#greats", "#chart", "#compare", "#daily",
+   "#trust", "#archives", "#book-of-fate", "#ask-today-card",
+   "#compat", "#council", "#spreads", "#synthesis"
+  ].forEach(function (h) { SECTION_HASHES[h] = true; });
+  function isFlowHash(hash) {
+    return SECTION_HASHES[String(hash || "")] === true;
+  }
+
   /* The bare landing: the root path, at the top of the page, with
    * a landing query (none, or click tags only). "#top" is the
    * logo's own anchor for the top of the home page — the landing
@@ -165,7 +186,8 @@
     SERVICES_URL: SERVICES_URL, TIMEOUT_MS: TIMEOUT_MS,
     BYPASS_KEY: BYPASS_KEY, isLanding: isLanding, decide: decide,
     classifyQuery: classifyQuery, isTrackingParam: isTrackingParam,
-    parseQuery: parseQuery, hasGuestCookie: hasGuestCookie
+    parseQuery: parseQuery, hasGuestCookie: hasGuestCookie,
+    SECTION_HASHES: SECTION_HASHES, isFlowHash: isFlowHash
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root) root.FateGate = api;

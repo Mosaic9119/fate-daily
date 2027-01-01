@@ -143,7 +143,7 @@
   var app = document.getElementById("account-app");
   if (!app) return;
   var readingHost = document.getElementById("account-reading");
-  var state = { member: null, readings: [], profile: null };
+  var state = { member: null, readings: [], profile: null, dobCorrection: null };
   /* The two signed-out flows keep COMPLETELY separate state —
    * email, code step, age pass, creation grant (Astra's successor
    * check, Dec 31, 2026, 21:02 CST). They used to share one
@@ -162,6 +162,75 @@
   function clearSignup() { signup.grant = null; signup.agePass = null; signup.email = ""; }
   function clearLogin() { login.email = ""; }
 
+  /* Which flow is on stage (Astra's recheck leftovers, Dec 31,
+   * 2026, 22:04 CST — the state separation above was confirmed
+   * fixed; two presentation leftovers remained):
+   * (a) Switching flows must hide AND reset the other flow's box,
+   *     not just clear its state — an abandoned sign-up's later
+   *     steps must not sit visible beside the sign-in box.
+   * (b) A slow answer for an abandoned flow must be ignored: each
+   *     switch bumps flowEpoch, every async handler captures the
+   *     epoch at click time, and a response that lands after the
+   *     epoch moved writes nothing — no unhidden steps, no notes,
+   *     no state.
+   * showFlow is the one door between the flows: the switch links,
+   * the hash entries, and engaging a flow's own first button all
+   * pass through it. */
+  var flowEpoch = 0;
+  var currentFlow = "signup";
+  function setNote(id, text) {
+    var n = document.getElementById(id);
+    if (n) n.textContent = text;
+  }
+  function resetFlowBlocks(which) {
+    if (which === "signup") {
+      var age = document.getElementById("acct-age-block");
+      var prof = document.getElementById("acct-profile-block");
+      var em = document.getElementById("acct-email-block");
+      var su2 = document.getElementById("acct-su-step2");
+      if (age) age.hidden = false;
+      if (prof) prof.hidden = true;
+      if (em) em.hidden = true;
+      if (su2) su2.hidden = true;
+      setNote("acct-age-note", ""); setNote("acct-create-note", "");
+      setNote("acct-su-note", "");
+    } else {
+      var st2 = document.getElementById("acct-step2");
+      if (st2) st2.hidden = true;
+      setNote("acct-note", "");
+    }
+  }
+  function showFlow(which) {
+    flowEpoch++;
+    currentFlow = which;
+    if (which === "signup") clearLogin(); else clearSignup();
+    var su = document.getElementById("acct-signup-box");
+    var li = document.getElementById("acct-login-box");
+    if (su) su.hidden = which !== "signup";
+    if (li) li.hidden = which !== "login";
+    resetFlowBlocks(which === "signup" ? "login" : "signup");
+  }
+  /* The page's headline follows the job on screen (Mosaic's
+   * entry ruling, Dec 31, 2026): the signed-out entry leads with
+   * creating an account; the signed-in home is "Your account". */
+  function setHeadline(eyebrow, headline, intro) {
+    var e = document.getElementById("acct-eyebrow");
+    var h = document.getElementById("acct-headline");
+    var i = document.getElementById("acct-intro");
+    if (e) e.textContent = eyebrow;
+    if (h) h.textContent = headline;
+    if (i) i.textContent = intro;
+  }
+  /* The entry copy is Perplexity's draft, adopted as the working
+   * text in Dot's checklist (item 15, Dec 31, 2026, 22:13 CST);
+   * Mosaic's own wording, when he gives it, replaces it. */
+  var ENTRY_INTRO = "Ask a question without an account. Create one to save " +
+    "your readings and join the Inner Circle.";
+  var HOME_INTRO = "This is your account home: your profile, the readings you " +
+    "saved, and your Inner Circle identity — one account, not in one browser. " +
+    "Open it on any device you sign in on. The same handle and emailed code " +
+    "sign you in here and in the Inner Circle forum; it is one account, not two.";
+
   /* The surface entries (the top bar's Log in · Sign up, the home
    * hero's Log in / Create account) route here with the flow named
    * in the hash — #login opens on the sign-in box, #signup on the
@@ -171,7 +240,10 @@
   function openFlowFromHash() {
     var h = location.hash;
     if (h !== "#login" && h !== "#signup") return;
-    var box = document.getElementById(h === "#login" ? "acct-login-box" : "acct-signup-box");
+    var which = h === "#login" ? "login" : "signup";
+    if (!document.getElementById("acct-signup-box")) return;
+    if (currentFlow !== which) showFlow(which);
+    var box = document.getElementById(which === "login" ? "acct-login-box" : "acct-signup-box");
     if (!box) return;
     box.scrollIntoView({ behavior: "smooth", block: "start" });
     var focusEl = h === "#login"
@@ -229,24 +301,21 @@
   function renderSignedOut(msg) {
     var loginBox =
       '<div class="doctrine-box acct-form" id="acct-login-box"><p class="verdict-label">Sign in</p>' +
-      '<p class="muted">Sign in with a code we email you — no password, and a handle ' +
-      'instead of your real name.</p>' +
+      '<p class="muted">Welcome back. Enter your email and we\'ll send you a ' +
+      '6-digit code. No password needed.</p>' +
       '<label>Email <input id="acct-email" type="email" autocomplete="email" placeholder="you@example.com"></label>' +
       '<p><button type="button" class="btn btn-gold" id="acct-send">Email me a sign-in code</button></p>' +
       '<div id="acct-step2" hidden>' +
       '<label>Sign-in code <input id="acct-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></label>' +
       '<p><button type="button" class="btn btn-gold" id="acct-verify">Sign in</button></p>' +
       '</div>' +
-      '<p class="tiny" id="acct-note" aria-live="polite">' + esc(msg || "") + '</p></div>';
+      '<p class="tiny" id="acct-note" aria-live="polite">' + esc(msg || "") + '</p>' +
+      '<p class="tiny">New here? <a href="#signup" id="acct-to-signup">Create your account</a></p></div>';
     var signupBox =
       '<div class="doctrine-box acct-form" id="acct-signup-box"><p class="verdict-label">New here? Create your account</p>' +
-      '<p class="muted">Sign up asks for your birthday: first your age group, then a ' +
-      'handle and your date of birth, then your email — the code we send to it ' +
-      'finishes the account. No account is created without the birthday.</p>' +
       '<div id="acct-age-block">' +
-      '<p class="muted">Creating an account starts with one question — your age group. ' +
-      'Nothing else is asked until this is answered, and an under-13 answer is refused ' +
-      'on the spot: nothing is kept from it.</p>' +
+      '<p class="muted">First, choose your age group. Accounts are for ages 13 ' +
+      'and up. (An under-13 answer is refused on the spot: nothing is kept from it.)</p>' +
       '<label><input type="radio" name="acct-ageband" value="under13"> Under 13</label>' +
       '<label><input type="radio" name="acct-ageband" value="minor"> 13–17</label>' +
       '<label><input type="radio" name="acct-ageband" value="adult"> 18 or older</label>' +
@@ -283,33 +352,60 @@
       '<label>Code <input id="acct-su-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></label>' +
       '<p><button type="button" class="btn btn-gold" id="acct-su-verify">Create my account</button></p>' +
       '</div>' +
-      '<p class="tiny" id="acct-su-note" aria-live="polite"></p></div></div>';
-    /* The guest door (Mosaic's ruling, Dec 31, 2026, 20:49 CST):
-     * a small "Look around first" link under the boxes. The gate
-     * still lands a signed-out visitor on this page first; from
-     * here, looking around is one tap — the link leads into the
-     * app as a guest, and wireGuestDoor records the choice (the
-     * fd_guest cookie) so neither gate layer bounces the trip
-     * straight back here. */
+      '<p class="tiny" id="acct-su-note" aria-live="polite"></p>' +
+      '<p class="tiny">Already have an account? <a href="#login" id="acct-to-login">Sign in</a></p></div></div>';
+    /* The guest door (Mosaic's ruling, Dec 31, 2026, 20:49 CST;
+     * placement per item 15, Dec 31, 2026, 22:13 CST): a
+     * full-width "Look around first" button at the top of the
+     * entry. The gate still lands a signed-out visitor on this
+     * page first; from here, looking around is one tap — the
+     * button leads into the app as a guest, and wireGuestDoor
+     * records the choice (the fd_guest cookie) so neither gate
+     * layer bounces the trip straight back here. */
     var guestLine =
-      '<p class="tiny acct-guest">Not ready for an account? ' +
-      '<a href="index.html" data-guest-door>Look around first</a> — the app is ' +
-      'open to look through. An account is only for saving readings and the ' +
-      'Inner Circle.</p>';
+      '<p class="acct-guest-top"><a class="btn btn-ghost acct-guest-btn" href="index.html" ' +
+      'data-guest-door>Look around first</a></p>' +
+      '<p class="tiny acct-guest">Not ready for an account? The app is open to ' +
+      'look through — an account is only for saving readings and the Inner Circle.</p>';
     /* Create leads: this page is where the link lands a new
      * visitor, and the page directs them to creating an account
-     * (Mosaic, Dec 31, 2026, 20:16 CST). Log in — the returning
-     * member's box — follows. */
-    app.innerHTML = signupBox + loginBox + guestLine;
+     * (Mosaic, Dec 31, 2026, 20:16 CST). The guest door is a
+     * full-width button at the TOP of the entry (item 15,
+     * Perplexity's tap test, Dec 31, 2026: small and blue at the
+     * bottom read as a footer link, not a door). Log in — the
+     * returning member's box — follows the create box, hidden
+     * until the switch: one flow on stage at a time (showFlow). */
+    app.innerHTML = guestLine + signupBox + loginBox;
+    setHeadline("Fate Daily", "Welcome to Fate Daily", ENTRY_INTRO);
     wireGuestDoor();
+    currentFlow = "signup";
+    flowEpoch++;
+    var loginBoxEl = document.getElementById("acct-login-box");
+    if (loginBoxEl) loginBoxEl.hidden = true;
+    var toLogin = document.getElementById("acct-to-login");
+    if (toLogin) toLogin.addEventListener("click", function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      showFlow("login");
+      var b = document.getElementById("acct-login-box");
+      if (b) b.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    var toSignup = document.getElementById("acct-to-signup");
+    if (toSignup) toSignup.addEventListener("click", function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      showFlow("signup");
+      var b = document.getElementById("acct-signup-box");
+      if (b) b.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
     document.getElementById("acct-age-continue").addEventListener("click", function () {
-      clearLogin();
+      if (currentFlow !== "signup") showFlow("signup");
+      var ep = flowEpoch;
       var n = document.getElementById("acct-age-note");
       var picked = document.querySelector('input[name="acct-ageband"]:checked');
       if (!picked) { n.textContent = "Choose your age group to continue."; return; }
       n.textContent = "Checking…";
       call("/account/auth/age-step", { method: "POST", body: { age_band: picked.value } })
         .then(function (r) {
+          if (ep !== flowEpoch) return; /* abandoned flow: ignore */
           if (r.status === 501) {
             n.textContent = "Accounts are not open yet — nothing about you was stored.";
             return;
@@ -322,10 +418,14 @@
             n.textContent = (r.data && r.data.error) || "That step could not be completed.";
           }
         })
-        .catch(function () { n.textContent = "Could not reach the account service just now."; });
+        .catch(function () {
+          if (ep !== flowEpoch) return;
+          n.textContent = "Could not reach the account service just now.";
+        });
     });
     document.getElementById("acct-create").addEventListener("click", function () {
-      clearLogin();
+      if (currentFlow !== "signup") showFlow("signup");
+      var ep = flowEpoch;
       var n = document.getElementById("acct-create-note");
       n.textContent = "Checking…";
       call("/account/auth/signup-profile", {
@@ -337,6 +437,7 @@
           birth_place: val("acct-bplace") || undefined
         }
       }).then(function (r) {
+        if (ep !== flowEpoch) return; /* abandoned flow: ignore */
         if (r.status === 501) {
           n.textContent = "Accounts are not open yet — nothing about you was stored.";
           return;
@@ -352,7 +453,10 @@
         } else {
           n.textContent = (r.data && r.data.error) || "That step could not be completed.";
         }
-      }).catch(function () { n.textContent = "Could not reach the account service just now."; });
+      }).catch(function () {
+        if (ep !== flowEpoch) return;
+        n.textContent = "Could not reach the account service just now.";
+      });
     });
     /* The create box's own email step: the code request carries
      * the creation grant (a code request for a new email without
@@ -361,7 +465,8 @@
      * shapes the sign-in box uses — the grant is the only
      * difference, and it is what makes this a creation. */
     document.getElementById("acct-su-send").addEventListener("click", function () {
-      clearLogin();
+      if (currentFlow !== "signup") showFlow("signup");
+      var ep = flowEpoch;
       var n = document.getElementById("acct-su-note");
       var v = validateEmail(val("acct-su-email"));
       if (!v.ok) { n.textContent = v.error; return; }
@@ -371,6 +476,7 @@
         method: "POST",
         body: { email: v.email, signup_grant: signup.grant }
       }).then(function (r) {
+        if (ep !== flowEpoch) return; /* abandoned flow: ignore */
         if (r.status === 501) {
           n.textContent = "Accounts are not open yet — sign-in codes can't be sent " +
             "until our email key is connected. Nothing about you was stored.";
@@ -382,15 +488,21 @@
         } else {
           n.textContent = (r.data && r.data.error) || "That code could not be sent just now.";
         }
-      }).catch(function () { n.textContent = "Could not reach the account service just now."; });
+      }).catch(function () {
+        if (ep !== flowEpoch) return;
+        n.textContent = "Could not reach the account service just now.";
+      });
     });
     document.getElementById("acct-su-verify").addEventListener("click", function () {
+      if (currentFlow !== "signup") showFlow("signup");
+      var ep = flowEpoch;
       var n = document.getElementById("acct-su-note");
       n.textContent = "Creating your account…";
       call("/account/auth/verify", {
         method: "POST",
         body: { email: signup.email, code: val("acct-su-code") }
       }).then(function (r) {
+        if (ep !== flowEpoch) return; /* abandoned flow: ignore */
         if (r.data && r.data.signed_in) {
           clearSignup();
           clearLogin();
@@ -399,14 +511,19 @@
         } else {
           n.textContent = (r.data && r.data.error) || "That code did not finish the account.";
         }
-      }).catch(function () { n.textContent = "Could not reach the account service just now."; });
+      }).catch(function () {
+        if (ep !== flowEpoch) return;
+        n.textContent = "Could not reach the account service just now.";
+      });
     });
     document.getElementById("acct-send").addEventListener("click", function () {
       /* Switching to sign-in abandons any half-finished sign-up:
-       * its grant and age pass are cleared here, and this request
-       * is a plain login — a creation grant is NEVER sent on a
-       * login (Astra's direction, Dec 31, 2026, 21:02 CST). */
-      clearSignup();
+       * showFlow hides and resets its box and clears its grant
+       * and age pass, and this request is a plain login — a
+       * creation grant is NEVER sent on a login (Astra's
+       * direction, Dec 31, 2026, 21:02 CST). */
+      if (currentFlow !== "login") showFlow("login");
+      var ep = flowEpoch;
       var v = validateEmail(val("acct-email"));
       var n = document.getElementById("acct-note");
       if (!v.ok) { n.textContent = v.error; return; }
@@ -414,6 +531,7 @@
       n.textContent = "Sending…";
       call("/account/auth/request-code", { method: "POST", body: { email: v.email } })
         .then(function (r) {
+          if (ep !== flowEpoch) return; /* abandoned flow: ignore */
           if (r.status === 501) {
             n.textContent = "Accounts are not open yet — sign-in codes can't be sent " +
               "until our email key is connected. Nothing about you was stored.";
@@ -426,15 +544,21 @@
             n.textContent = (r.data && r.data.error) || "That code could not be sent just now.";
           }
         })
-        .catch(function () { n.textContent = "Could not reach the account service just now."; });
+        .catch(function () {
+          if (ep !== flowEpoch) return;
+          n.textContent = "Could not reach the account service just now.";
+        });
     });
     document.getElementById("acct-verify").addEventListener("click", function () {
+      if (currentFlow !== "login") showFlow("login");
+      var ep = flowEpoch;
       var n = document.getElementById("acct-note");
       n.textContent = "Signing in…";
       call("/account/auth/verify", {
         method: "POST",
         body: { email: login.email, code: val("acct-code") }
       }).then(function (r) {
+        if (ep !== flowEpoch) return; /* abandoned flow: ignore */
         if (r.data && r.data.signed_in) {
           clearSignup();
           clearLogin();
@@ -443,7 +567,10 @@
         } else {
           n.textContent = (r.data && r.data.error) || "That code did not sign you in.";
         }
-      }).catch(function () { n.textContent = "Could not reach the account service just now."; });
+      }).catch(function () {
+        if (ep !== flowEpoch) return;
+        n.textContent = "Could not reach the account service just now.";
+      });
     });
     openFlowFromHash();
   }
@@ -460,7 +587,7 @@
       '</div></article>';
   }
 
-  function profileHtml(p, member, email) {
+  function profileHtml(p, member, email, dobCorrection) {
     p = p || {};
     member = member || {};
     var bandLine = p.age_status === "adult"
@@ -475,7 +602,20 @@
       (member.created_at ? ' · member since ' + esc(humanDate(member.created_at) || member.created_at) : '') + '.</p>' +
       (p.dob
         ? '<p class="muted">Date of birth: <strong>' + esc(humanDate(p.dob) || p.dob) + '</strong> — ' +
-          'set when the account was created; it does not change, because the age rules run on it.</p>'
+          'set when the account was created; it does not change, because the age rules run on it.</p>' +
+          (dobCorrection
+            ? '<p class="muted">Birthday correction requested (to <strong>' +
+              esc(humanDate(dobCorrection.requested_dob) || dobCorrection.requested_dob) +
+              '</strong>) — under review. Your age group does not change while a ' +
+              'request is reviewed.</p>'
+            : '<div id="dob-fix"><p class="muted">Is that birthday wrong? You can ' +
+              'request a correction. A request never changes your age group by ' +
+              'itself — it is recorded for review, and the birthday on the account ' +
+              'stays as it is unless a review confirms the correction.</p>' +
+              '<label>Correct birthday <input id="dob-fix-date" type="date"></label>' +
+              '<label>What happened? (optional) <input id="dob-fix-note" type="text" maxlength="300"></label>' +
+              '<p><button type="button" id="dob-fix-send">Request a correction</button></p>' +
+              '<p class="tiny" id="dob-fix-msg" aria-live="polite"></p></div>')
         : '<p class="muted">No date of birth is on this account yet (it was created before ' +
           'birthdays were collected). You can set it once, below — the age rules run on it, ' +
           'and afterwards it does not change.</p>' +
@@ -495,6 +635,8 @@
       }
       state.member = r.data.member;
       state.profile = r.data.profile || null;
+      state.dobCorrection = r.data.dob_correction || null;
+      setHeadline("Your account", "Your account", HOME_INTRO);
       return call("/account/readings").then(function (lr) {
         state.readings = (lr.data && lr.data.readings) || [];
         var list = state.readings.length
@@ -503,7 +645,7 @@
             'while you are signed in saves itself here; bought signed out, its page offers ' +
             'the save here.</p>';
         app.innerHTML =
-          profileHtml(state.profile, state.member, r.data.email) +
+          profileHtml(state.profile, state.member, r.data.email, state.dobCorrection) +
           '<div class="doctrine-box"><p class="verdict-label">Your saved readings</p>' +
           '<div id="acct-list">' + list + '</div></div>' +
           '<div class="doctrine-box"><p class="verdict-label">Your Inner Circle identity</p>' +
@@ -540,12 +682,54 @@
             }
           }).catch(function () { n.textContent = "Could not reach the account service just now."; });
         });
+        var dobFixSend = document.getElementById("dob-fix-send");
+        if (dobFixSend) dobFixSend.addEventListener("click", function () {
+          var m = document.getElementById("dob-fix-msg");
+          var d = val("dob-fix-date");
+          if (!d) { m.textContent = "Enter the birthday that should be on the account."; return; }
+          m.textContent = "Sending the request…";
+          call("/account/profile/dob-correction", {
+            method: "POST",
+            body: { dob: d, note: val("dob-fix-note") || undefined }
+          }).then(function (cr) {
+            if (cr.data && cr.data.ok && cr.data.pending) {
+              state.dobCorrection = cr.data.correction || null;
+              m.textContent = "Request recorded — under review. Your age group " +
+                "does not change while it is reviewed.";
+              renderAccount();
+            } else {
+              m.textContent = (cr.data && cr.data.error) || "That request did not go through.";
+            }
+          }).catch(function () {
+            m.textContent = "Could not reach the account service just now.";
+          });
+        });
         document.getElementById("acct-signout").addEventListener("click", function () {
-          clearSignup();
-          clearLogin();
-          call("/account/auth/sign-out", { method: "POST" }).catch(function () {});
-          if (readingHost) readingHost.innerHTML = "";
-          renderSignedOut("Signed out.");
+          /* Sign-out honesty (Dot's list, Dec 31, 2026): the page
+           * used to announce "Signed out." whether or not the
+           * server request landed. Now the signed-out state shows
+           * ONLY on the server's confirmation; on any failure the
+           * member stays on this page, still signed in, and the
+           * note says so plainly. */
+          var n = document.getElementById("acct-note");
+          n.textContent = "Signing out…";
+          call("/account/auth/sign-out", { method: "POST" }).then(function (sr) {
+            if (sr.status >= 200 && sr.status < 300 && sr.data && sr.data.signed_out) {
+              clearSignup();
+              clearLogin();
+              state.member = null;
+              state.profile = null;
+              state.readings = [];
+              if (readingHost) readingHost.innerHTML = "";
+              renderSignedOut("Signed out.");
+            } else {
+              n.textContent = "Sign-out didn't reach the server — you are still " +
+                "signed in. Check your connection and try again.";
+            }
+          }).catch(function () {
+            n.textContent = "Sign-out didn't reach the server — you are still " +
+              "signed in. Check your connection and try again.";
+          });
         });
         var delAcct = document.getElementById("acct-delacct");
         delAcct.addEventListener("click", function () {
@@ -637,6 +821,23 @@
   /* The footer's guest-door link is static markup — wire it now;
    * renderSignedOut wires the rendered "Look around first" too. */
   wireGuestDoor();
+
+  /* An old home link can arrive here carrying an in-app section
+   * hash (/#pricing and kin): the edge gate cannot see URL
+   * fragments — they never reach a server — so it redirected the
+   * bare root to this page and the fragment rode along on the
+   * redirect. A hash that names a home-page section belongs to
+   * the app, not to sign-up: send it through the guest door to
+   * the section it names (Dot's list, Dec 31, 2026, item 10). */
+  (function rescueSectionHash() {
+    try {
+      var G = global.FateGate;
+      if (G && G.isFlowHash && G.isFlowHash(location.hash)) {
+        markGuest();
+        location.replace("index.html" + location.hash);
+      }
+    } catch (e) { /* stay on the account page */ }
+  })();
 
   /* Boot on the side-effect-free status check: it creates nothing,
    * sends nothing — it only asks whether the cookie session is live. */

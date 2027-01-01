@@ -92,11 +92,11 @@
   };
   var ASTRO_NAMES = Object.keys(ASTRO_MASTERS);
   var TAROT_MASTERS = {
-    "Etteilla": { era: "18th century", source: "Etteilla, ou Manière de se récréer avec le jeu de tarots, 1785", doctrine: "Keywords and reversals", method: "Assigns settled upright and reversed keywords to every card and judges the spread by those fixed meanings. One question, one judgment.", short: "fixed upright and reversed keywords" },
+    "Etteilla": { era: "18th century", source: "Etteilla, ou Manière de se récréer avec le jeu de tarots, 1785", doctrine: "Keywords and reversals", method: "Assigns settled upright and reversed keywords to every card; the tradition reads the drawn card against its documented entry. No one-draw law is claimed here — that rule is not in the entry.", short: "fixed upright and reversed keywords" },
     "Eliphas Levi": { era: "19th century", source: "Dogme et Rituel de la Haute Magie, 1854–56", doctrine: "Correspondences", method: "Reads each trump through Hebrew letters, elements, and occult correspondences. The card is a key in a symbolic system, not a picture alone.", short: "Hebrew-letter and elemental correspondences" },
     "Papus": { era: "19th century", source: "Le Tarot des Bohémiens, 1889", doctrine: "The restored system", method: "Systematises the trumps into a complete initiatory architecture and reads position within that system first.", short: "position inside the whole trump system" },
     "Arthur Edward Waite": { era: "20th century", source: "The Pictorial Key to the Tarot, 1910", doctrine: "Symbolism and divinatory meaning", method: "Reads the pictured symbolism against traditional divinatory meanings, cautiously, and warns against forcing a card past what it shows.", short: "pictured symbolism checked against traditional meanings" },
-    "Pamela Colman Smith": { era: "20th century", source: "the Waite–Smith deck itself, 1909 — the pictured scenes", doctrine: "The scene itself", method: "Painted a scene on every pip card; her method reads the story in the image — who acts, who waits, where the eye is led — before any keyword.", short: "the story staged in the scene" },
+    "Pamela Colman Smith": { era: "20th century", source: "the Waite–Smith deck itself, 1909 — the pictured scenes", doctrine: "The scene itself", method: "Painted the scenes the deck is read by. She left no written reading system; our visual reading — our own, labeled as such — reads the story staged in the image: who acts, who waits, where the eye is led.", short: "the story staged in the scene (our visual reading)" },
     "Crowley & Harris": { era: "20th century", source: "The Book of Thoth, 1944", doctrine: "Astrology inside the card", method: "Builds astrological and elemental attributions into every card and reads dignity between neighbouring cards.", short: "astrological attributions and elemental dignity" },
     "Jodorowsky": { era: "20th century", source: "The Way of Tarot, 2004 (with Marianne Costa)", doctrine: "The card as medicine", method: "Reads the Marseille image as a mirror of the querent's family story and prescribes a small symbolic act to move it.", short: "the Marseille image and a healing act" },
     "Rachel Pollack": { era: "20th century", source: "Seventy-Eight Degrees of Wisdom, 1980", doctrine: "Story and insight", method: "Reads the spread as a story of insight: mythic parallels and the querent's own associations carry the meaning.", short: "myth, story, and the querent's associations" }
@@ -112,110 +112,110 @@
    * {bMaster} {aShort} {bShort} are substituted. */
   var PAIRS = {
     person: [
-      { aMaster: "William Lilly", bMaster: "Vettius Valens", oldV: "The silence is the answer. Do not chase a closed door.",
-        oldB: "{aMaster} judges the question by {aShort}: a significator that turns away has answered. {sign} is ruled by {ruler}; your gift is {gift}, and it is being spent on someone who has stopped answering. Do not chase a closed door.",
-        newV: "The silence has a season. It is dormant, not cut.",
-        newB: "{bMaster} reads {bShort}: silence has a season, and the year has not yet handed you the house where this person speaks. {shadow} wants an answer now; the timing says the thread is dormant, not cut. Wait for the profection to turn, then judge." },
-      { aMaster: "Vettius Valens", bMaster: "Dorotheus of Sidon", oldV: "They are not finished with you. The thread holds.",
-        oldB: "{aMaster} weighs {aShort}: reception holds, and {element} does not release what it has taken in. {sign} keeps faith past reason, and here the chart keeps it with you. What is bound by lot returns when its time-lord speaks.",
-        newV: "A promised return still needs its elected hour.",
-        newB: "{bMaster} asks a different question — {bShort}. A promised return still fails if you force the hour. Elect the moment you reach out, enter at the hour that favours peace, and let the election carry what longing cannot." },
-      { aMaster: "William Lilly", bMaster: "Abu Ma'shar", oldV: "Send nothing. Let them come to the gate.",
-        oldB: "{aMaster} is plain, by {aShort}: the one who asks from weakness loses standing. {sign}, ruled by {ruler}, holds the stronger house here. Guard your dignity, tend your own affairs, and let the other party cross the distance they created.",
-        newV: "This quiet belongs to a longer turning than the two of you.",
-        newB: "{bMaster} sets your silence inside {bShort}: this quiet belongs to a longer turning, not only to the two of you. {gift} is your strength; spend it on the cycle you can actually move, and let the larger season finish its work." }
+      { aMaster: "William Lilly", bMaster: "Vettius Valens", oldV: "A Sun sign can't tell you what their silence means.",
+        oldB: "Horary would examine the question chart's significators and whether they approach each other. With only a Sun sign, we cannot determine that. Let the silence itself, not an imagined chart, guide your next step.",
+        newV: "Timing needs a birth chart and age. A return isn't promised.",
+        newB: "Natal timing considers the activated places and their rulers. Without the nativity and age, I cannot identify a profection or predict a return." },
+      { aMaster: "Vettius Valens", bMaster: "Dorotheus of Sidon", oldV: "A sign alone can't tell you whether they'll return.",
+        oldB: "Valens used birth placements and age to study timing. The quick Ask has neither. What has this person actually said or done?",
+        newV: "You can choose when to speak, not whether they reply.",
+        newB: "Electional astrology considers when to begin an action. No hour was calculated here. If contact is welcome, choose a time when you can accept either answer." },
+      { aMaster: "William Lilly", bMaster: "Abu Ma'shar", oldV: "You don't have to send another message.",
+        oldB: "Lilly's method calls for a chart of the question. No chart was cast here. Respect any boundary, and decide what you need before reaching out.",
+        newV: "Take a longer view.",
+        newB: "The great cycles are not a clock for someone else's feelings. Look at the pattern of contact over time, not just today's silence." }
     ],
     love: [
-      { aMaster: "Vettius Valens", bMaster: "Ptolemy", oldV: "Love comes by lot, not by hunting. Tend your own house.",
-        oldB: "{aMaster} reads {aShort} before your wishes: the partner arrives through the house already written, not through hunting. {sign} is made for {gift}. Build the life; the person who fits it finds the door you actually live behind.",
+      { aMaster: "Vettius Valens", bMaster: "Ptolemy", oldV: "A sign can't tell you where you'll meet someone.",
+        oldB: "Valens reads the lot and the houses of the nativity for how a partner arrives — none of which a Sun sign supplies. Build a life you'd be glad to share.",
         newV: "Love comes by temperament. Choose who your nature can live with.",
         newB: "{bMaster} reads {bShort}: {element} temperament loves by nature, not negotiation, and {shadow} is the nature to arrange the life around. Choose the person your temperament can actually live with, not the one who excites its worst weather." },
-      { aMaster: "Dorotheus of Sidon", bMaster: "William Lilly", oldV: "The next bond is fated and near. Do not refuse it for pride.",
-        oldB: "{aMaster} judges {aShort}: Venus in season does not knock twice, and the elected beginning matters. When the next person offers steadiness instead of sparks, take the omen at face value and begin at a good hour.",
-        newV: "Near is not the same as perfected. Check who applies.",
-        newB: "{bMaster} checks {bShort} first: who applies toward you, and is there reception? Urgency is your oldest tell — {shadow} can look like a fixed fate when it is a repeating pattern. If they move toward you plainly, the matter perfects; if you must chase, it does not." },
-      { aMaster: "Ptolemy", bMaster: "Manilius", oldV: "Guard the heart. This season tests it.",
-        oldB: "{aMaster} reads {aShort}: affliction to the ruler {ruler} marks a testing season for {sign}, when affection offered now carries a hook. Keep counsel, keep coin, and let the season pass before you promise anything.",
+      { aMaster: "Dorotheus of Sidon", bMaster: "William Lilly", oldV: "Dorotheus would not call the next bond fated, or near, without the nativity.",
+        oldB: "Dorotheus judges what the nativity promises, then elects the beginning. Venus's season cannot be read from a Sun sign. What survives is his discipline: when steadiness is offered, do not refuse it for pride — and begin at an hour you chose on purpose.",
+        newV: "Interest isn't a guarantee.",
+        newB: "Horary would examine the question chart. Here, look for consistent, mutual effort." },
+      { aMaster: "Ptolemy", bMaster: "Manilius", oldV: "Take time before making a promise.",
+        oldB: "A sign alone shows no affliction. Notice whether you feel free to say yes or no.",
         newV: "Guard the place where your heart restores.",
-        newB: "{bMaster} reads {bShort}: some hearts restore in one place and spend in another, and this season your place is the guarded one. {gift} only works from a house that is not being drained. Withdraw, gather, then love from fullness." }
+        newB: "{bMaster} reads {bShort}: some hearts restore in one place and spend in another. {gift} only works from a house that is not being drained. Withdraw, gather, then love from fullness." }
     ],
     money: [
-      { aMaster: "Vettius Valens", bMaster: "William Lilly", oldV: "Fortune is allotted. Increase comes by patience, not schemes.",
-        oldB: "{aMaster} is blunt, by {aShort}: the lot of fortune does not answer to hustle. {sign}, an {element} sign ruled by {ruler}, gains the old way — one craft, kept accounts, no lending to kin. Your gift is {gift}; fortune rewards it on a long fuse.",
-        newV: "Fortune leaks where the significator separates. Close that one leak.",
-        newB: "{bMaster} judges {bShort}: money perfects when the significator of substance applies to you with reception, and leaks when it separates. {shadow} is where it separates. Name that one leak, close it, and the same income goes further." },
-      { aMaster: "Abu Ma'shar", bMaster: "Vettius Valens", oldV: "A windfall is written, but not this month. Do not borrow against it.",
-        oldB: "{aMaster} times wealth by {aShort}: a written increase belongs to a later turning, and borrowing against it spends it twice. {sign} is in a gathering season, not a spending one. Refuse the loan and let it arrive unspent.",
-        newV: "This year rewards the boring base. Build in its season.",
-        newB: "{bMaster} answers with {bShort}: the year hands you the house it hands you, and this year's house rewards the boring base. One automatic transfer, one cut you will not miss, one skill sold twice — profection favours what is built in its season." },
-      { aMaster: "William Lilly", bMaster: "Ptolemy", oldV: "Spend on tools and land. Refuse display.",
-        oldB: "{aMaster} judges it plainly, by {aShort}: {element} wealth holds in things that work while you sleep. {sign} loses money proving status and keeps it buying capacity. Every purchase must answer: does it earn, shelter, or endure?",
+      { aMaster: "Vettius Valens", bMaster: "William Lilly", oldV: "What do your records show?",
+        oldB: "No chart was cast. Compare expected costs with actual spending.",
+        newV: "Judge the spending, not the wish.",
+        newB: "{bMaster} judges money questions from a chart cast for the question — its significator of substance, applying or separating. No chart was cast here, so no leak and no gain can be named in his name. What transfers is the discipline: one honest ledger, read weekly." },
+      { aMaster: "Abu Ma'shar", bMaster: "Vettius Valens", oldV: "A Sun sign cannot date a windfall.",
+        oldB: "Separate confirmed income from hoped-for income.",
+        newV: "No annual place was calculated.",
+        newB: "Profections would need a birth chart and age. What expense comes around regularly?" },
+      { aMaster: "William Lilly", bMaster: "Ptolemy", oldV: "What would you use often enough to justify its cost?",
+        oldB: "{aMaster} judges it plainly, by {aShort}: a purchase answers to use, not display. Before you buy, ask his question: would you use it often enough to justify its cost?",
         newV: "Spend where your temperament is fed, not displayed.",
-        newB: "{bMaster} reads {bShort}: your temperament spends where it feels like someone. Arrange the spending around the nature instead of against it — tools and land feed {gift}; display only feeds {shadow}." }
+        newB: "{bMaster} reads {bShort}: your temperament spends where it feels like someone. Arrange the spending around the nature instead of against it — spend where {gift} is fed; display only feeds {shadow}." }
     ],
     career: [
-      { aMaster: "Ptolemy", bMaster: "Dorotheus of Sidon", oldV: "Your station rises by mastery. Serve the craft, not the crowd.",
+      { aMaster: "Ptolemy", bMaster: "Dorotheus of Sidon", oldV: "Serve the craft, not the crowd.",
         oldB: "{aMaster} reads career from {aShort}: {ruler} rewards {sign} for depth over display, and honour goes to the one who becomes undeniable at one thing. Refuse scattered titles; take the harder apprenticeship.",
-        newV: "Mastery still needs its elected moment. Time the showing.",
-        newB: "{bMaster} adds {bShort}: mastery still needs its elected moment — the application, the launch, the ask, timed to a favourable hour. Depth first, then choose the day you show it." },
-      { aMaster: "Dorotheus of Sidon", bMaster: "Manilius", oldV: "Stay. The house you are in still owes you its reward.",
-        oldB: "{aMaster} elects patience, by {aShort}: a chart with {element} emphasis gains by staying through the full cycle, and leaving now forfeits the harvest your endurance planted. One more season, then judge.",
+        newV: "Mastery still needs its moment. Choose when you show it.",
+        newB: "{bMaster} adds {bShort}: mastery still needs its moment — the application, the launch, the ask. No hour was calculated here; depth first, then choose the day you show it deliberately." },
+      { aMaster: "Dorotheus of Sidon", bMaster: "Manilius", oldV: "Set a date to reconsider.",
+        oldB: "Compare the reasons to stay with the reasons to leave. No chart here requires a season's wait.",
         newV: "Stay only where your thread bears weight. Otherwise move.",
         newB: "{bMaster} reads {bShort}: staying only pays if this is the place where your thread bears weight. If the house you are in gives your gift no load to carry, the weave itself is telling you to move." },
-      { aMaster: "Manilius", bMaster: "Abu Ma'shar", oldV: "A patron appears. Accept guidance from an elder hand.",
-        oldB: "{aMaster} sings it as {aShort}: advancement comes through a named superior who vouches for {sign}, and your gift, {gift}, is visible to exactly one person with power. Let them open the door; walk through it prepared.",
-        newV: "Patrons belong to seasons. Build what survives the cycle.",
-        newB: "{bMaster} sets the patron inside {bShort}: elders open doors in certain turnings and not others. Accept the guidance, but build the thing that survives the cycle, because patrons belong to seasons too." }
+      { aMaster: "Manilius", bMaster: "Abu Ma'shar", oldV: "Who could give useful feedback?",
+        oldB: "A Sun sign doesn't identify a patron. Show an example of your work to someone whose judgment you trust.",
+        newV: "Build what survives the cycle.",
+        newB: "{bMaster} sets a life inside {bShort}: doors open and close inside longer turnings than a career. Accept guidance when it is offered, but build the thing that survives the cycle." }
     ],
     self: [
-      { aMaster: "Ptolemy", bMaster: "Vettius Valens", oldV: "Your nature is fixed and sufficient. Stop apologising for it.",
-        oldB: "{aMaster} reads {aShort} as given: {sign}, {element}, ruled by {ruler}, is built for {gift}. The work is not self-replacement; it is alignment. Arrange the life around the nature you were issued and the friction halves.",
-        newV: "Your nature is given. This year asks one house of it.",
-        newB: "{bMaster} agrees the nature is given, then asks {bShort}: which house does this year activate, and what does it ask of that nature? {shadow} costs most in the profected house. Work there, this year, and leave the rest of the chart alone." },
-      { aMaster: "Manilius", bMaster: "Dorotheus of Sidon", oldV: "Endure this season. It is tempering, not punishment.",
-        oldB: "{aMaster} reads {aShort}: Saturn's seasons are the forge, not the grave, and {sign} comes out of this one with authority comfort never grants. Keep the routine, keep the counsel, and let time finish its work.",
-        newV: "Endure the season, but elect how you enter it.",
-        newB: "{bMaster} answers with {bShort}: endurance without election is just suffering on schedule. You cannot skip the season, but you can elect how you enter each hard day of it. Timing is the part that is yours." },
-      { aMaster: "Abu Ma'shar", bMaster: "Ptolemy", oldV: "Withdraw and gather. The crowd drains your lot.",
-        oldB: "{aMaster} reads {aShort}: some signs shine by reflection and must guard their light. {sign} restores in solitude and spends in company. The counsel is a closed door, a kept hour, and no explanations owed.",
-        newV: "Withdraw for the turning, not for a life.",
-        newB: "{bMaster} reads {bShort}: withdrawal is right for this turning, wrong as a life. Temperament needs its opposite in small doses — one honest conversation a week, scheduled like medicine, so solitude restores instead of isolating." }
+      { aMaster: "Ptolemy", bMaster: "Vettius Valens", oldV: "Which part of life needs attention?",
+        oldB: "{aMaster} reads {aShort}: {sign}, {element}, ruled by {ruler}, leans toward {gift}. His question at sign level is the headline's: which part of life needs attention? Arrange the life around the answer, and the friction halves.",
+        newV: "Your nature is given. What this year asks of it needs the nativity.",
+        newB: "Valens agrees the nature is given, then asks which house the year activates — a profection, read from the birth chart and your age. Without them, no house can be named. His discipline at sign level: work the part of life you already know is loudest this year, and leave the rest alone." },
+      { aMaster: "Manilius", bMaster: "Dorotheus of Sidon", oldV: "What routine helps when a day is hard?",
+        oldB: "Manilius reads the places as a cosmic architecture: hard seasons are the forge, not the grave. Which season you are in is a chart question; the counsel is not — keep the routine, keep the counsel, and let time finish its work.",
+        newV: "You cannot skip a hard day. You can choose how you enter it.",
+        newB: "{bMaster} answers with {bShort}: endurance without election is just suffering on schedule. Which season this is, no sign alone can say — but how you enter each hard day is yours to choose." },
+      { aMaster: "Abu Ma'shar", bMaster: "Ptolemy", oldV: "Does time alone restore you?",
+        oldB: "{aMaster} reads {aShort}: some signs shine by reflection and spend in company. Whether solitude restores you is a question only your own pattern answers — notice what actually refills you, and protect that, without owing anyone an explanation.",
+        newV: "Withdrawal is a tool, not a life.",
+        newB: "{bMaster} reads {bShort}: temperament needs its opposite in small doses. If company restores you, take it in small, honest doses; if solitude does, guard it. Either way, let restoration be something you chose, not a sentence you serve." }
     ]
   };
 
   var CARD_PAIRS = [
     { aMaster: "Etteilla", bMaster: "Pamela Colman Smith",
-      oldV: "The card is an omen. Obey its plain meaning.",
-      oldB: "{aMaster} reads {card} by {aShort}: a fixed sign over {subject}, upright or reversed as drawn. What it declares, it declares. Do not soften it with context; act on the literal warning or promise before the week turns.",
-      newV: "Read the scene. Someone in it is already acting.",
-      newB: "{bMaster} reads {card} by {bShort}: look at who moves, who waits, and where the eye is led over {subject}. The staged story is the reading — find yourself in the scene before you reach for a keyword." },
+      oldV: "What does the keyword suggest?",
+      oldB: "Compare the drawn card and orientation with a documented entry where available. What fits, and what doesn't?",
+      newV: "What catches your eye?",
+      newB: "Look at the picture. What detail changes how you see the question? This is our visual reading of the scene Smith painted — ours, not a documented system of hers." },
     { aMaster: "Etteilla", bMaster: "Arthur Edward Waite",
-      oldV: "Fate has spoken once. Do not draw again to bargain.",
-      oldB: "{aMaster}'s rule was severe, by {aShort}: one question, one card, one judgment. {card} over {subject} is the judgment. Drawing again until the answer pleases you turns a reading into flattery.",
+      oldV: "What does the keyword suggest?",
+      oldB: "Compare the drawn card and orientation with a documented entry where available. What fits, and what doesn't?",
       newV: "Hold the symbol steady. Do not force it past what it shows.",
       newB: "{bMaster} reads {card} by {bShort}: the pictured symbol, checked against its traditional meaning over {subject}, and no further. Where the image and the keyword disagree, that disagreement is the part to sit with." }
   ];
 
   var ELEMENT_PAIRS = {
-    "Air|Air": { oldV: "Two winds. The masters warn of talk without anchor.",
-      newV: "Two winds can still carry one sail, if the hour and the house are chosen well." },
-    "Air|Earth": { oldV: "Wind over soil: one scatters what the other gathers. A hard lot.",
-      newV: "Wind over soil, elected well: one sows the idea, the other gives it a season to root." },
-    "Air|Fire": { oldV: "Air feeds fire. The masters call this union fortunate and swift.",
-      newV: "Air feeds fire swiftly; the elected beginning decides whether it warms or burns." },
-    "Air|Water": { oldV: "Wind on water: feeling stirred, never settled. Guard against drift.",
-      newV: "Wind on water, timed well, is a tide table: feeling given hours it can be trusted in." },
-    "Earth|Earth": { oldV: "Soil upon soil. A lasting house, if neither refuses to move.",
-      newV: "Soil upon soil builds the lasting house, provided one of you elects the seasons of change." },
-    "Earth|Fire": { oldV: "Fire on soil: warmth that can scorch the field it means to bless.",
-      newV: "Fire on soil, at the right hour, is a hearth; at the wrong one, a scorch. Timing is the counsel." },
-    "Earth|Water": { oldV: "Water softens earth, earth gives water shape. The masters approve.",
-      newV: "Water softens earth and earth shapes water; the lot is kind, the upkeep is yours." },
-    "Fire|Fire": { oldV: "Two flames, one hearth. Great heat; the masters counsel a wide house.",
-      newV: "Two flames in a wide house, with elected hours for heat and for rest, can last." },
-    "Fire|Water": { oldV: "Steam: exciting, and the masters mark it for burns.",
-      newV: "Steam drives engines when it is channelled; elect the channel before the heat." },
-    "Water|Water": { oldV: "Deep answering deep. A fated sympathy, with flood in its nature.",
+    "Air|Air": { oldV: "Two winds: the metaphor is talk that never lands — quick, bright, and unanchored.",
+      newV: "Two winds can still carry one sail — if you both agree where it is pointed." },
+    "Air|Earth": { oldV: "Wind over soil: one scatters what the other gathers — the metaphor is friction, not doom.",
+      newV: "Wind over soil: one brings the idea, the other gives it ground to root in." },
+    "Air|Fire": { oldV: "Air feeds fire: the metaphor is speed — sparks catch fast, in both directions.",
+      newV: "Air feeds fire swiftly; whether it warms or burns is in how you tend it, not in the signs." },
+    "Air|Water": { oldV: "Wind on water: the metaphor is feeling stirred and rarely settled — drift is the risk to watch.",
+      newV: "Wind on water: feeling given words can settle; feeling without them drifts." },
+    "Earth|Earth": { oldV: "Soil upon soil: the metaphor is a house built slowly — lasting, if neither refuses to move.",
+      newV: "Soil upon soil builds slowly and lasts; the upkeep is staying willing to change." },
+    "Earth|Fire": { oldV: "Fire on soil: the metaphor is warmth that can scorch the field it means to bless.",
+      newV: "Fire on soil can be a hearth or a scorch — the difference is care, not fate." },
+    "Earth|Water": { oldV: "Water softens earth, earth gives water shape: the metaphor is a garden — each makes the other more itself.",
+      newV: "Water softens earth and earth shapes water; the metaphor is kind, and the upkeep is yours." },
+    "Fire|Fire": { oldV: "Two flames, one hearth: the metaphor is great heat — it needs a wide house.",
+      newV: "Two flames in a wide house, with room for heat and for rest, can last." },
+    "Fire|Water": { oldV: "Steam: the metaphor is excitement with a burn risk — pressure looking for a channel.",
+      newV: "Steam drives engines when it is channelled; unchannelled, it scalds. The channel is a choice." },
+    "Water|Water": { oldV: "Deep answering deep: the metaphor is sympathy with flood in its nature.",
       newV: "Deep answering deep, with one foot on dry land each, is sympathy without flood." }
   };
 
@@ -290,11 +290,11 @@
       var pairs = PAIRS[focus.id];
       pair = pairs[seed % pairs.length];
       subjectLabel = sign.name + " \u00b7 " + focus.label;
-      headline = pair.aMaster + " and " + pair.bMaster + " read " + sign.name + " on " + focus.question + ", compared.";
+      headline = "Two ways to consider your question — " + pair.aMaster + " and " + pair.bMaster + ", compared.";
     } else {
       pair = CARD_PAIRS[seed % CARD_PAIRS.length];
       subjectLabel = (cardName || "Your card") + (reversed ? " reversed" : "") + " \u00b7 " + focus.label;
-      headline = pair.aMaster + " and " + pair.bMaster + " read " + (cardName || "your card") + " on " + focus.question + ", compared.";
+      headline = "Two ways to consider your question — " + pair.aMaster + " and " + pair.bMaster + ", compared.";
     }
     var table = sign ? ASTRO_MASTERS : TAROT_MASTERS;
     var ctx = {
@@ -371,12 +371,14 @@
       headline: a.name + " + " + b.name + ": " + masters[0] + " and " + masters[1] + ", compared.",
       old: sideFor(ASTRO_MASTERS, masters[0], pair.oldV,
         a.name + " brings " + a.gift + "; " + b.name + " brings " + b.gift + ". " +
-        masters[0] + " judges by " + aM.short + ": " + a.element + " with " + b.element +
-        " is a mixture written before either of you speaks, and its seasons decide when it eases."),
+        "No synastry was computed and no chart was cast — what follows is a modern " +
+        "metaphor in " + masters[0] + "'s manner (" + aM.short + "), not a judgment: " +
+        a.element + " with " + b.element + "."),
       new: sideFor(ASTRO_MASTERS, masters[1], pair.newV,
-        masters[1] + " judges by " + bM.short + ": " + a.name + " risks " + a.shadow +
+        "Nor does " + masters[1] + " judge a pairing from two Sun signs (" + bM.short +
+        " needs the charts). The honest part is temperament: " + a.name + " risks " + a.shadow +
         ", and " + b.name + " risks " + b.shadow +
-        ". Name those two, choose your hours well, and most of this pairing's fights lose their script."),
+        ". Name those two plainly, and most of this pairing's fights lose their script."),
       comparison: comparisonFor("compat", masters[0], masters[1]),
       sides: [
         { who: "Sender", signName: a.name, line: a.name + " brings " + a.gift + " \u2014 and risks " + a.shadow + "." },
@@ -644,7 +646,8 @@
         ? '<p><strong>Sales are paused while we verify the paid delivery.</strong> ' +
           'The free comparison above is the same method the Council uses \u2014 run it as often as you like.</p>' +
           '<p><a class="btn" href="#compare">Run the free comparison</a></p></div>'
-        : '<p><button type="button" class="btn btn-gold" data-event="checkout_click" data-checkout-interest="full-reading">Get the Council of Masters \u2014 $4.99</button></p>' +
+        : '<div data-checkout-summary></div>' +
+          '<p><button type="button" class="btn btn-gold" data-event="checkout_click" data-checkout-interest="full-reading">Get the Council of Masters \u2014 $4.99</button></p>' +
           '<p class="tiny" data-checkout-status aria-live="polite"></p>' +
           '<p class="tiny">One payment, no subscription or auto-renewal. Secure checkout by Stripe; personalized reading instantly on this site, receipt by email.</p></div>');
   }
@@ -703,6 +706,15 @@
       '<p class="muted">' + esc(v.archetype.line) + ' Claim it, send it, compare it with theirs.</p></div>';
   }
 
+  /* The shared line above every result (Astra's settlement,
+   * Dec 31, 2026): what the quick Ask is, stated where the
+   * answer lands — modern reflections, the date only choosing
+   * the comparison, no chart calculated. The card path carries
+   * its own shorter form. */
+  var SHARED_LINE_ASTRO = "Modern reflections inspired by historical sources. " +
+    "The date helps choose the comparison. No question or birth chart is calculated here.";
+  var SHARED_LINE_CARD = "Modern interpretations, not quotations or predictions.";
+
   function renderVerdict(app, v, opts) {
     opts = opts || {};
     state.verdict = v;
@@ -711,6 +723,7 @@
     app.innerHTML =
       '<p class="eyebrow">Your free verdict · ' + esc(v.subjectLabel) + '</p>' +
       '<h2 class="verdict-headline">' + esc(v.headline) + '</h2>' +
+      '<p class="tiny verdict-shared">' + esc(v.sign ? SHARED_LINE_ASTRO : SHARED_LINE_CARD) + '</p>' +
       verdictCardHtml(v) +
       doctrineHtml(v) +
       paidOfferHtml(v) +
@@ -725,6 +738,9 @@
     drawVerdictCard(v);
     bindVerdictActions(app);
     applyMemberBirth();
+    if (window.FatePaid && window.FatePaid.renderCheckoutSummaries) {
+      window.FatePaid.renderCheckoutSummaries();
+    }
     if (!opts.keepUrl) {
       try {
         window.history.replaceState(null, "", verdictShareUrl(baseUrl(), v));
@@ -749,6 +765,7 @@
     app.innerHTML =
       '<p class="eyebrow">Compatibility verdict · ' + esc(v.subjectLabel) + '</p>' +
       '<h2 class="verdict-headline">' + esc(pair.headline) + '</h2>' +
+      '<p class="tiny verdict-shared">' + esc(SHARED_LINE_ASTRO) + '</p>' +
       verdictCardHtml(v) +
       '<div class="compat-sides">' + pair.sides.map(function (side) {
         return '<article class="compat-side"><p class="verdict-label">' + esc(side.who) + ' · ' + esc(side.signName) +
@@ -822,7 +839,7 @@
     if (!state.focus) {
       app.innerHTML =
         '<h2 class="ask-heading">What is this about?</h2>' +
-        '<p class="verdict-sub">Pick a topic. Get a straight answer.</p>' +
+        '<p class="verdict-sub">Choose a topic. Then pick your sign or draw a tarot card.</p>' +
         '<div class="focus-grid" role="group" aria-label="Choose your question">' +
         FOCUSES.map(function (f) {
           return '<button type="button" class="focus-btn" data-action="focus" data-focus="' + f.id +

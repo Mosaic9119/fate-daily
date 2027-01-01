@@ -18,6 +18,8 @@
   .acct-card h3{margin:.1rem 0 .4rem}
   .acct-actions{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}
   .acct-form input[type="email"],.acct-form input[type="text"]{width:100%;max-width:72ch;display:block;margin:.3rem 0 .8rem}
+  .acct-guest a{color:var(--gold)}
+  .acct-guest-btn{display:block;text-align:center}
 </style>
 </head>
 <body>
@@ -25,19 +27,16 @@
 <div class="glow glow-a" aria-hidden="true"></div>
 <div class="glow glow-b" aria-hidden="true"></div>
 <header class="topbar">
-  <a class="logo" href="index.html">
+  <a class="logo" href="index.html" data-guest-door>
     <svg class="logo-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M68 12a38 38 0 1 0 20 52A44 44 0 0 1 68 12z" fill="currentColor"/></svg>
     Fate&nbsp;Daily
   </a>
 </header>
 <main id="top">
   <section class="panel" style="margin-top:32px">
-    <p class="eyebrow">Your account</p>
-    <h1 class="verdict-headline">Your account</h1>
-    <p class="muted">This is your account home: your profile, the readings you
-      saved, and your Inner Circle identity — one account, not in one browser.
-      Open it on any device you sign in on. The same handle and emailed code
-      sign you in here and in the Inner Circle forum; it is one account, not two.</p>
+    <p class="eyebrow" id="acct-eyebrow">Fate Daily</p>
+    <h1 class="verdict-headline" id="acct-headline">Welcome to Fate Daily</h1>
+    <p class="muted" id="acct-intro">Ask a question without an account. Create one to save your readings and join the Inner Circle.</p>
     <div id="account-app" aria-live="polite">
       <p class="muted">One moment…</p>
       <noscript><p class="muted">Your account needs JavaScript. Email <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a> and we will help.</p></noscript>
@@ -56,6 +55,7 @@
 <script src="tarot-greats.js"></script>
 <script src="forecast.js"></script>
 <script src="paid.js"></script>
+<script src="gate.js"></script>
 <script src="account.js"></script>
 <script src="nav.js"></script>
 </body>
