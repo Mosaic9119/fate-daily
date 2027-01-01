@@ -76,18 +76,37 @@
 
   /* The profile as form values for the app's birth forms. The
    * birthplace is offered only when it names a place the app's own
-   * table knows — free text is never dressed up as coordinates. */
+   * table knows — free text is never dressed up as coordinates.
+   * The name is resolved forgivingly (places.js resolveByName):
+   * a member who typed "San Antonio, Tx" at sign-up still gets
+   * their place, offered in the table's own spelling, with no
+   * re-entry — the stored string is matched, not re-asked. Text
+   * that resolves to nothing is not offered at all. */
   function profileFormValues(profile, Places, signId) {
-    var out = { sign: "", birthDate: "", birthTime: "", placeName: "" };
+    var out = { sign: "", birthDate: "", birthTime: "", placeName: "", place: null };
     if (!profile) return out;
     if (profile.dob && parseDob(profile.dob)) out.birthDate = profile.dob;
     if (/^\d{2}:\d{2}$/.test(String(profile.birth_time || ""))) {
       out.birthTime = profile.birth_time;
     }
-    if (profile.birth_place && Places &&
-        typeof Places.indexOfName === "function" &&
-        Places.indexOfName(profile.birth_place) >= 0) {
-      out.placeName = profile.birth_place;
+    if (profile.birth_place && Places) {
+      var resolved = typeof Places.resolveByName === "function"
+        ? Places.resolveByName(profile.birth_place) : null;
+      if (resolved) {
+        out.placeName = resolved.name;
+        out.place = { name: resolved.name, lat: resolved.lat,
+          lon: resolved.lon, tz: resolved.tz, preset: true };
+      } else if (typeof Places.indexOfName === "function" &&
+                 Places.indexOfName(profile.birth_place) >= 0) {
+        out.placeName = profile.birth_place;
+      } else if (typeof Places.resolveTypedPlace === "function") {
+        /* A gazetteer place (anywhere past the 15 presets): no
+         * picker row exists for it, so it travels as a place
+         * record and the chart prefill takes the form's
+         * custom-place route with its real coordinates. */
+        var typed = Places.resolveTypedPlace(profile.birth_place);
+        if (typed) out.place = typed;
+      }
     }
     if (signId && SIGN_NAMES[signId]) out.sign = signId;
     return out;
@@ -111,14 +130,18 @@
    * at the moment the session answer lands. Returns the values to
    * fill ("" = leave the field alone). */
   function chartPrefillPlan(vals, form) {
-    var none = { birthDate: "", birthTime: "", placeName: "" };
+    var none = { birthDate: "", birthTime: "", placeName: "", place: null };
     if (!vals || !vals.birthDate) return none;
     var formDate = form && form.dateValue ? String(form.dateValue) : "";
     if (formDate && formDate !== vals.birthDate) return none;
+    var cityOpen = form && !form.cityTouched;
     return {
       birthDate: formDate ? "" : vals.birthDate,
       birthTime: form && !form.timeValue ? (vals.birthTime || "") : "",
-      placeName: form && !form.cityTouched ? (vals.placeName || "") : ""
+      placeName: cityOpen ? (vals.placeName || "") : "",
+      /* A gazetteer place fills only when no preset name does —
+       * the picker row wins when there is one. */
+      place: cityOpen && !vals.placeName ? (vals.place || null) : null
     };
   }
 
@@ -298,6 +321,16 @@
           : " — signed in.");
       tm.hidden = false;
     }
+    /* A profile birthplace past the 15 presets resolves only
+     * with the gazetteer table in: warm it now, in the background,
+     * so the chart prefill (which retries once it lands) and the
+     * reading page's profile fill both see the wide table. */
+    if (sess.profile && sess.profile.birth_place) {
+      var PlW = pagePlaces();
+      if (PlW && typeof PlW.ensureGazetteer === "function") {
+        try { PlW.ensureGazetteer().catch(function () {}); } catch (e) {}
+      }
+    }
     prefillChart(sess);
   }
 
@@ -306,12 +339,27 @@
    * member's own chart only, empty fields only, a chosen city
    * never replaced. The chart is always cast from what the form
    * says. */
-  var chartFilled = null; /* { time, cityIdx } — what WE filled */
+  var chartFilled = null; /* { time, cityIdx, lat, lon, offset } — what WE filled */
+  var gazetteerRetried = false;
   function prefillChart(sess) {
     var form = document.getElementById("chart-form");
     if (!form || !sess.profile) return;
     var vals = profileFormValues(sess.profile, pagePlaces(),
       sess.sign ? sess.sign.id : "");
+    /* A gazetteer birthplace resolves only once the gazetteer
+     * table has registered; if the profile names a place the
+     * presets don't know, load the table and run the prefill once
+     * more. The form is untouched in the meantime. */
+    var Pl0 = pagePlaces();
+    if (!vals.placeName && !vals.place && sess.profile.birth_place &&
+        Pl0 && typeof Pl0.ensureGazetteer === "function" &&
+        typeof Pl0.gazetteerCount === "function" && Pl0.gazetteerCount() === 0 &&
+        !gazetteerRetried) {
+      gazetteerRetried = true;
+      Pl0.ensureGazetteer().then(function (ok) {
+        if (ok) { chartFilled = null; prefillChart(sess); }
+      }).catch(function () {});
+    }
     var dateEl = document.getElementById("chart-date");
     var timeEl = document.getElementById("chart-time");
     var cityEl = document.getElementById("chart-city");
@@ -327,7 +375,7 @@
       dateEl.value = plan.birthDate;
       filled.push("birth date");
     }
-    chartFilled = { time: "", cityIdx: "" };
+    chartFilled = { time: "", cityIdx: "", lat: "", lon: "", offset: "" };
     if (plan.birthTime && timeEl) {
       timeEl.value = plan.birthTime;
       chartFilled.time = plan.birthTime;
@@ -350,6 +398,37 @@
         } catch (e) { /* the value is set either way */ }
         filled.push("birthplace");
       }
+    } else if (plan.place && cityEl && pagePlaces()) {
+      /* A gazetteer place has no picker row: the form's own
+       * custom-place route carries it — the select goes to the
+       * custom row (the change event opens the coordinate block,
+       * exactly as a visitor's own pick would) and the place's
+       * real coordinates fill in, with the UTC offset its timezone
+       * had on the birth date. The member sees every value; the
+       * chart is cast from what the form says. */
+      var Pl = pagePlaces();
+      cityEl.value = String(Pl.CUSTOM_INDEX);
+      chartFilled.cityIdx = String(Pl.CUSTOM_INDEX);
+      try {
+        if (cityEl.dispatchEvent && typeof Event === "function") {
+          cityEl.dispatchEvent(new Event("change"));
+        }
+      } catch (e) { /* the value is set either way */ }
+      var latEl = document.getElementById("chart-lat");
+      var lonEl = document.getElementById("chart-lon");
+      var offEl = document.getElementById("chart-offset");
+      if (latEl) { latEl.value = String(plan.place.lat); chartFilled.lat = latEl.value; }
+      if (lonEl) { lonEl.value = String(plan.place.lon); chartFilled.lon = lonEl.value; }
+      if (offEl && plan.place.tz && typeof Pl.tzOffsetMs === "function") {
+        var dobP = parseDob(plan.birthDate || vals.birthDate);
+        if (dobP) {
+          var offH = Pl.tzOffsetMs(plan.place.tz,
+            new Date(Date.UTC(dobP.y, dobP.m - 1, dobP.d, 12, 0))) / 3600000;
+          offEl.value = String(Math.round(offH * 100) / 100);
+          chartFilled.offset = offEl.value;
+        }
+      }
+      filled.push("birthplace");
     }
     if (filled.length) {
       var note = document.getElementById("chart-profile-note");
@@ -386,9 +465,19 @@
             }
           } catch (e) { /* the value is reset either way */ }
           cityEl.removeAttribute("data-touched");
+          /* A gazetteer place rode in through the coordinate
+           * inputs: take those back too, while they still hold
+           * exactly what the prefill put there. */
+          [["chart-lat", "lat"], ["chart-lon", "lon"], ["chart-offset", "offset"]]
+            .forEach(function (pair) {
+              var el = document.getElementById(pair[0]);
+              if (el && chartFilled[pair[1]] && el.value === chartFilled[pair[1]]) {
+                el.value = "";
+              }
+            });
           took.push("birthplace");
         }
-        chartFilled = { time: "", cityIdx: "" };
+        chartFilled = { time: "", cityIdx: "", lat: "", lon: "", offset: "" };
         if (took.length) {
           var n2 = document.getElementById("chart-profile-note");
           if (n2) {

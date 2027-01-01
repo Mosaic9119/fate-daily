@@ -1114,3 +1114,14 @@ main.panel h1{font-size:clamp(2.1rem,9vw,3rem);line-height:1.1;overflow-wrap:bre
 .hero-account{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:24px auto 2px}
 .hero-account .btn{min-width:172px}
 .hero-account-note{margin-top:12px;color:var(--muted);font-size:.95rem}
+
+/* Birthplace suggestions (the free-text birthplace fields on the
+   account page, the paid panel and the forum sign-up): the list of
+   real places the typed text matches — presets first, then the
+   gazetteer. Choosing one puts the resolved place in the field. */
+.place-suggest{margin:2px 0 8px;text-align:left}
+.place-suggest button{display:block;width:100%;margin:4px 0;padding:9px 12px;
+  border:1px solid var(--line);border-radius:10px;background:rgba(20,13,34,.85);
+  color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.place-suggest button:hover,.place-suggest button:focus{border-color:var(--gold);color:var(--gold2)}
+.place-suggest .place-credit{margin:4px 2px 0;color:var(--muted)}

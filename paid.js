@@ -63,6 +63,87 @@
   function placesApi() { return Places || pageGlobal("FatePlaces") || null; }
   function forecastApi() { return Forecast || pageGlobal("FateForecast") || null; }
 
+  /* The birthplace field speaks back (Mosaic's live catch,
+   * Dec 31, 2026: he typed "San Antonio, Tx" at sign-up and the
+   * strict name lookup dropped it silently — text into a void).
+   * The field offers the chart's own place list as suggestions,
+   * names the real place the typed text resolves to, and says
+   * plainly when it resolves to nothing: the text still saves as
+   * a note on the profile, but the chart can't use it. A value
+   * that resolves is submitted in the table's own spelling, so
+   * what the member sees is what the chart selects. */
+  function birthplaceValue(inputId) {
+    var input = document.getElementById(inputId);
+    var v = input ? String(input.value || "").trim() : "";
+    if (!v) return "";
+    var P = placesApi();
+    var r = P && typeof P.resolveTypedPlace === "function" ? P.resolveTypedPlace(v)
+      : (P && typeof P.resolveByName === "function" ? P.resolveByName(v) : null);
+    return r ? r.name : v;
+  }
+  function wireBirthplace(inputId, noteId) {
+    var input = document.getElementById(inputId);
+    if (!input) return;
+    var P = placesApi();
+    var noteEl = document.getElementById(noteId);
+    function update() {
+      if (!noteEl) return;
+      var v = String(input.value || "").trim();
+      if (!v) { noteEl.textContent = ""; return; }
+      var r = P && typeof P.resolveTypedPlace === "function" ? P.resolveTypedPlace(v) : null;
+      noteEl.textContent = r
+        ? "Chart place: " + r.name + " \u2014 the chart will use this place."
+        : "Not a place the chart knows yet \u2014 pick from the list, or leave it " +
+          "as a note on your profile. It stays on your profile either way, " +
+          "but the chart can't use it until it matches a place on the list.";
+    }
+    /* Suggestions as the member types \u2014 the field is labeled
+     * "City, region," and means it: the presets first, then the
+     * gazetteer (every US place of 5,000+ people, world cities of
+     * 15,000+, GeoNames data) once it has loaded. Choosing one
+     * puts the resolved place in the field, not raw text. */
+    var box = null;
+    if (typeof document.createElement === "function") {
+      box = document.createElement("div");
+      box.className = "place-suggest";
+      box.hidden = true;
+      if (input.parentNode) input.parentNode.insertBefore(box, input.nextSibling);
+    }
+    var current = [];
+    function hide() { if (box) box.hidden = true; }
+    function render() {
+      var v = String(input.value || "").trim();
+      if (!v || !P || typeof P.searchPlaces !== "function") { hide(); return; }
+      current = P.searchPlaces(v, 8);
+      if (!current.length || !box) { hide(); return; }
+      box.innerHTML = current.map(function (p, i) {
+        return '<button type="button" data-place="' + i + '">' + esc(p.name) + "</button>";
+      }).join("") + '<p class="tiny place-credit">Place data \u00a9 GeoNames (CC BY 4.0)</p>';
+      box.hidden = false;
+      Array.prototype.forEach.call(box.querySelectorAll("[data-place]"), function (b) {
+        b.addEventListener("mousedown", function (ev) {
+          if (ev && ev.preventDefault) ev.preventDefault();
+          var p = current[Number(b.getAttribute("data-place"))];
+          if (p) { input.value = p.name; update(); }
+          hide();
+        });
+      });
+    }
+    var timer = null;
+    input.addEventListener("input", function () {
+      update();
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(render, 120);
+    });
+    input.addEventListener("focus", function () {
+      if (P && typeof P.ensureGazetteer === "function") {
+        P.ensureGazetteer().then(function () { update(); render(); });
+      }
+      render();
+    });
+    input.addEventListener("blur", function () { setTimeout(hide, 150); });
+    update();
+  }
   /* Normalize anything the funnel/forms hand us into one saved shape. */
   function normalize(input) {
     input = input || {};
@@ -1727,6 +1808,7 @@
         '<label>Date of birth <input id="acct-dob" type="date"></label>' +
         '<label>Birth time (optional) <input id="acct-btime" type="time"></label>' +
         '<label>Birthplace (optional) <input id="acct-bplace" type="text" maxlength="80" placeholder="City, region"></label>' +
+        '<p class="tiny" id="acct-bplace-note" aria-live="polite"></p>' +
         '<p><button type="button" class="btn" id="acct-create">Continue to email</button></p>' +
         '<p class="tiny" id="acct-create-note" aria-live="polite"></p></div>' +
         '<div id="acct-email-block" hidden>' +
@@ -1742,6 +1824,7 @@
         '<p class="tiny">Already have an account? <a href="#login" id="acct-to-login">Sign in</a></p></div>';
       panelFlow = "login";
       panelEpoch++;
+      wireBirthplace("acct-bplace", "acct-bplace-note");
       var toSignup = document.getElementById("acct-to-signup");
       if (toSignup) toSignup.addEventListener("click", function (ev) {
         if (ev && ev.preventDefault) ev.preventDefault();
@@ -1798,7 +1881,7 @@
             age_pass: panelSignup.agePass,
             handle: val("acct-handle"), dob: val("acct-dob"),
             birth_time: val("acct-btime") || undefined,
-            birth_place: val("acct-bplace") || undefined
+            birth_place: birthplaceValue("acct-bplace") || undefined
           }
         }).then(function (r) {
           if (ep !== panelEpoch) return; /* abandoned flow: ignore */
@@ -2102,16 +2185,50 @@
     /* The account profile as personalize-form values. The
        birthplace is offered only when it names a place the app's
        own table knows — free text is never dressed up as
-       coordinates the member never gave. */
+       coordinates the member never gave. The name is resolved
+       forgivingly (places.js resolveByName) and offered in the
+       table's own spelling: a member who typed "San Antonio, Tx"
+       at sign-up gets their real place with no re-entry. */
     function profileFormData(sess) {
       var p = (sess && sess.profile) || {};
       var Places = placesApi();
+      var placeName = "";
+      var placeLat = null, placeLon = null, placeOffset = null;
+      if (p.birth_place && Places) {
+        if (typeof Places.resolveByName === "function") {
+          var resolved = Places.resolveByName(p.birth_place);
+          if (resolved) placeName = resolved.name;
+        } else if (typeof Places.indexOfName === "function" &&
+                   Places.indexOfName(p.birth_place) >= 0) {
+          placeName = p.birth_place;
+        }
+        if (!placeName && typeof Places.resolveTypedPlace === "function") {
+          /* A gazetteer place (anywhere past the 15 presets)
+           * travels as the form's custom place: its real
+           * coordinates, and the UTC offset its timezone had on
+           * the birth date. */
+          var typed = Places.resolveTypedPlace(p.birth_place);
+          if (typed) {
+            placeName = "Custom place";
+            placeLat = typed.lat;
+            placeLon = typed.lon;
+            var dobM = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.dob || "");
+            if (typed.tz && dobM && typeof Places.tzOffsetMs === "function") {
+              try {
+                placeOffset = Math.round(Places.tzOffsetMs(typed.tz,
+                  new Date(Date.UTC(Number(dobM[1]), Number(dobM[2]) - 1,
+                    Number(dobM[3]), 12, 0))) / 36000) / 100;
+              } catch (e) { placeOffset = null; }
+            }
+          }
+        }
+      }
       return {
         sign: sess ? sess.signId || "" : "",
         birthDate: /^\d{4}-\d{2}-\d{2}$/.test(p.dob || "") ? p.dob : "",
         birthTime: /^\d{2}:\d{2}$/.test(p.birth_time || "") ? p.birth_time : "",
-        placeName: p.birth_place && Places && Places.indexOfName(p.birth_place) >= 0
-          ? p.birth_place : ""
+        placeName: placeName,
+        lat: placeLat, lon: placeLon, offsetHours: placeOffset
       };
     }
     function show(data, opts) {
@@ -2150,7 +2267,18 @@
           if (profileFillAllowed(merged, pv)) {
             if (!merged.birthDate && pv.birthDate) { merged.birthDate = pv.birthDate; filledFromAccount.push("birth date"); }
             if (!merged.birthTime && pv.birthTime) { merged.birthTime = pv.birthTime; filledFromAccount.push("birth time"); }
-            if (!merged.placeName && pv.placeName) { merged.placeName = pv.placeName; filledFromAccount.push("birthplace"); }
+            if (!merged.placeName && pv.placeName) {
+              merged.placeName = pv.placeName;
+              filledFromAccount.push("birthplace");
+              /* A gazetteer birthplace rides as the custom place:
+               * its coordinates and offset come with it, or the
+               * form would show a custom place with no place in it. */
+              if (pv.placeName === "Custom place") {
+                if (merged.lat == null && pv.lat != null) merged.lat = pv.lat;
+                if (merged.lon == null && pv.lon != null) merged.lon = pv.lon;
+                if (merged.offsetHours == null && pv.offsetHours != null) merged.offsetHours = pv.offsetHours;
+              }
+            }
             if (!merged.sign && pv.sign) { merged.sign = pv.sign; filledFromAccount.push("sign"); }
           }
         }

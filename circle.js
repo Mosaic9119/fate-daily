@@ -126,6 +126,88 @@
 
     function note(msg) { root.querySelectorAll(".forum-note").forEach(function (n) { n.textContent = msg || ""; }); }
 
+    /* The birthplace field speaks back (Mosaic's live catch,
+     * Dec 31, 2026: he typed "San Antonio, Tx" at sign-up and the
+     * strict name lookup dropped it silently — text into a void).
+     * The field offers the chart's own place list as suggestions,
+     * names the real place the typed text resolves to, and says
+     * plainly when it resolves to nothing: the text still saves as
+     * a note on the profile, but the chart can't use it. A value
+     * that resolves is submitted in the table's own spelling, so
+     * what the member sees is what the chart selects. */
+    function birthplaceValue(inputId) {
+      var el = document.getElementById(inputId);
+      var v = el ? String(el.value || "").trim() : "";
+      if (!v) return "";
+      var P = global.FatePlaces || null;
+      var r = P && typeof P.resolveTypedPlace === "function" ? P.resolveTypedPlace(v)
+        : (P && typeof P.resolveByName === "function" ? P.resolveByName(v) : null);
+      return r ? r.name : v;
+    }
+    function wireBirthplace(inputId, noteId) {
+      var input = document.getElementById(inputId);
+      if (!input) return;
+      var P = global.FatePlaces || null;
+      var noteEl = document.getElementById(noteId);
+      function update() {
+        if (!noteEl) return;
+        var v = String(input.value || "").trim();
+        if (!v) { noteEl.textContent = ""; return; }
+        var r = P && typeof P.resolveTypedPlace === "function" ? P.resolveTypedPlace(v) : null;
+        noteEl.textContent = r
+          ? "Chart place: " + r.name + " — the chart will use this place."
+          : "Not a place the chart knows yet — pick from the list, or leave it " +
+            "as a note on your profile. It stays on your profile either way, " +
+            "but the chart can't use it until it matches a place on the list.";
+      }
+      /* Suggestions as the member types — the field is labeled
+       * "City, region," and means it: the presets first, then the
+       * gazetteer (every US place of 5,000+ people, world cities of
+       * 15,000+, GeoNames data) once it has loaded. Choosing one
+       * puts the resolved place in the field, not raw text. */
+      var box = null;
+      if (typeof document.createElement === "function") {
+        box = document.createElement("div");
+        box.className = "place-suggest";
+        box.hidden = true;
+        if (input.parentNode) input.parentNode.insertBefore(box, input.nextSibling);
+      }
+      var current = [];
+      function hide() { if (box) box.hidden = true; }
+      function render() {
+        var v = String(input.value || "").trim();
+        if (!v || !P || typeof P.searchPlaces !== "function") { hide(); return; }
+        current = P.searchPlaces(v, 8);
+        if (!current.length || !box) { hide(); return; }
+        box.innerHTML = current.map(function (p, i) {
+          return '<button type="button" data-place="' + i + '">' + esc(p.name) + "</button>";
+        }).join("") + '<p class="tiny place-credit">Place data © GeoNames (CC BY 4.0)</p>';
+        box.hidden = false;
+        Array.prototype.forEach.call(box.querySelectorAll("[data-place]"), function (b) {
+          b.addEventListener("mousedown", function (ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            var p = current[Number(b.getAttribute("data-place"))];
+            if (p) { input.value = p.name; update(); }
+            hide();
+          });
+        });
+      }
+      var timer = null;
+      input.addEventListener("input", function () {
+        update();
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(render, 120);
+      });
+      input.addEventListener("focus", function () {
+        if (P && typeof P.ensureGazetteer === "function") {
+          P.ensureGazetteer().then(function () { update(); render(); });
+        }
+        render();
+      });
+      input.addEventListener("blur", function () { setTimeout(hide, 150); });
+      update();
+    }
+
     function renderNotOpen() {
       root.innerHTML = '<div class="forum-card"><p><b>The forum is not open yet.</b></p>' +
         "<p class=\"muted\">It is built and rehearsed, and it opens on this page the moment it is switched on. " +
@@ -240,8 +322,10 @@
         '<label>Date of birth<input type="date" id="f-dob" required></label>' +
         '<label>Birth time (optional)<input type="time" id="f-btime"></label>' +
         '<label>Birthplace (optional)<input type="text" id="f-bplace" maxlength="80" placeholder="City, region"></label>' +
+        '<p class="tiny" id="f-bplace-note" aria-live="polite"></p>' +
         '<button type="submit">Continue to email</button> <button type="button" id="f-have">I already have an account</button>' +
         '<p class="tiny forum-note" aria-live="polite"></p></form>');
+      wireBirthplace("f-bplace", "f-bplace-note");
       document.getElementById("f-have").addEventListener("click", function () { renderSignIn("email"); });
       document.getElementById("f-create").addEventListener("submit", function (ev) {
         ev.preventDefault();
@@ -252,7 +336,7 @@
           handle: hv.handle,
           dob: document.getElementById("f-dob").value,
           birth_time: document.getElementById("f-btime").value || undefined,
-          birth_place: document.getElementById("f-bplace").value.trim() || undefined
+          birth_place: birthplaceValue("f-bplace") || undefined
         };
         call("/forum/auth/signup-profile", { method: "POST", body: body }).then(function (r) {
           if (r.status === 501) { renderNotOpen(); return; }

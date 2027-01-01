@@ -140,6 +140,87 @@
     return el ? el.value : "";
   }
 
+  /* The birthplace field speaks back (Mosaic's live catch,
+   * Dec 31, 2026: he typed "San Antonio, Tx" at sign-up and the
+   * strict name lookup dropped it silently — text into a void).
+   * The field offers the chart's own place list as suggestions,
+   * names the real place the typed text resolves to, and says
+   * plainly when it resolves to nothing: the text still saves as
+   * a note on the profile, but the chart can't use it. A value
+   * that resolves is submitted in the table's own spelling, so
+   * what the member sees is what the chart selects. */
+  function birthplaceValue(inputId) {
+    var input = document.getElementById(inputId);
+    var v = input ? String(input.value || "").trim() : "";
+    if (!v) return "";
+    var P = global.FatePlaces || null;
+    var r = P && typeof P.resolveTypedPlace === "function" ? P.resolveTypedPlace(v)
+      : (P && typeof P.resolveByName === "function" ? P.resolveByName(v) : null);
+    return r ? r.name : v;
+  }
+  function wireBirthplace(inputId, noteId) {
+    var input = document.getElementById(inputId);
+    if (!input) return;
+    var P = global.FatePlaces || null;
+    var noteEl = document.getElementById(noteId);
+    function update() {
+      if (!noteEl) return;
+      var v = String(input.value || "").trim();
+      if (!v) { noteEl.textContent = ""; return; }
+      var r = P && typeof P.resolveTypedPlace === "function" ? P.resolveTypedPlace(v) : null;
+      noteEl.textContent = r
+        ? "Chart place: " + r.name + " \u2014 the chart will use this place."
+        : "Not a place the chart knows yet \u2014 pick from the list, or leave it " +
+          "as a note on your profile. It stays on your profile either way, " +
+          "but the chart can't use it until it matches a place on the list.";
+    }
+    /* Suggestions as the member types \u2014 the field is labeled
+     * "City, region," and means it: the presets first, then the
+     * gazetteer (every US place of 5,000+ people, world cities of
+     * 15,000+, GeoNames data) once it has loaded. Choosing one
+     * puts the resolved place in the field, not raw text. */
+    var box = null;
+    if (typeof document.createElement === "function") {
+      box = document.createElement("div");
+      box.className = "place-suggest";
+      box.hidden = true;
+      if (input.parentNode) input.parentNode.insertBefore(box, input.nextSibling);
+    }
+    var current = [];
+    function hide() { if (box) box.hidden = true; }
+    function render() {
+      var v = String(input.value || "").trim();
+      if (!v || !P || typeof P.searchPlaces !== "function") { hide(); return; }
+      current = P.searchPlaces(v, 8);
+      if (!current.length || !box) { hide(); return; }
+      box.innerHTML = current.map(function (p, i) {
+        return '<button type="button" data-place="' + i + '">' + esc(p.name) + "</button>";
+      }).join("") + '<p class="tiny place-credit">Place data \u00a9 GeoNames (CC BY 4.0)</p>';
+      box.hidden = false;
+      Array.prototype.forEach.call(box.querySelectorAll("[data-place]"), function (b) {
+        b.addEventListener("mousedown", function (ev) {
+          if (ev && ev.preventDefault) ev.preventDefault();
+          var p = current[Number(b.getAttribute("data-place"))];
+          if (p) { input.value = p.name; update(); }
+          hide();
+        });
+      });
+    }
+    var timer = null;
+    input.addEventListener("input", function () {
+      update();
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(render, 120);
+    });
+    input.addEventListener("focus", function () {
+      if (P && typeof P.ensureGazetteer === "function") {
+        P.ensureGazetteer().then(function () { update(); render(); });
+      }
+      render();
+    });
+    input.addEventListener("blur", function () { setTimeout(hide, 150); });
+    update();
+  }
   var app = document.getElementById("account-app");
   if (!app) return;
   var readingHost = document.getElementById("account-reading");
@@ -333,6 +414,7 @@
       '<label>Birthday (date of birth) <input id="acct-dob" type="date"></label>' +
       '<label>Birth time (optional) <input id="acct-btime" type="time"></label>' +
       '<label>Birthplace (optional) <input id="acct-bplace" type="text" maxlength="80" placeholder="City, region"></label>' +
+      '<p class="tiny" id="acct-bplace-note" aria-live="polite"></p>' +
       '<p><button type="button" class="btn btn-gold" id="acct-create">Continue to email</button></p>' +
       '<p class="tiny" id="acct-create-note" aria-live="polite"></p></div>' +
       /* The email and code steps live INSIDE the create box
@@ -378,6 +460,7 @@
     app.innerHTML = guestLine + signupBox + loginBox;
     setHeadline("Fate Daily", "Welcome to Fate Daily", ENTRY_INTRO);
     wireGuestDoor();
+    wireBirthplace("acct-bplace", "acct-bplace-note");
     currentFlow = "signup";
     flowEpoch++;
     var loginBoxEl = document.getElementById("acct-login-box");
@@ -434,7 +517,7 @@
           age_pass: signup.agePass,
           handle: val("acct-handle"), dob: val("acct-dob"),
           birth_time: val("acct-btime") || undefined,
-          birth_place: val("acct-bplace") || undefined
+          birth_place: birthplaceValue("acct-bplace") || undefined
         }
       }).then(function (r) {
         if (ep !== flowEpoch) return; /* abandoned flow: ignore */
@@ -622,6 +705,7 @@
           '<label>Birthday (date of birth) <input id="prof-dob" type="date"></label>') +
       '<label>Birth time (optional) <input id="prof-btime" type="time" value="' + esc(p.birth_time || "") + '"></label>' +
       '<label>Birthplace (optional) <input id="prof-bplace" type="text" maxlength="80" value="' + esc(p.birth_place || "") + '"></label>' +
+      '<p class="tiny" id="prof-bplace-note" aria-live="polite"></p>' +
       '<p><button type="button" id="prof-save">Save profile</button></p>' +
       '<p class="muted">' + bandLine + '</p>' +
       '<p class="tiny" id="prof-note" aria-live="polite"></p></div>';
@@ -662,12 +746,13 @@
           '<p><button type="button" id="acct-signout">Sign out</button></p>' +
           '<p><button type="button" id="acct-delacct">Delete my account</button></p>' +
           '<p class="tiny" id="acct-note" aria-live="polite"></p></div>';
+        wireBirthplace("prof-bplace", "prof-bplace-note");
         var profSave = document.getElementById("prof-save");
         if (profSave) profSave.addEventListener("click", function () {
           var n = document.getElementById("prof-note");
           var body = {
             birth_time: val("prof-btime") || "",
-            birth_place: val("prof-bplace") || ""
+            birth_place: birthplaceValue("prof-bplace")
           };
           var dobEl = document.getElementById("prof-dob");
           if (dobEl && dobEl.value) body.dob = dobEl.value;

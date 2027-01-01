@@ -4,6 +4,10 @@
  * compare.js and paid.js. Previously each file carried its own copy of
  * the table (and paid.js never read the city selects at all, which lost
  * the visitor's birthplace between the free chart and checkout).
+ * The gazetteer registered from gazetteer.js (see registerGazetteer
+ * below) extends this same module — one source of truth, two depths:
+ * the 15 presets for the pickers, ~38k GeoNames places behind the
+ * free-text birthplace fields.
  * Rows: [name, latitude, longitude, IANA timezone]; the last row is the
  * "custom place" sentinel (nulls) whose values come from free inputs. */
 (function (root, factory) {
@@ -76,15 +80,163 @@
     return { name: "Custom place", lat: lat, lon: lon, tz: "", offsetHours: off };
   }
 
-  /* Index of a saved placeName in CITIES (for re-selecting it in a form),
-   * or -1 when it is not a preset. */
-  function indexOfName(name) {
-    for (var i = 0; i < CITIES.length; i++) if (CITIES[i][0] === name) return i;
-    return -1;
-  }
   var CUSTOM_INDEX = CITIES.length - 1;
+
+  /* Place-name matching is forgiving about how a member types a
+   * place. The strict === lookup dropped a real place silently:
+   * Mosaic, signing up on his own phone (Dec 31, 2026), typed
+   * "San Antonio, Tx" into the birthplace field; the table spells
+   * it "San Antonio, TX", so the saved place matched nothing and
+   * the chart prefill skipped it — text into a void. The normal
+   * form: trimmed, whitespace collapsed, commas/periods ignored,
+   * case folded. "San Antonio, Tx", "san antonio tx" and
+   * "San Antonio, TX" are the same name here. */
+  function normalizePlaceName(name) {
+    var s = String(name == null ? "" : name);
+    if (typeof s.normalize === "function") {
+      s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+    return s.toLowerCase().replace(/[.,]/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  /* Resolve a typed or saved place name to a preset row, or null
+   * when it names nothing the table knows. The custom sentinel is
+   * not a place and never resolves. The returned name is the
+   * table's own spelling — the name the chart selects. */
+  function resolveByName(name) {
+    var want = normalizePlaceName(name);
+    if (!want) return null;
+    for (var i = 0; i < CITIES.length; i++) {
+      if (i === CUSTOM_INDEX) continue;
+      if (normalizePlaceName(CITIES[i][0]) === want) {
+        var c = CITIES[i];
+        return { index: i, name: c[0], lat: c[1], lon: c[2], tz: c[3] };
+      }
+    }
+    return null;
+  }
+
+  /* Index of a saved placeName in CITIES (for re-selecting it in a
+   * form), or -1 when it is not a preset. Forgiving in the same way
+   * resolveByName is, so a loosely typed name still finds its row.
+   * The chart page's own picker never uses this: it works from the
+   * select's index through resolvePlace, which is unchanged. */
+  function indexOfName(name) {
+    var r = resolveByName(name);
+    return r ? r.index : -1;
+  }
+
+  /* ---------- the gazetteer (the long tail past the 15 presets) ----------
+   * The presets above are the curated table, but a member can be
+   * born anywhere (Mosaic's follow-up, Dec 31, 2026: "What about
+   * everyone else?"). gazetteer.js — generated from GeoNames
+   * (CC BY 4.0) by scripts/build-gazetteer.js: every US place of
+   * 5,000+ people and every world city of 15,000+, each with
+   * coordinates and an IANA timezone — registers its rows here.
+   * It is bundled and lazy-loaded (ensureGazetteer), never a
+   * per-lookup network call and never an API key. Rows arrive in
+   * population order, which is the suggestion ranking. A stored
+   * birthplace string is a KEY into this one shared table: the
+   * same display name resolves to the same coordinates on every
+   * device, because the table ships with the site. */
+  var gazetteer = null; /* { names, keys, lats, lons, tzs } */
+  function registerGazetteer(data) {
+    if (!data || typeof data.text !== "string" || !data.tz) return false;
+    var names = [], keys = [], lats = [], lons = [], tzs = [];
+    var lines = data.text.split("\n");
+    for (var i = 0; i < lines.length; i++) {
+      if (!lines[i]) continue;
+      var f = lines[i].split("\t");
+      if (f.length < 4) continue;
+      names.push(f[0]);
+      keys.push(normalizePlaceName(f[0]));
+      lats.push(parseFloat(f[1]));
+      lons.push(parseFloat(f[2]));
+      tzs.push(data.tz[Number(f[3])] || "");
+    }
+    gazetteer = { names: names, keys: keys, lats: lats, lons: lons, tzs: tzs };
+    return true;
+  }
+  function gazetteerCount() { return gazetteer ? gazetteer.names.length : 0; }
+  function gazetteerRow(i) {
+    return { name: gazetteer.names[i], lat: gazetteer.lats[i],
+      lon: gazetteer.lons[i], tz: gazetteer.tzs[i], preset: false };
+  }
+
+  /* Suggestions for a birthplace field, best first: the curated
+   * presets that match, then gazetteer places in population order.
+   * A query matches when the normalized place name starts with it
+   * ("san antonio", "valley city nd", "reykjavik" all match their
+   * display names' normal forms). */
+  function searchPlaces(query, limit) {
+    var q = normalizePlaceName(query);
+    var out = [];
+    if (!q) return out;
+    limit = limit || 8;
+    for (var i = 0; i < CITIES.length && out.length < limit; i++) {
+      if (i === CUSTOM_INDEX) continue;
+      if (normalizePlaceName(CITIES[i][0]).indexOf(q) === 0) {
+        out.push({ name: CITIES[i][0], lat: CITIES[i][1], lon: CITIES[i][2],
+          tz: CITIES[i][3], preset: true });
+      }
+    }
+    if (gazetteer) {
+      for (var j = 0; j < gazetteer.keys.length && out.length < limit; j++) {
+        if (gazetteer.keys[j].indexOf(q) === 0 &&
+            !out.some(function (p) { return p.name === gazetteer.names[j]; })) {
+          out.push(gazetteerRow(j));
+        }
+      }
+    }
+    return out;
+  }
+
+  /* Resolve a typed or saved birthplace to a real place with
+   * coordinates: a preset (forgivingly) or an exact gazetteer
+   * display name. Returns null when it names nothing the tables
+   * know — such text is a profile note, never chart input. */
+  function resolveTypedPlace(text) {
+    var p = resolveByName(text);
+    if (p) return { name: p.name, lat: p.lat, lon: p.lon, tz: p.tz, preset: true };
+    if (gazetteer) {
+      var want = normalizePlaceName(text);
+      if (want) {
+        for (var i = 0; i < gazetteer.keys.length; i++) {
+          if (gazetteer.keys[i] === want) return gazetteerRow(i);
+        }
+      }
+    }
+    return null;
+  }
+
+  /* Load gazetteer.js once, on demand (a birthplace field gaining
+   * focus), and resolve true when the table is registered. Pages
+   * work without it — presets still resolve — it only widens the
+   * table. In Node (tests) it resolves false. */
+  var gazetteerPromise = null;
+  function ensureGazetteer() {
+    if (gazetteer) return Promise.resolve(true);
+    if (typeof document === "undefined" || !document.createElement) {
+      return Promise.resolve(false);
+    }
+    if (!gazetteerPromise) {
+      gazetteerPromise = new Promise(function (resolve) {
+        var s = document.createElement("script");
+        s.src = "gazetteer.js";
+        s.async = true;
+        s.onload = function () { resolve(!!gazetteer); };
+        s.onerror = function () { gazetteerPromise = null; resolve(false); };
+        (document.head || document.documentElement).appendChild(s);
+      });
+    }
+    return gazetteerPromise;
+  }
 
   return { CITIES: CITIES, CUSTOM_INDEX: CUSTOM_INDEX,
     tzOffsetMs: tzOffsetMs, localToUtc: localToUtc,
-    resolvePlace: resolvePlace, indexOfName: indexOfName };
+    resolvePlace: resolvePlace, indexOfName: indexOfName,
+    resolveByName: resolveByName, normalizePlaceName: normalizePlaceName,
+    registerGazetteer: registerGazetteer, gazetteerCount: gazetteerCount,
+    searchPlaces: searchPlaces, resolveTypedPlace: resolveTypedPlace,
+    ensureGazetteer: ensureGazetteer };
 });
