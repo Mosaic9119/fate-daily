@@ -19,8 +19,15 @@
  *
  *   - Only the bare landing is gated: path / or /index.html, no
  *     app hash (#verdict, #daily, #chart, #free … are deep links
- *     into the app and behave exactly as before), no query string
- *     (a query is a flow return, not a cold landing).
+ *     into the app and behave exactly as before). The query is
+ *     judged by classifyQuery: no query, or a query of nothing
+ *     but click tags (fbclid, igsh, utm_… — the tags other
+ *     platforms staple onto a tapped link; Perplexity's catch,
+ *     Dec 31, 2026, that a tagged link slipped the gate), is the
+ *     same cold landing; a payment return (the checkout's
+ *     session_id parameter) is NEVER gated; any other parameter
+ *     (the funnel's ?sign= / ?focus= / ?from= …) is a flow link
+ *     into the app and is left alone.
  *   - Only a DEFINITIVE signed-out answer redirects. Signed in,
  *     a slow answer (the probe is raced against a timeout), a
  *     failed answer, or anything ambiguous leaves the visitor on
@@ -32,6 +39,15 @@
  *     moment it sends a freshly signed-in member into the app)
  *     keeps a cookie the status check somehow cannot see from
  *     bouncing that member straight back to the entry page.
+ *   - The guest door (Mosaic's ruling, Dec 31, 2026, 20:49 CST):
+ *     the entry page's "Look around first" link — and its "Back
+ *     to Fate Daily" footer link — set a plain fd_guest=1 session
+ *     cookie on the way into the app. A landing carrying it is a
+ *     visitor who already made that choice on the entry page, so
+ *     the gate stands aside; a fresh browser session (no cookie)
+ *     lands on the entry page first again. The edge gate in the
+ *     services Worker honors the same cookie, so the two layers
+ *     agree.
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(root);
@@ -45,15 +61,94 @@
 
   /* ---------- pure helpers (unit-tested in gate.test.js) ---------- */
 
+  /* The checkout's return signature (paid.js / the verify
+   * Worker): Stripe's success redirect carries
+   * session_id={CHECKOUT_SESSION_ID} — today to reading.html, but
+   * the parameter is what marks a payment return wherever it
+   * lands, and a payment return is never gated: a returning buyer
+   * must never be bounced to sign-up. The shape is the one paid.js
+   * itself accepts (cs_ plus word characters). The cancel return
+   * is /#pricing — a hash, which isLanding already treats as a
+   * place inside the app. */
+  var SESSION_ID_RE = /^cs_[A-Za-z0-9_]+$/;
+
+  /* Click tags: parameters other platforms staple onto a tapped
+   * link (Instagram appends fbclid / igsh…, ad networks their
+   * own). They say where a tap came from, nothing about where it
+   * is going, so the gate decision ignores them: a tagged root
+   * link is the same cold landing as a clean one. */
+  var TRACKING_PARAMS = {
+    fbclid: 1, igsh: 1, igshid: 1, gclid: 1, dclid: 1, msclkid: 1,
+    ttclid: 1, twclid: 1, mc_cid: 1, mc_eid: 1, li_fat_id: 1
+  };
+  function isTrackingParam(name) {
+    return TRACKING_PARAMS[name] === 1 || name.indexOf("utm_") === 0;
+  }
+
+  /* A minimal query parser (name/value pairs, in order) — the
+   * gate runs in the page, in tests, and in sandboxes that do not
+   * all offer URLSearchParams. */
+  function parseQuery(search) {
+    var out = [];
+    var s = String(search || "");
+    if (s.charAt(0) === "?") s = s.slice(1);
+    if (!s) return out;
+    var parts = s.split("&");
+    for (var i = 0; i < parts.length; i++) {
+      if (!parts[i]) continue;
+      var eq = parts[i].indexOf("=");
+      var name = eq < 0 ? parts[i] : parts[i].slice(0, eq);
+      var value = eq < 0 ? "" : parts[i].slice(eq + 1);
+      try { name = decodeURIComponent(name.replace(/\+/g, " ")); } catch (e) { /* keep raw */ }
+      try { value = decodeURIComponent(value.replace(/\+/g, " ")); } catch (e) { /* keep raw */ }
+      out.push([name, value]);
+    }
+    return out;
+  }
+
+  /* The query's verdict for the gate: "return" (a payment return —
+   * hands off, whatever else rides along), "landing" (no query,
+   * or nothing but click tags), or "flow" (any other parameter —
+   * a deep link into the app, left alone). */
+  function classifyQuery(search) {
+    var pairs = parseQuery(search);
+    var i;
+    for (i = 0; i < pairs.length; i++) {
+      if (pairs[i][0] === "session_id" && SESSION_ID_RE.test(pairs[i][1])) {
+        return "return";
+      }
+    }
+    for (i = 0; i < pairs.length; i++) {
+      if (!isTrackingParam(pairs[i][0])) return "flow";
+    }
+    return "landing";
+  }
+
+  /* The guest door's cookie, read from a Cookie header or a
+   * document.cookie string: fd_guest=1, exactly — any other value
+   * is not the choice the entry page records. */
+  function hasGuestCookie(cookie) {
+    var parts = String(cookie || "").split(";");
+    for (var i = 0; i < parts.length; i++) {
+      var eq = parts[i].indexOf("=");
+      if (eq < 0) continue;
+      var name = parts[i].slice(0, eq).replace(/^\s+|\s+$/g, "");
+      var value = parts[i].slice(eq + 1).replace(/^\s+|\s+$/g, "");
+      if (name === "fd_guest" && value === "1") return true;
+    }
+    return false;
+  }
+
   /* The bare landing: the root path, at the top of the page, with
-   * nothing in the query. "#top" is the logo's own anchor for the
-   * top of the home page — the landing itself; every other hash
-   * names a place inside the app and is left alone. */
+   * a landing query (none, or click tags only). "#top" is the
+   * logo's own anchor for the top of the home page — the landing
+   * itself; every other hash names a place inside the app and is
+   * left alone. */
   function isLanding(loc) {
     if (!loc) return false;
     var path = String(loc.pathname || "");
     if (path !== "" && path !== "/" && !/\/index\.html$/.test(path)) return false;
-    if (String(loc.search || "") !== "") return false;
+    if (classifyQuery(loc.search) !== "landing") return false;
     var hash = String(loc.hash || "");
     return hash === "" || hash === "#" || hash === "#top";
   }
@@ -68,7 +163,9 @@
 
   var api = {
     SERVICES_URL: SERVICES_URL, TIMEOUT_MS: TIMEOUT_MS,
-    BYPASS_KEY: BYPASS_KEY, isLanding: isLanding, decide: decide
+    BYPASS_KEY: BYPASS_KEY, isLanding: isLanding, decide: decide,
+    classifyQuery: classifyQuery, isTrackingParam: isTrackingParam,
+    parseQuery: parseQuery, hasGuestCookie: hasGuestCookie
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root) root.FateGate = api;
@@ -114,6 +211,11 @@
   function boot() {
     if (!isLanding(location)) return;
     if (takeBypass()) return;
+    /* The guest door: a visitor who chose "Look around first" on
+     * the entry page carries fd_guest — the app, no probe. */
+    try {
+      if (typeof document !== "undefined" && hasGuestCookie(document.cookie)) return;
+    } catch (e) { /* unreadable cookie — the probe still decides */ }
     var done = false;
     var timer = setTimeout(function () { done = true; }, TIMEOUT_MS);
     probeStatus().then(function (data) {

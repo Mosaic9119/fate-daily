@@ -186,6 +186,32 @@
     }
   }
 
+  /* The guest door's record (Mosaic's ruling, Dec 31, 2026,
+   * 20:49 CST): clicking a [data-guest-door] link — the rendered
+   * "Look around first" and the footer's "Back to Fate Daily" —
+   * sets the fd_guest session cookie on the way into the app.
+   * Both gate layers honor it (the edge gate in the services
+   * Worker and gate.js on the home page), so the trip in is a
+   * working guest path, not a loop back to sign-up. A session
+   * cookie on purpose: the choice lasts the browser session, and
+   * a fresh session lands on this entry page first again, as the
+   * gate rules. The cookie is not a credential — it opens
+   * nothing but the public front door. */
+  function markGuest() {
+    try {
+      document.cookie = "fd_guest=1; Path=/; SameSite=Lax" +
+        (location.protocol === "https:" ? "; Secure" : "");
+    } catch (e) { /* the navigation still proceeds */ }
+  }
+  function wireGuestDoor() {
+    var links = document.querySelectorAll("[data-guest-door]");
+    for (var i = 0; i < links.length; i++) {
+      if (links[i].getAttribute("data-guest-wired") === "1") continue;
+      links[i].setAttribute("data-guest-wired", "1");
+      links[i].addEventListener("click", markGuest);
+    }
+  }
+
   function renderSignedOut(msg) {
     var loginBox =
       '<div class="doctrine-box acct-form" id="acct-login-box"><p class="verdict-label">Sign in</p>' +
@@ -225,12 +251,43 @@
       '<label>Birth time (optional) <input id="acct-btime" type="time"></label>' +
       '<label>Birthplace (optional) <input id="acct-bplace" type="text" maxlength="80" placeholder="City, region"></label>' +
       '<p><button type="button" class="btn btn-gold" id="acct-create">Continue to email</button></p>' +
-      '<p class="tiny" id="acct-create-note" aria-live="polite"></p></div></div>';
+      '<p class="tiny" id="acct-create-note" aria-live="polite"></p></div>' +
+      /* The email and code steps live INSIDE the create box
+       * (Perplexity's catch, Dec 31, 2026: the flow used to hand
+       * the new person off to the separate sign-in box below to
+       * enter their email). One continuous flow in this box: age
+       * group → handle + birthday → email → code → into the app.
+       * The calls are the same ones the sign-in box makes — the
+       * code request carries the creation grant, and entering the
+       * code is what creates the account. */
+      '<div id="acct-email-block" hidden>' +
+      '<p class="muted">Last step, still in this box — your email. We send a code ' +
+      'to it, and entering the code finishes creating the account.</p>' +
+      '<label>Email <input id="acct-su-email" type="email" autocomplete="email" placeholder="you@example.com"></label>' +
+      '<p><button type="button" class="btn btn-gold" id="acct-su-send">Email me the code</button></p>' +
+      '<div id="acct-su-step2" hidden>' +
+      '<label>Code <input id="acct-su-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></label>' +
+      '<p><button type="button" class="btn btn-gold" id="acct-su-verify">Create my account</button></p>' +
+      '</div>' +
+      '<p class="tiny" id="acct-su-note" aria-live="polite"></p></div></div>';
+    /* The guest door (Mosaic's ruling, Dec 31, 2026, 20:49 CST):
+     * a small "Look around first" link under the boxes. The gate
+     * still lands a signed-out visitor on this page first; from
+     * here, looking around is one tap — the link leads into the
+     * app as a guest, and wireGuestDoor records the choice (the
+     * fd_guest cookie) so neither gate layer bounces the trip
+     * straight back here. */
+    var guestLine =
+      '<p class="tiny acct-guest">Not ready for an account? ' +
+      '<a href="index.html" data-guest-door>Look around first</a> — the app is ' +
+      'open to look through. An account is only for saving readings and the ' +
+      'Inner Circle.</p>';
     /* Create leads: this page is where the link lands a new
      * visitor, and the page directs them to creating an account
      * (Mosaic, Dec 31, 2026, 20:16 CST). Log in — the returning
      * member's box — follows. */
-    app.innerHTML = signupBox + loginBox;
+    app.innerHTML = signupBox + loginBox + guestLine;
+    wireGuestDoor();
     document.getElementById("acct-age-continue").addEventListener("click", function () {
       var n = document.getElementById("acct-age-note");
       var picked = document.querySelector('input[name="acct-ageband"]:checked');
@@ -271,12 +328,58 @@
         if (r.data && r.data.ok && r.data.grant) {
           signup.grant = r.data.grant;
           signup.agePass = null;
-          n.textContent = "Account started. Now enter your email in the sign-in box " +
-            "below and ask for the code — entering the code finishes creating the account.";
-          var em = document.getElementById("acct-email");
+          n.textContent = "Account started — the email step is right here, in this box.";
+          document.getElementById("acct-profile-block").hidden = true;
+          document.getElementById("acct-email-block").hidden = false;
+          var em = document.getElementById("acct-su-email");
           if (em) em.focus();
         } else {
           n.textContent = (r.data && r.data.error) || "That step could not be completed.";
+        }
+      }).catch(function () { n.textContent = "Could not reach the account service just now."; });
+    });
+    /* The create box's own email step: the code request carries
+     * the creation grant (a code request for a new email without
+     * one is refused server-side), and the verify below is the
+     * step that creates the account. Same endpoints and body
+     * shapes the sign-in box uses — the grant is the only
+     * difference, and it is what makes this a creation. */
+    document.getElementById("acct-su-send").addEventListener("click", function () {
+      var n = document.getElementById("acct-su-note");
+      var v = validateEmail(val("acct-su-email"));
+      if (!v.ok) { n.textContent = v.error; return; }
+      state.email = v.email;
+      n.textContent = "Sending…";
+      call("/account/auth/request-code", {
+        method: "POST",
+        body: { email: v.email, signup_grant: signup.grant }
+      }).then(function (r) {
+        if (r.status === 501) {
+          n.textContent = "Accounts are not open yet — sign-in codes can't be sent " +
+            "until our email key is connected. Nothing about you was stored.";
+          return;
+        }
+        if (r.data && r.data.sent) {
+          document.getElementById("acct-su-step2").hidden = false;
+          n.textContent = "Code sent — it works for 10 minutes.";
+        } else {
+          n.textContent = (r.data && r.data.error) || "That code could not be sent just now.";
+        }
+      }).catch(function () { n.textContent = "Could not reach the account service just now."; });
+    });
+    document.getElementById("acct-su-verify").addEventListener("click", function () {
+      var n = document.getElementById("acct-su-note");
+      n.textContent = "Creating your account…";
+      call("/account/auth/verify", {
+        method: "POST",
+        body: { email: state.email, code: val("acct-su-code") }
+      }).then(function (r) {
+        if (r.data && r.data.signed_in) {
+          signup.grant = null;
+          state.member = r.data.member;
+          enterApp();
+        } else {
+          n.textContent = (r.data && r.data.error) || "That code did not finish the account.";
         }
       }).catch(function () { n.textContent = "Could not reach the account service just now."; });
     });
@@ -506,6 +609,10 @@
   /* A surface entry tapped while already on this page changes only
    * the hash — re-open the named flow without a reload. */
   window.addEventListener("hashchange", openFlowFromHash);
+
+  /* The footer's guest-door link is static markup — wire it now;
+   * renderSignedOut wires the rendered "Look around first" too. */
+  wireGuestDoor();
 
   /* Boot on the side-effect-free status check: it creates nothing,
    * sends nothing — it only asks whether the cookie session is live. */

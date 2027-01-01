@@ -99,4 +99,56 @@ assert.ok(accountSrc.indexOf('id="acct-age-block"') < accountSrc.indexOf('id="ac
 assert.ok(accountSrc.indexOf('id="acct-dob"') < accountSrc.indexOf('id="acct-create"'),
   "the birthday is collected before the email step");
 
+/* The entry page leads with Create (Mosaic, Dec 31, 2026, 20:16 CST:
+ * the page the link lands on "directs you to creating a account"):
+ * the create box renders BEFORE the sign-in box, and completing
+ * either flow lands the member in the app — the entry page is a
+ * door, not a room. The one-shot bypass it sets is the landing
+ * gate's loop-breaker (gate.js). */
+assert.ok(accountSrc.includes("app.innerHTML = signupBox + loginBox + guestLine"),
+  "the signed-out render composes create-first — the create box renders before the sign-in box");
+
+/* The create flow is ONE box (Perplexity's catch, Dec 31, 2026:
+ * the flow used to hand the new person off to the separate
+ * sign-in box to enter their email). The email and code steps
+ * live inside the create box — its own email field, its own code
+ * field, the code request carrying the creation grant — and the
+ * flow never points at the sign-in box. The standalone sign-in
+ * box keeps email → code for returning members. */
+assert.ok(accountSrc.includes('id="acct-email-block"'),
+  "the create box carries its own email step");
+assert.ok(accountSrc.includes('id="acct-su-email"') && accountSrc.includes('id="acct-su-code"'),
+  "the create box carries its own email and code fields");
+assert.ok(accountSrc.includes('id="acct-su-verify"'),
+  "the create box finishes the account in place");
+assert.ok(accountSrc.includes("signup_grant: signup.grant"),
+  "the create box's code request carries the creation grant");
+assert.ok(!accountSrc.includes("in the sign-in box"),
+  "the create flow never hands off to the sign-in box");
+assert.ok(accountSrc.indexOf('id="acct-dob"') < accountSrc.indexOf('id="acct-su-email"'),
+  "in the create box, the birthday is collected before the email step");
+assert.ok(accountSrc.includes('id="acct-email"') && accountSrc.includes('id="acct-code"'),
+  "the sign-in box keeps its own email and code fields for returning members");
+
+/* The guest door (Mosaic's ruling, Dec 31, 2026, 20:49 CST): the
+ * entry page carries a small "Look around first" link into the
+ * app as a guest, and the footer's "Back to Fate Daily" is a
+ * working guest path — both marked data-guest-door, both wired
+ * to record the choice in the fd_guest session cookie the two
+ * gate layers honor, so the trip in never loops back to sign-up. */
+assert.ok(accountSrc.includes("Look around first"),
+  "the entry page offers the look-around link");
+assert.ok(accountSrc.includes("data-guest-door") && accountSrc.includes("wireGuestDoor"),
+  "guest-door links are marked and wired");
+assert.ok(accountSrc.includes('document.cookie = "fd_guest=1; Path=/; SameSite=Lax"'),
+  "the guest choice is recorded in the fd_guest session cookie");
+const accountHtml = fs.readFileSync(path.join(__dirname, "account.html"), "utf8");
+assert.ok(accountHtml.includes('<a href="index.html" data-guest-door>Back to Fate Daily</a>'),
+  "the footer's Back to Fate Daily is a guest-door link to the front door");
+assert.ok(accountSrc.includes("function enterApp()"), "the into-the-app landing exists");
+assert.ok(accountSrc.includes('location.replace("index.html")'),
+  "completing a flow lands the member in the app");
+assert.ok(accountSrc.includes('sessionStorage.setItem("fd_gate_pass", "1")'),
+  "the fresh sign-in sets the gate's one-shot bypass");
+
 console.log("account.test.js OK");

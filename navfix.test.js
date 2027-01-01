@@ -129,14 +129,86 @@ const order = ['engravings/university.webp', 'engravings/archives.webp', 'engrav
 assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), 'Explore order: School, Archives, Emporium, Book of Fate, Inner Circle first');
 assert.ok(css.includes('.empire-grid{display:flex;overflow-x:auto'), 'Explore scrolls horizontally on phones');
 /* The account door (Mosaic's catch, Dec 31, 2026, 19:20 CST: "There's
-   no login account" on the front-door path): Your readings is in BOTH
-   More builders and the Explore grid, and the two account pages point
-   at each other — one account for readings and the Inner Circle. */
-assert.ok(tabs.includes('account.html') && tabs.includes('Your readings'), 'More panel (tabs.js) carries Your readings');
-assert.ok(nav.includes('account.html') && nav.includes('Your readings'), 'More popup (nav.js) carries Your readings');
-assert.ok(idx.includes('href="account.html"'), 'Explore grid carries the Your readings card');
+   no login account" on the front-door path; and 19:28: "I want account
+   when you login" — logging in lands in an account home): the entry is
+   labelled Account in BOTH More builders and the Explore grid, and the
+   two account pages point at each other — one account for readings
+   and the Inner Circle. */
+assert.ok(tabs.includes('account.html') && tabs.includes('name: "Account"'), 'More panel (tabs.js) carries the Account entry');
+assert.ok(tabs.includes('Log in or create yours — your profile, your readings, your forum.'), 'More panel Account subline');
+assert.ok(nav.includes('["account.html", "Account"]'), 'More popup (nav.js) carries the Account entry');
+assert.ok(idx.includes('href="account.html"') && idx.includes('<h3>Account</h3>'), 'Explore grid carries the Account card');
+assert.ok(idx.includes('Log in or create yours — your profile, your readings, your forum.'), 'Explore Account card subline');
 const circlePage = read('circle.html');
-assert.ok(circlePage.includes('href="account.html"'), 'Inner Circle page links to Your readings');
-assert.ok(read('account.html').includes('href="circle.html"'), 'Your readings page links back to the Inner Circle');
+assert.ok(circlePage.includes('href="account.html"'), 'Inner Circle page links to the account page');
+assert.ok(read('account.html').includes('href="circle.html"'), 'Account page links back to the Inner Circle');
+
+/* Account on the surface (Mosaic, Dec 31, 2026, 19:45 CST: Log in and
+   Create account unmissable on the opening screen, "like facebook and
+   instagram" — the one exception to the brand-only top bar; the ONE
+   menu is still the bottom tab bar, so the entry is a plain div, never
+   a second nav). The hero carries the big buttons above the free Ask
+   flow; the top bar carries the compact Log in · Sign up on the home
+   page (static markup) and on every standalone page (nav.js injects
+   it); tabs.js/nav.js swap both spots to the member's account door
+   when the session is live. */
+assert.ok(idx.includes('id="topbar-account"'), 'home topbar carries the account entry');
+assert.ok(idx.includes('href="account.html#login"') && idx.includes('>Log in</a>'), 'home topbar Log in routes to the sign-in flow');
+assert.ok(idx.includes('href="account.html#signup"') && idx.includes('>Sign up</a>'), 'home topbar Sign up routes to the create flow');
+assert.ok(idx.includes('id="hero-account"'), 'hero carries the account buttons');
+assert.ok(idx.includes('>Create account</a>'), 'hero Create account button on the opening screen');
+assert.ok(idx.indexOf('id="hero-account"') < idx.indexOf('id="verdict-app"'), 'account buttons sit above the free Ask flow, ungated');
+assert.ok(nav.includes('topbar-account'), 'nav.js injects the topbar account entry on standalone pages');
+assert.ok(nav.includes('account.html#login') && nav.includes('account.html#signup'), 'nav.js entry routes to both flows');
+assert.ok(tabs.includes('getElementById("topbar-account")') && tabs.includes('getElementById("hero-account")'), 'tabs.js swaps both front-door spots when signed in');
+assert.ok(nav.includes('topbar-account') && nav.includes('signedIn'), 'nav.js swaps the entry when signed in');
+assert.ok(css.includes('.topbar-account') && css.includes('.hero-account'), 'account entry styled in the site language');
+
+/* Disclaimer taken down ENTIRELY (Mosaic, Dec 31, 2026, 19:52 CST:
+   "Taken down.." — "Even the entertainment purposes." Supersedes his
+   Dec 20 "footer only" rule): no standalone Disclaimer section on the
+   home page, and no entertainment line in any page's footer or
+   rendered copy. Terms and Privacy keep their legal text — the
+   ruling names the site's face, not those files. */
+assert.ok(!idx.includes('Disclaimer'), 'no Disclaimer section on the home page');
+assert.ok(!idx.includes('entertainment'), 'no entertainment line on the home page');
+for (const p of PAGES.concat(['account.html'])) {
+  if (p === 'terms.html' || p === 'privacy.html') continue;
+  assert.ok(!read(p).includes('entertainment'), p + ': no entertainment line anywhere on the page');
+}
+assert.ok(!read('paid.js').includes('For entertainment only'), 'the reading page renders no entertainment line');
+
+/* The landing gate (Mosaic, Dec 31, 2026, 20:16 CST: "They have a
+   page as soon as you click the link that directs you to creating
+   a account" — the hero buttons were not the pattern): the home
+   page loads gate.js in its head, before the body and before the
+   session module, and the gate sends only a definitive signed-out
+   answer on the bare landing to the account entry page — signed
+   in, failure, timeout or doubt all stay on the app. */
+assert.ok(idx.includes('<script src="gate.js"></script>'), 'home loads the landing gate');
+assert.ok(idx.indexOf('gate.js') < idx.indexOf('</head>'), 'the gate runs from the head, before the body');
+assert.ok(idx.indexOf('gate.js') < idx.indexOf('session.js'), 'the gate runs before the session module');
+const gate = read('gate.js');
+assert.ok(gate.includes('location.replace("account.html")'), 'the gate sends signed-out landings to the entry page');
+assert.ok(gate.includes('signed_in === false'), 'only a definitive signed-out answer redirects');
+assert.ok(gate.includes('TIMEOUT_MS'), 'the probe is raced against a timeout — never a blank wait');
+assert.ok(gate.includes('#daily') || gate.includes('hash'), 'app hashes are deep links, never gated');
+assert.ok(gate.includes('classifyQuery') && gate.includes('fbclid'),
+  'the gate ignores click tags — a tagged root link gates like a clean one (Perplexity, Dec 31, 2026)');
+assert.ok(gate.includes('session_id') && gate.includes('cs_'),
+  'the gate never touches a payment return (the checkout session_id)');
+assert.ok(gate.includes('fd_guest') && gate.includes('hasGuestCookie'),
+  'the gate honors the guest-door cookie (Mosaic, Dec 31, 2026, 20:49 CST)');
+
+/* Footer links are gold on every page (Perplexity's catch,
+   Dec 31, 2026: with no rule they fell back to the browser's
+   default blue on the near-black ground — unreadable). One rule
+   in the shared stylesheet covers every page's footer; the
+   account page's link line, which sits above its <footer>,
+   carries the matching class. */
+assert.ok(css.includes('footer a{color:var(--gold)}'), 'footer links are gold');
+assert.ok(css.includes('.footer-links a{color:var(--gold)}'), 'the standalone footer link line is gold too');
+assert.ok(read('account.html').includes('class="tiny footer-links"'),
+  'the account page link line carries the footer-links class');
 
 console.log('navfix.test.js OK: fonts (Pirata/Fell/Jost only), Back-button, scroll offsets, 40 lessons, one bottom menu everywhere, hero price cards removed, mockup reconciliation, exact-app 10 points');
