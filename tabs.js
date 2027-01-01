@@ -72,7 +72,9 @@
       { href: "journal.html", art: "journal", name: "Book of Fate",
         desc: "Your private journal on this device." },
       { href: "circle.html", art: "circle", name: "Inner Circle",
-        desc: "Members' posts and rooms." }
+        desc: "Members' posts and rooms." },
+      { href: "account.html", art: "editions", name: "Your readings",
+        desc: "Readings you saved — one account, every device." }
     ];
     return '<section class="panel highlight" id="more-rooms">' +
       '<h2>More</h2>' +

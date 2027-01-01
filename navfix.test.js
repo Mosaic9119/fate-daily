@@ -128,5 +128,15 @@ const order = ['engravings/university.webp', 'engravings/archives.webp', 'engrav
   'engravings/journal.webp', 'engravings/circle.webp', 'engravings/oracle.webp'].map((s) => empireSlice.indexOf(s));
 assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), 'Explore order: School, Archives, Emporium, Book of Fate, Inner Circle first');
 assert.ok(css.includes('.empire-grid{display:flex;overflow-x:auto'), 'Explore scrolls horizontally on phones');
+/* The account door (Mosaic's catch, Dec 31, 2026, 19:20 CST: "There's
+   no login account" on the front-door path): Your readings is in BOTH
+   More builders and the Explore grid, and the two account pages point
+   at each other — one account for readings and the Inner Circle. */
+assert.ok(tabs.includes('account.html') && tabs.includes('Your readings'), 'More panel (tabs.js) carries Your readings');
+assert.ok(nav.includes('account.html') && nav.includes('Your readings'), 'More popup (nav.js) carries Your readings');
+assert.ok(idx.includes('href="account.html"'), 'Explore grid carries the Your readings card');
+const circlePage = read('circle.html');
+assert.ok(circlePage.includes('href="account.html"'), 'Inner Circle page links to Your readings');
+assert.ok(read('account.html').includes('href="circle.html"'), 'Your readings page links back to the Inner Circle');
 
 console.log('navfix.test.js OK: fonts (Pirata/Fell/Jost only), Back-button, scroll offsets, 40 lessons, one bottom menu everywhere, hero price cards removed, mockup reconciliation, exact-app 10 points');

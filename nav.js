@@ -3,12 +3,13 @@
    Tarot / More — fixed at the bottom of the screen, each label with the
    small gold line icon from Perplexity's approved mockup.
    The four tabs link back to the home tab views; More opens the five
-   Empire rooms upward above the bar. Plain toggle — no storage. */
+   Empire rooms and the account door (Your readings) upward above the
+   bar. Plain toggle — no storage. */
 (function () {
   "use strict";
   if (document.querySelector(".bottom-nav")) return;
   var page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
-  var MORE_PAGES = ["school.html", "archives.html", "shop.html", "journal.html", "circle.html"];
+  var MORE_PAGES = ["school.html", "archives.html", "shop.html", "journal.html", "circle.html", "account.html"];
   var ACTIVE = {
     "reading.html": "ask",
     "deck.html": "tarot"
@@ -20,7 +21,8 @@
     ["archives.html", "Archives"],
     ["shop.html", "Emporium"],
     ["journal.html", "Book of Fate"],
-    ["circle.html", "Inner Circle"]
+    ["circle.html", "Inner Circle"],
+    ["account.html", "Your readings"]
   ];
   var tabs = [
     ["ask", "Ask", "index.html#verdict"],
