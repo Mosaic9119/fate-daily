@@ -73,8 +73,8 @@
         desc: "Your private journal on this device." },
       { href: "circle.html", art: "circle", name: "Inner Circle",
         desc: "Members' posts and rooms." },
-      { href: "account.html", art: "editions", name: "Your readings",
-        desc: "Readings you saved — one account, every device." }
+      { href: "account.html", art: "editions", name: "Account",
+        desc: "Log in or create yours — your profile, your readings, your forum." }
     ];
     return '<section class="panel highlight" id="more-rooms">' +
       '<h2>More</h2>' +

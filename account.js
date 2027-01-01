@@ -1,4 +1,4 @@
-/* account.js — the "Your readings" page (ACCOUNTS-BUILD.md).
+/* account.js — the Account page (ACCOUNTS-BUILD.md).
  * A member account is the forum's identity (fate-daily-services,
  * /account routes): a handle and a code emailed to you — no password,
  * no real name. This page lists the readings the member saved from
@@ -277,14 +277,19 @@
       '</div></article>';
   }
 
-  function profileHtml(p) {
+  function profileHtml(p, member, email) {
     p = p || {};
+    member = member || {};
     var bandLine = p.age_status === "adult"
       ? "Private messages: you are in the adult group (18+) — members message within their own age group."
       : p.age_status === "minor"
         ? "Private messages: you are in the 13–17 group — members message within their own age group."
         : "Private messages: unavailable until your date of birth is on the account — your age group can't be verified without it.";
     return '<div class="doctrine-box acct-form"><p class="verdict-label">Your profile</p>' +
+      '<p class="muted">Handle: <strong>' + esc(member.handle || "") + '</strong> — the name ' +
+      'you post under in the Inner Circle.</p>' +
+      '<p class="muted">You sign in as <strong>' + esc(email || "") + '</strong>' +
+      (member.created_at ? ' · member since ' + esc(humanDate(member.created_at) || member.created_at) : '') + '.</p>' +
       (p.dob
         ? '<p class="muted">Date of birth: <strong>' + esc(humanDate(p.dob) || p.dob) + '</strong> — ' +
           'set when the account was created; it does not change, because the age rules run on it.</p>'
@@ -314,16 +319,21 @@
           : '<p class="muted">No saved readings yet. When you buy a Council of Masters ' +
             'reading, its page offers to save it here.</p>';
         app.innerHTML =
-          '<p class="muted">Signed in as <strong>' + esc(state.member.handle) + '</strong> · ' +
-          esc(r.data.email) + ' <button type="button" id="acct-signout" class="link-btn">Sign out</button></p>' +
-          '<div id="acct-list">' + list + '</div>' +
-          profileHtml(state.profile) +
+          profileHtml(state.profile, state.member, r.data.email) +
+          '<div class="doctrine-box"><p class="verdict-label">Your saved readings</p>' +
+          '<div id="acct-list">' + list + '</div></div>' +
+          '<div class="doctrine-box"><p class="verdict-label">Your Inner Circle identity</p>' +
+          '<p class="muted">In the Inner Circle you are <strong>' + esc(state.member.handle) +
+          '</strong> — the same handle, the same sign-in, the same account. The forum and ' +
+          'your readings are one account, not two.</p>' +
+          '<p><a class="btn btn-gold" href="circle.html">Enter the Inner Circle</a></p></div>' +
           '<div class="doctrine-box"><p class="verdict-label">What this account holds</p>' +
           '<p class="muted">Your profile (handle, date of birth, and birth time and ' +
           'birthplace when you gave them) and your saved readings — the record each was ' +
           'built from (sign, question, card, and birth details when you gave them). ' +
           'Nothing here is used to profile or target you. Deleting a reading removes ' +
           'it outright; deleting the account removes everything — profile and readings.</p>' +
+          '<p><button type="button" id="acct-signout">Sign out</button></p>' +
           '<p><button type="button" id="acct-delacct">Delete my account</button></p>' +
           '<p class="tiny" id="acct-note" aria-live="polite"></p></div>';
         var profSave = document.getElementById("prof-save");
