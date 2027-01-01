@@ -143,10 +143,24 @@
   var app = document.getElementById("account-app");
   if (!app) return;
   var readingHost = document.getElementById("account-reading");
-  var state = { email: "", member: null, readings: [], profile: null };
-  /* The age pass and the creation grant live in memory only —
-   * never in page storage. */
-  var signup = { grant: null, agePass: null };
+  var state = { member: null, readings: [], profile: null };
+  /* The two signed-out flows keep COMPLETELY separate state —
+   * email, code step, age pass, creation grant (Astra's successor
+   * check, Dec 31, 2026, 21:02 CST). They used to share one
+   * state.email, and the sign-in box attached a pending creation
+   * grant to its code request: the Worker binds a grant to
+   * whatever email the request names, so a grant started for one
+   * address could issue a creation code to the sign-in address,
+   * and the shared email let one flow's code be verified against
+   * the other flow's address. The age pass and the creation grant
+   * live in memory only — never in page storage. A login NEVER
+   * carries a creation grant, and starting one flow clears the
+   * competing flow's pending state: a half-finished sign-up does
+   * not survive the switch to sign-in, nor the reverse. */
+  var signup = { grant: null, agePass: null, email: "" };
+  var login = { email: "" };
+  function clearSignup() { signup.grant = null; signup.agePass = null; signup.email = ""; }
+  function clearLogin() { login.email = ""; }
 
   /* The surface entries (the top bar's Log in · Sign up, the home
    * hero's Log in / Create account) route here with the flow named
@@ -289,6 +303,7 @@
     app.innerHTML = signupBox + loginBox + guestLine;
     wireGuestDoor();
     document.getElementById("acct-age-continue").addEventListener("click", function () {
+      clearLogin();
       var n = document.getElementById("acct-age-note");
       var picked = document.querySelector('input[name="acct-ageband"]:checked');
       if (!picked) { n.textContent = "Choose your age group to continue."; return; }
@@ -310,6 +325,7 @@
         .catch(function () { n.textContent = "Could not reach the account service just now."; });
     });
     document.getElementById("acct-create").addEventListener("click", function () {
+      clearLogin();
       var n = document.getElementById("acct-create-note");
       n.textContent = "Checking…";
       call("/account/auth/signup-profile", {
@@ -345,10 +361,11 @@
      * shapes the sign-in box uses — the grant is the only
      * difference, and it is what makes this a creation. */
     document.getElementById("acct-su-send").addEventListener("click", function () {
+      clearLogin();
       var n = document.getElementById("acct-su-note");
       var v = validateEmail(val("acct-su-email"));
       if (!v.ok) { n.textContent = v.error; return; }
-      state.email = v.email;
+      signup.email = v.email;
       n.textContent = "Sending…";
       call("/account/auth/request-code", {
         method: "POST",
@@ -372,10 +389,11 @@
       n.textContent = "Creating your account…";
       call("/account/auth/verify", {
         method: "POST",
-        body: { email: state.email, code: val("acct-su-code") }
+        body: { email: signup.email, code: val("acct-su-code") }
       }).then(function (r) {
         if (r.data && r.data.signed_in) {
-          signup.grant = null;
+          clearSignup();
+          clearLogin();
           state.member = r.data.member;
           enterApp();
         } else {
@@ -384,14 +402,17 @@
       }).catch(function () { n.textContent = "Could not reach the account service just now."; });
     });
     document.getElementById("acct-send").addEventListener("click", function () {
+      /* Switching to sign-in abandons any half-finished sign-up:
+       * its grant and age pass are cleared here, and this request
+       * is a plain login — a creation grant is NEVER sent on a
+       * login (Astra's direction, Dec 31, 2026, 21:02 CST). */
+      clearSignup();
       var v = validateEmail(val("acct-email"));
       var n = document.getElementById("acct-note");
       if (!v.ok) { n.textContent = v.error; return; }
-      state.email = v.email;
+      login.email = v.email;
       n.textContent = "Sending…";
-      var body = { email: v.email };
-      if (signup.grant) body.signup_grant = signup.grant;
-      call("/account/auth/request-code", { method: "POST", body: body })
+      call("/account/auth/request-code", { method: "POST", body: { email: v.email } })
         .then(function (r) {
           if (r.status === 501) {
             n.textContent = "Accounts are not open yet — sign-in codes can't be sent " +
@@ -412,10 +433,11 @@
       n.textContent = "Signing in…";
       call("/account/auth/verify", {
         method: "POST",
-        body: { email: state.email, code: val("acct-code") }
+        body: { email: login.email, code: val("acct-code") }
       }).then(function (r) {
         if (r.data && r.data.signed_in) {
-          signup.grant = null;
+          clearSignup();
+          clearLogin();
           state.member = r.data.member;
           enterApp();
         } else {
@@ -519,6 +541,8 @@
           }).catch(function () { n.textContent = "Could not reach the account service just now."; });
         });
         document.getElementById("acct-signout").addEventListener("click", function () {
+          clearSignup();
+          clearLogin();
           call("/account/auth/sign-out", { method: "POST" }).catch(function () {});
           if (readingHost) readingHost.innerHTML = "";
           renderSignedOut("Signed out.");
