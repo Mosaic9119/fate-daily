@@ -2,7 +2,9 @@
  * Checkout buttons POST to the fate-daily-verify Cloudflare Worker, which
  * creates a Stripe Checkout Session; the browser redirects to Stripe.
  * Before leaving, the visitor's sign/question/person/birth details are
- * saved to localStorage on THIS device (never sent to a server).
+ * saved to localStorage on THIS device. They reach a server only if
+ * the buyer later chooses to save the finished reading to a member
+ * account (the accounts panel below) — never as part of checkout.
  * Stripe's success redirect lands on reading.html?session_id=..., which
  * asks the Worker to verify with Stripe that the session is paid ($4.99,
  * product metadata match) BEFORE generating anything. Direct visits with
@@ -160,11 +162,21 @@
   /* Is the stored record the CURRENT draft a save may merge into?
      A draft is current only while it carries a draft id, was begun
      in this visit, and has not been sealed by a checkout — with one
-     deliberate exception: a CHECKOUT save may still merge into a
-     sealed draft from this same visit, because that is the same
-     order retrying (its Stripe session is re-offered, never
-     duplicated; see initCheckout). Any other save after a seal — a
-     new funnel run, a new birth date — begins a NEW draft, and so
+     deliberate exception: an EXPLICIT resume (opts.resumeOrder) may
+     still merge into the sealed draft, because that save is the
+     same order deliberately reopened. The only caller that may pass
+     it is initCheckout, and only for a retry of the SAME checkout
+     attempt — identified by the live pendingCheckout in page
+     memory (the Stripe URL already obtained for that draft),
+     never inferred from the visit alone (Astra's retest, Dec 31,
+     2026, 17:32 CST: the first draft-identity build let ANY
+     checkout save merge into ANY sealed same-visit draft, so a
+     direct checkout click after an order silently reused the old
+     draft's identity — and, for sign-only or same-DOB gathers, its
+     subject. pendingCheckout is cleared on pagehide, so a page
+     restored from cache starts a new purchase, not a retry.)
+     Any other save after a seal — a new funnel run, a new birth
+     date, a direct checkout click — begins a NEW draft, and so
      does any save whose stored draft belongs to an earlier visit.
      When sessionStorage is unavailable the visit id is empty on both
      sides and currency rests on the draft id and the seal alone —
@@ -173,7 +185,7 @@
     if (!rec || !rec.draftId) return false;
     if (rec.draftVisit !== currentVisitId()) return false;
     if (!rec.draftOrdered) return true;
-    return !!(opts && opts.checkout);
+    return !!(opts && opts.resumeOrder);
   }
   /* The fields the reading-page re-personalize form submits. With
      opts.formFinal those fields are taken from the submission exactly,
@@ -241,14 +253,36 @@
           one case with opts.sameDraftCard; every other changed-DOB
           save drops the card, its reversed flag and its draw date. */
     if (b.birthDate && !b.sign) out.sign = "";
-    if (b.birthDate && b.birthDate !== a.birthDate) {
+    /* The subject reset runs only when a new subject is actually
+       beginning. Two saves must NOT trigger it (Astra's retest of
+       the draft-identity build, Dec 31, 2026, 17:32 CST):
+       - formFinal: the reading-page form is the buyer re-personalizing
+         the order they already bought — an explicitly resumed order.
+         The form does not carry the card or the year-ahead product
+         flags, so resetting them off the form's blanks would erase
+         the purchased product; those fields merge normally instead
+         (the formFinal block below still pins every field the form
+         DOES carry, the changed birth set included).
+       - sameDraftCard (this draft's own checkout, below): the reset
+         still takes the incoming record's subject fields, but the
+         PRODUCT flags are the draft's own — a quiz that began this
+         draft with the year-ahead product does not lose it because
+         the chart form's checkout gather carries a different birth
+         date and no flags of its own. */
+    if (b.birthDate && b.birthDate !== a.birthDate &&
+        !(opts && opts.formFinal)) {
       out.person = b.person;
       out.question = b.question;
       out.focus = b.focus;
       out.focusLabel = b.focusLabel;
       out.otherSign = b.otherSign;
-      out.yearAhead = b.yearAhead;
-      out.year = b.year;
+      if (opts && opts.sameDraftCard) {
+        out.yearAhead = b.yearAhead || a.yearAhead;
+        out.year = b.year != null ? b.year : a.year;
+      } else {
+        out.yearAhead = b.yearAhead;
+        out.year = b.year;
+      }
       if (!b.cardName) {
         var keepCard = !!(opts && opts.sameDraftCard && a.cardName);
         if (!keepCard) {
@@ -299,7 +333,14 @@
        order's date (Astra, Dec 31, 16:31). */
   function save(input, opts) {
     var s = storage(); if (!s) return null;
-    var stored = load();
+    /* opts.baseRecord / opts.storageKey (the reading page's session
+       snapshots): by default a save merges into and writes the one
+       global draft record (KEY). A save bound to a verified order
+       passes the order's own snapshot as its base and the snapshot's
+       key as its destination, so re-personalizing one order can
+       never read or overwrite another order's draft. */
+    var stored = (opts && opts.baseRecord !== undefined)
+      ? opts.baseRecord : load();
     var data;
     if (opts && opts.formFinal) {
       data = merge(stored || {}, input || {}, opts);
@@ -309,12 +350,17 @@
         data.draftOrdered = stored.draftOrdered;
       }
     } else if (draftIsCurrent(stored, opts)) {
-      /* The quiz-card exception belongs to ONE moment: a checkout
-         save merging into the still-open draft the card was drawn
-         for (quiz-then-chart). A checkout retry against an already
-         sealed draft does not get it — a changed birth date there
-         starts the new subject clean, card included. */
-      var keepCard = !!(opts && opts.checkout && !stored.draftOrdered);
+      /* The quiz-card exception belongs to this draft's own
+         checkout: a checkout save merging into the still-open draft
+         the card was drawn for (quiz-then-chart), or into the
+         sealed draft of the SAME checkout attempt explicitly
+         resumed (opts.resumeOrder — the swallowed-navigation
+         retry). Any other checkout save that finds a sealed draft
+         never reaches this branch at all: draftIsCurrent refuses
+         it, and the save below starts the new purchase's own
+         draft from the gather alone. */
+      var keepCard = !!(opts && opts.checkout &&
+        (!stored.draftOrdered || opts.resumeOrder));
       data = merge(stored, input || {},
         Object.assign({}, opts, { sameDraftCard: keepCard }));
       data.draftId = stored.draftId;
@@ -334,7 +380,8 @@
       data.date = todayStr();
     }
     if (!hasData(data)) return null;
-    try { s.setItem(KEY, JSON.stringify(data)); } catch (e) { return null; }
+    var destKey = (opts && opts.storageKey) || KEY;
+    try { s.setItem(destKey, JSON.stringify(data)); } catch (e) { return null; }
     return data;
   }
   function load() {
@@ -345,6 +392,54 @@
       var d = normalize(JSON.parse(raw));
       return hasData(d) ? d : null;
     } catch (e) { return null; }
+  }
+  /* Session → order snapshots (Astra's retest, Dec 31, 2026, 17:32
+     CST): the reading page used to verify the session and then read
+     the ONE global draft record — so an old paid link reopened after
+     a new draft had begun rendered the NEW person's data under the
+     OLD order's payment. Every order now also leaves an immutable
+     snapshot of its sealed record, keyed by its own Stripe session
+     id (written at checkout, when the session is created). The
+     reading page for session S renders S's snapshot — never the
+     global last draft — and re-personalizing from that page edits
+     S's snapshot only. A verified session with no snapshot on this
+     device (paid elsewhere, storage cleared, a link from before
+     snapshots existed) gets the entry form: the visitor
+     personalizes THAT order intentionally, and the submission
+     becomes its snapshot. The guest path is unchanged — payment is
+     still verified with Stripe before anything renders. */
+  var ORDER_PREFIX = KEY + ":order:";
+  function orderKey(sessionId) {
+    return /^cs_[A-Za-z0-9_]+$/.test(sessionId || "")
+      ? ORDER_PREFIX + sessionId : "";
+  }
+  function saveOrderSnapshot(sessionId, record) {
+    var s = storage(); if (!s) return null;
+    var key = orderKey(sessionId);
+    if (!key || !record) return null;
+    var d = normalize(record);
+    if (!hasData(d)) return null;
+    try { s.setItem(key, JSON.stringify(d)); } catch (e) { return null; }
+    return d;
+  }
+  function loadOrderSnapshot(sessionId) {
+    var s = storage(); if (!s) return null;
+    var key = orderKey(sessionId);
+    if (!key) return null;
+    try {
+      var raw = s.getItem(key);
+      if (!raw) return null;
+      var d = normalize(JSON.parse(raw));
+      return hasData(d) ? d : null;
+    } catch (e) { return null; }
+  }
+  /* The session id rides inside the Stripe checkout URL the Worker
+     returns (https://checkout.stripe.com/c/pay/cs_...), so the
+     snapshot can be bound to the session the moment it exists —
+     before the visitor leaves for Stripe. */
+  function sessionIdFromUrl(url) {
+    var m = /cs_[A-Za-z0-9_]+/.exec(String(url || ""));
+    return m ? m[0] : "";
   }
 
   /* Map the 2027 quiz's in-memory answers + theme-card draw into the
@@ -936,10 +1031,39 @@
         ev.target.closest("[data-checkout-interest]");
       if (!el || el.disabled || el.getAttribute("aria-busy") === "true") return;
       ev.preventDefault();
+      /* Retry or new purchase — decided BEFORE the save (Astra's
+         retest, Dec 31, 2026, 17:32 CST). This tap is a retry of
+         the SAME checkout attempt only while this page still holds
+         that attempt's Stripe URL for the sealed draft in front of
+         us: pendingCheckout, set when the URL arrived and cleared
+         on pagehide. Anything else — a sealed order left by an
+         earlier attempt, a page restored from the back/forward
+         cache — is a NEW purchase, and its save must not merge
+         into the sealed order: it starts the new order's own draft
+         from the gather alone. The first build inferred "retry"
+         from the visit alone, so a direct checkout click after an
+         order reused the old draft's identity (and, for sign-only
+         or same-DOB gathers, its whole subject). */
+      var storedBefore = load();
+      var retryAttempt = !!(pendingCheckout && storedBefore &&
+        storedBefore.draftOrdered && pendingCheckout.draftId &&
+        storedBefore.draftId === pendingCheckout.draftId);
       /* Save BEFORE leaving for Stripe, so reading.html can
          personalize. This save is the checkout ENTRY: it seals the
-         current draft as this order (draft identity — see save()). */
-      var savedDraft = save(gatherFromPage(), { checkout: true });
+         current draft as this order (draft identity — see save()).
+         Only the identified retry resumes the sealed order. */
+      var savedDraft = save(gatherFromPage(), retryAttempt
+        ? { checkout: true, resumeOrder: true }
+        : { checkout: true });
+      if (!retryAttempt) {
+        /* A new purchase spends any earlier attempt's URL: it can
+           never be re-offered against the new order's draft. */
+        pendingCheckout = null;
+      } else if (pendingCheckout.sessionId) {
+        /* The resumed order's snapshot follows its latest details —
+           the buyer may have corrected the form before re-tapping. */
+        saveOrderSnapshot(pendingCheckout.sessionId, savedDraft);
+      }
       trackStage("paid_offer_click");
       trackStage("checkout_start");
       var label = el.textContent;
@@ -960,8 +1084,17 @@
       checkoutStatus(el, "");
       startCheckout().then(function (url) {
         pendingCheckout = {
-          draftId: savedDraft && savedDraft.draftId, url: url
+          draftId: savedDraft && savedDraft.draftId, url: url,
+          sessionId: sessionIdFromUrl(url)
         };
+        /* Bind this order's snapshot to its Stripe session the
+           moment the session exists: the success redirect lands on
+           reading.html?session_id=<this session>, and that page
+           renders THIS record — never whatever draft the device
+           holds by then. */
+        if (pendingCheckout.sessionId) {
+          saveOrderSnapshot(pendingCheckout.sessionId, savedDraft);
+        }
         var gone = false;
         function markGone() { gone = true; }
         if (typeof window !== "undefined" && window.addEventListener) {
@@ -1134,18 +1267,45 @@
    * never a gate before it. The session is the Worker's HttpOnly
    * cookie (shared with circle.js's door — one account, every page),
    * so no token is ever held by this page. Creating the account is
-   * the forum's flow: handle + date of birth first, then the email
-   * for the code. While the services Worker's email key (FORUM_MAIL)
+   * the forum's flow: the age group alone first, then handle + date
+   * of birth, then the email for the code. While the services
+   * Worker's email key (FORUM_MAIL)
    * is unbound, the Worker's code route answers 501 and this panel
    * says accounts are not open yet — it fakes nothing. */
   var SERVICES_URL = "https://fate-daily-services.fatedailyapp.workers.dev";
+  /* Which door to the services Worker: on fatedaily.app itself,
+   * the Worker also answers same-site under /api (a first-party
+   * route), and that door is preferred — WebKit blocks the
+   * cross-site workers.dev cookie on iPhones, so a session started
+   * there cannot survive there. The probe is the side-effect-free
+   * status check: a JSON answer means the first-party door is
+   * live; a 404 (the static host answering instead) or any failure
+   * falls back to the workers.dev origin. Probed once per page. */
+  var resolvedBase = null;
+  function apiBase() {
+    if (resolvedBase) return resolvedBase;
+    resolvedBase = Promise.resolve(SERVICES_URL);
+    try {
+      if (typeof location !== "undefined" && /(^|\.)fatedaily\.app$/.test(location.hostname)) {
+        resolvedBase = fetch("/api/account/auth/status", { method: "GET" })
+          .then(function (r) {
+            var ct = r.headers.get("content-type") || "";
+            return (r.status !== 404 && ct.indexOf("application/json") >= 0) ? "/api" : SERVICES_URL;
+          })
+          .catch(function () { return SERVICES_URL; });
+      }
+    } catch (e) { resolvedBase = Promise.resolve(SERVICES_URL); }
+    return resolvedBase;
+  }
   function accountCall(path, opts) {
     opts = opts || {};
-    return fetch(SERVICES_URL + path, {
-      method: opts.method || "GET",
-      headers: { "content-type": "application/json" },
-      credentials: "include",
-      body: opts.body ? JSON.stringify(opts.body) : undefined
+    return apiBase().then(function (base) {
+      return fetch(base + path, {
+        method: opts.method || "GET",
+        headers: { "content-type": "application/json" },
+        credentials: "include",
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+      });
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
         return { status: res.status, data: data };
@@ -1154,7 +1314,7 @@
   }
   function initAccountSave(host, sessionId, record) {
     if (!host || typeof fetch === "undefined") return;
-    var state = { email: "", member: null, saved: false };
+    var state = { email: "", member: null, saved: false, agePass: null };
     function note(msg) {
       var n = document.getElementById("acct-note");
       if (n) n.textContent = msg || "";
@@ -1211,17 +1371,56 @@
         '<p><button type="button" class="btn btn-gold" id="acct-verify">Sign in</button></p>' +
         '</div>' +
         '<p class="tiny" id="acct-note" aria-live="polite"></p>' +
-        '<p class="muted">New here? Creating the account starts with a handle and your ' +
-        'date of birth — your birthday sets the age rules on the account and never ' +
-        'changes afterwards. Birth time and birthplace are optional and power your ' +
-        'chart features.</p>' +
+        '<p class="muted">New here? Creating the account starts with one question — ' +
+        'your age group. Nothing else is asked until it is answered, and an under-13 ' +
+        'answer is refused on the spot: nothing is kept from it.</p>' +
+        '<div id="acct-age-block">' +
+        '<label><input type="radio" name="panel-ageband" value="under13"> Under 13</label> ' +
+        '<label><input type="radio" name="panel-ageband" value="minor"> 13–17</label> ' +
+        '<label><input type="radio" name="panel-ageband" value="adult"> 18 or older</label>' +
+        '<p><button type="button" class="btn" id="acct-age-continue">Continue</button></p>' +
+        '<p class="tiny" id="acct-age-note" aria-live="polite"></p></div>' +
+        '<div id="acct-profile-block" hidden>' +
+        '<p class="muted">Now a handle and your date of birth — your birthday sets the ' +
+        'age rules on the account and never changes afterwards. It is a declaration we ' +
+        'rely on to set those rules — we do not check it against ID. Birth time and ' +
+        'birthplace are optional and power your chart features.</p>' +
         '<label>Handle <input id="acct-handle" type="text" maxlength="20" ' +
         'placeholder="3–20 letters, numbers or underscores"></label>' +
         '<label>Date of birth <input id="acct-dob" type="date"></label>' +
         '<label>Birth time (optional) <input id="acct-btime" type="time"></label>' +
         '<label>Birthplace (optional) <input id="acct-bplace" type="text" maxlength="80" placeholder="City, region"></label>' +
         '<p><button type="button" class="btn" id="acct-create">Create account — continue to email</button></p>' +
-        '<p class="tiny" id="acct-create-note" aria-live="polite"></p></div>';
+        '<p class="tiny" id="acct-create-note" aria-live="polite"></p></div></div>';
+      var ageBtn = document.getElementById("acct-age-continue");
+      if (ageBtn) ageBtn.addEventListener("click", function () {
+        var an = document.getElementById("acct-age-note");
+        var picked = document.querySelector('input[name="panel-ageband"]:checked');
+        if (!picked) { if (an) an.textContent = "Choose your age group to continue."; return; }
+        ageBtn.disabled = true;
+        if (an) an.textContent = "Checking…";
+        accountCall("/account/auth/age-step", {
+          method: "POST", body: { age_band: picked.value }
+        }).then(function (r) {
+          ageBtn.disabled = false;
+          if (r.status === 501) {
+            if (an) an.textContent = "Accounts are not open yet — nothing about you was stored.";
+            return;
+          }
+          if (r.data && r.data.ok && r.data.age_pass) {
+            state.agePass = r.data.age_pass;
+            var ab = document.getElementById("acct-age-block");
+            var pb = document.getElementById("acct-profile-block");
+            if (ab) ab.hidden = true;
+            if (pb) pb.hidden = false;
+          } else if (an) {
+            an.textContent = (r.data && r.data.error) || "That step could not be completed.";
+          }
+        }).catch(function () {
+          ageBtn.disabled = false;
+          if (an) an.textContent = "Could not reach the account service just now.";
+        });
+      });
       var createBtn = document.getElementById("acct-create");
       if (createBtn) createBtn.addEventListener("click", function () {
         var cn = document.getElementById("acct-create-note");
@@ -1230,6 +1429,7 @@
         accountCall("/account/auth/signup-profile", {
           method: "POST",
           body: {
+            age_pass: state.agePass,
             handle: val("acct-handle"), dob: val("acct-dob"),
             birth_time: val("acct-btime") || undefined,
             birth_place: val("acct-bplace") || undefined
@@ -1242,6 +1442,7 @@
           }
           if (r.data && r.data.ok && r.data.grant) {
             state.grant = r.data.grant;
+            state.agePass = null;
             if (cn) cn.textContent = "Account started. Now enter your email above and " +
               "ask for the sign-in code — entering the code finishes creating it.";
             var em = document.getElementById("acct-email");
@@ -1335,7 +1536,7 @@
     }).join("");
     return '<form id="reading-form" class="waitlist-box">' +
       '<h3>Personalize your reading</h3>' +
-      '<p class="muted">Your details are calculated in your browser and saved only on this device — never sent to a server.</p>' +
+      '<p class="muted">Your details are calculated in your browser and saved on this device. They leave it only if you choose, after paying, to save the reading to your account — then the record it was built from is stored on our account service, so you can open the reading on any device, and deleting the reading or the account removes it.</p>' +
       '<label>Your sign <select id="rf-sign">' + signOpts + '</select></label>' +
       '<label>What is this about? <select id="rf-focus">' + focusOpts + '</select></label>' +
       '<label>Your question (optional) <input id="rf-question" type="text" maxlength="300" value="' + esc(d.question || "") + '" placeholder="e.g. Will they come back?"></label>' +
@@ -1380,7 +1581,12 @@
       deck: typeof TAROT_DECK !== "undefined" ? TAROT_DECK : []
     };
     var formHost = document.getElementById("reading-form-host");
+    /* The record bound to THIS page's verified session — its order
+       snapshot. The re-personalize form merges into and writes back
+       this record only (see bindForm), never the global draft. */
+    var orderRecord = null;
     function show(data, opts) {
+      orderRecord = data;
       var reading = buildReading(data, deps);
       /* Only the regenerated-from-saved path carries the disclosure:
        * a reading the visitor just generated from the re-personalize
@@ -1441,7 +1647,12 @@
         /* formFinal: this form IS the visitor's current word on every
            field it shows — a blanked question, person or birth date
            stays blank instead of resurrecting the saved values
-           (Perplexity re-check, Dec 31, 2026, 13:47 CST). */
+           (Perplexity re-check, Dec 31, 2026, 13:47 CST). And it is
+           bound to THIS order: the merge base is the session's own
+           snapshot and the write goes back to the snapshot's key, so
+           re-personalizing one paid order can never read or
+           overwrite a different order's draft on this device
+           (Astra's retest, Dec 31, 2026, 17:32 CST). */
         var data = save({
           sign: val("rf-sign"), focus: val("rf-focus"),
           question: val("rf-question"), person: val("rf-person"),
@@ -1451,7 +1662,8 @@
           tz: place ? (place.tz || "") : "",
           lat: place ? place.lat : "", lon: place ? place.lon : "",
           offsetHours: place && place.offsetHours != null ? place.offsetHours : ""
-        }, { formFinal: true });
+        }, { formFinal: true, baseRecord: orderRecord,
+             storageKey: orderKey(verifiedSessionId) });
         if (!data || (!data.sign && !data.birthDate)) {
           var note = document.getElementById("rf-note");
           if (note) note.textContent = "Pick your sign or add a birth date first.";
@@ -1482,16 +1694,24 @@
       }
       trackStage("purchase_success");
       verifiedSessionId = sessionId;
-      var saved = load();
-      if (saved && (saved.sign || saved.birthDate)) {
-        show(saved, { fromSaved: true });
+      /* This link's own order snapshot — never the global last
+         draft (Astra's retest, Dec 31, 2026, 17:32 CST: an old paid
+         link reopened after a new draft had begun rendered the new
+         person's data under the old order's payment). */
+      var snapshot = loadOrderSnapshot(sessionId);
+      if (snapshot && (snapshot.sign || snapshot.birthDate)) {
+        show(snapshot, { fromSaved: true });
       } else {
         el.innerHTML = '<p class="eyebrow">Payment verified</p>' +
           '<h2 class="verdict-headline">Interpretations according to the greats.</h2>' +
           '<p class="muted">Ptolemy, Vettius Valens, Dorotheus of Sidon, Manilius, Abu Ma\'shar, William Lilly \u2014 ' +
           'and the tarot greats Etteilla, \u00c9liphas L\u00e9vi, Papus, A. E. Waite, Pamela Colman Smith, Crowley &amp; Harris, ' +
           'Jodorowsky, Rachel Pollack. Your saved details were not on this device; enter them and they read you, personalized.</p>';
-        if (formHost) formHost.innerHTML = formHtml(saved || {});
+        /* A blank form, deliberately: pre-filling it from the
+           device's current draft would hand this order another
+           order's details. The submission becomes THIS session's
+           snapshot (see bindForm). */
+        if (formHost) formHost.innerHTML = formHtml({});
         bindForm();
       }
     }).catch(function () {
@@ -1517,6 +1737,8 @@
     resetStuckCheckoutButtons: resetStuckCheckoutButtons,
     SIGNS: SIGNS, SIGN_META: SIGN_META, normalize: normalize, merge: merge,
     hasData: hasData, save: save, load: load, signMasters: signMasters,
+    saveOrderSnapshot: saveOrderSnapshot, loadOrderSnapshot: loadOrderSnapshot,
+    orderKey: orderKey, sessionIdFromUrl: sessionIdFromUrl,
     cardNameFromSelectValue: cardNameFromSelectValue,
     quizReadingPayload: quizReadingPayload,
     gatherFromPage: gatherFromPage, savedDisclosure: savedDisclosure,
