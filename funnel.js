@@ -471,14 +471,42 @@
   }
 
   /* Pure payload builder for the /subscribe POST — exported for tests.
-   * Returns null when the address is not a plausible email. */
+   * Returns null when the address is not a plausible email. The age
+   * group rides along only when one was declared (the Worker refuses
+   * the signup without it — the join list is age-gated like every
+   * other door). */
   function buildSubscribePayload(email, extra) {
     var e = String(email == null ? "" : email).trim().toLowerCase();
     if (e.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return null;
     extra = extra || {};
-    return { email: e,
+    var payload = { email: e,
       sign: typeof extra.sign === "string" ? extra.sign.slice(0, 40) : "",
       focus: typeof extra.focus === "string" ? extra.focus.slice(0, 40) : "" };
+    if (extra.age_band === "minor" || extra.age_band === "adult") payload.age_band = extra.age_band;
+    return payload;
+  }
+
+  /* Which door to the services Worker for /subscribe: on
+   * fatedaily.app itself the Worker also answers same-site under
+   * /api (a first-party route) and that door is preferred — the
+   * probe is the forum's side-effect-free status check. A JSON
+   * answer means the first-party door is live; anything else falls
+   * back to the workers.dev origin. Probed once per page load. */
+  var resolvedServicesBase = null;
+  function servicesBase() {
+    if (resolvedServicesBase) return resolvedServicesBase;
+    resolvedServicesBase = Promise.resolve(SERVICES_URL);
+    try {
+      if (typeof location !== "undefined" && /(^|\.)fatedaily\.app$/.test(location.hostname)) {
+        resolvedServicesBase = fetch("/api/forum/auth/status", { method: "GET" })
+          .then(function (r) {
+            var ct = r.headers.get("content-type") || "";
+            return (r.status !== 404 && ct.indexOf("application/json") >= 0) ? "/api" : SERVICES_URL;
+          })
+          .catch(function () { return SERVICES_URL; });
+      }
+    } catch (e) { resolvedServicesBase = Promise.resolve(SERVICES_URL); }
+    return resolvedServicesBase;
   }
 
   var api = {
@@ -621,7 +649,15 @@
       '<div class="waitlist-row">' +
       '<input type="email" id="waitlist-email" name="email" autocomplete="email" placeholder="you@example.com" required>' +
       '<button type="submit" class="btn btn-gold" data-event="waitlist_subscribe">Join the list</button>' +
-      '</div><p class="tiny" aria-live="polite" data-waitlist-note></p></form></div>';
+      '</div>' +
+      '<label>Your age group — the list is for readers 13 and older ' +
+      '<select class="waitlist-age" required>' +
+      '<option value="">Choose…</option>' +
+      '<option value="under13">Under 13</option>' +
+      '<option value="minor">13–17</option>' +
+      '<option value="adult">18 or older</option>' +
+      '</select></label>' +
+      '<p class="tiny" aria-live="polite" data-waitlist-note></p></form></div>';
   }
 
   function depthHtml() {
@@ -999,9 +1035,22 @@
         var emailInput = form.querySelector("input[type='email']");
         var email = emailInput ? emailInput.value.trim() : "";
         var noteEl = form.querySelector("[data-waitlist-note]");
+        /* The age group comes before the address is sent anywhere:
+         * no group chosen, no signup; under 13, nothing is stored. */
+        var ageSel = form.querySelector(".waitlist-age");
+        var ageBand = ageSel ? ageSel.value : "";
+        if (!ageBand) {
+          if (noteEl) noteEl.textContent = "Choose your age group first — the list is for readers 13 and older.";
+          return;
+        }
+        if (ageBand === "under13") {
+          if (noteEl) noteEl.textContent = "The email list is for readers 13 and older — nothing was stored. The site itself stays open to read.";
+          return;
+        }
         var payload = buildSubscribePayload(email, {
           sign: state.verdict ? state.verdict.signName : "",
-          focus: state.verdict ? state.verdict.focusLabel : ""
+          focus: state.verdict ? state.verdict.focusLabel : "",
+          age_band: ageBand
         });
         if (!payload) {
           if (noteEl) noteEl.textContent = "Enter a valid email address — or just email " + WAITLIST_EMAIL + " directly.";
@@ -1019,10 +1068,12 @@
               focusLabel: state.verdict ? state.verdict.focusLabel : null
             })) + '">Email us to join instead</a> — you are added once you press send there.';
         }
-        fetch(SERVICES_URL + "/subscribe", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(payload)
+        servicesBase().then(function (base) {
+          return fetch(base + "/subscribe", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(payload)
+          });
         }).then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (data) {
             if (res.ok && data && data.stored === true) {

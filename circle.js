@@ -4,11 +4,13 @@
  * handles, never real names. The session rides in the Worker's
  * HttpOnly cookie ONLY — no token is ever stored in page storage or
  * sent as a header (the fetches below carry credentials, and the
- * cookie does the rest). Creating an account is one flow: handle and
- * date of birth first (the age step lives inside creation, and the
- * server derives the age status from the birthday), then the email
- * for the code. Rooms are readable signed-out — knowledge is open;
- * posting takes a member.
+ * cookie does the rest). Creating an account is one flow: the age
+ * group alone first, then handle and date of birth (the server
+ * derives the age status from the birthday), then the email for
+ * the code. On fatedaily.app the calls prefer the same-site /api
+ * door (see apiBase) — the cookie is first-party there, which is
+ * what lets it survive in WebKit. Rooms are readable signed-out —
+ * knowledge is open; posting takes a member.
  * Honesty rule (house standard): if the forum store is not configured
  * (501), this page says the forum is not open yet and fakes nothing —
  * no post, reaction, or message is ever shown that the Worker did not
@@ -51,15 +53,42 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  /* Which door to the Worker: on fatedaily.app itself, the Worker
+   * also answers same-site under /api (a first-party route), and
+   * that door is preferred — WebKit blocks the cross-site
+   * workers.dev cookie on iPhones, so a session started there
+   * cannot survive there. The probe is the side-effect-free status
+   * check: a JSON answer means the first-party door is live; a 404
+   * (the static host answering instead) or any failure falls back
+   * to the workers.dev origin. Probed once per page load. */
+  var resolvedBase = null;
+  function apiBase() {
+    if (resolvedBase) return resolvedBase;
+    resolvedBase = Promise.resolve(WORKER_URL);
+    try {
+      if (typeof location !== "undefined" && /(^|\.)fatedaily\.app$/.test(location.hostname)) {
+        resolvedBase = fetch("/api/forum/auth/status", { method: "GET" })
+          .then(function (r) {
+            var ct = r.headers.get("content-type") || "";
+            return (r.status !== 404 && ct.indexOf("application/json") >= 0) ? "/api" : WORKER_URL;
+          })
+          .catch(function () { return WORKER_URL; });
+      }
+    } catch (e) { resolvedBase = Promise.resolve(WORKER_URL); }
+    return resolvedBase;
+  }
+
   function call(path, opts) {
     opts = opts || {};
     /* The session is the Worker's HttpOnly cookie: credentials ride
      * along, and no token is ever held by this page. */
-    return fetch(WORKER_URL + path, {
-      method: opts.method || "GET",
-      headers: { "content-type": "application/json" },
-      credentials: "include",
-      body: opts.body ? JSON.stringify(opts.body) : undefined
+    return apiBase().then(function (base) {
+      return fetch(base + path, {
+        method: opts.method || "GET",
+        headers: { "content-type": "application/json" },
+        credentials: "include",
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+      });
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
         return { status: res.status, data: data };
@@ -75,7 +104,13 @@
       var status = document.getElementById("circle-join-status");
       var email = document.getElementById("circle-email").value.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.textContent = "Enter a valid email address."; return; }
-      fetch(WORKER_URL + "/subscribe", { method: "POST", body: JSON.stringify({ email: email, sign: "", focus: "inner-circle" }) })
+      var ageSel = document.getElementById("circle-age");
+      var band = ageSel ? ageSel.value : "";
+      if (!band) { status.textContent = "Choose your age group first — the list is for readers 13 and older."; return; }
+      if (band === "under13") { status.textContent = "The email list is for readers 13 and older. The rooms above stay open to read."; return; }
+      apiBase().then(function (base) {
+        return fetch(base + "/subscribe", { method: "POST", body: JSON.stringify({ email: email, sign: "", focus: "inner-circle", age_band: band }) });
+      })
         .then(function (res) { return res.json(); })
         .then(function (data) {
           status.textContent = data && data.stored
@@ -101,14 +136,17 @@
       root.innerHTML = '<div class="forum-card"><p class="muted">The forum could not be reached just now. Nothing was posted or changed.</p></div>';
     }
 
-    /* Account creation is ONE flow, age step inside it: handle +
-     * date of birth (required; birth time/place optional) → the
-     * Worker derives eligibility and returns a creation grant →
-     * only then is an email asked for, and the code creates the
-     * account from that grant. Signing in (an existing account) is
-     * email + code, no profile step. The grant lives in this
-     * closure's memory only — never in page storage. */
-    var signup = { grant: null, email: "" };
+    /* Account creation is ONE flow, and the age step stands ALONE
+     * at its head: the age group only → the Worker answers with a
+     * short-lived age pass (an under-13 answer is refused and
+     * nothing is kept) → handle + date of birth (required; birth
+     * time/place optional) → the Worker derives eligibility from
+     * the birthday and returns a creation grant → only then is an
+     * email asked for, and the code creates the account from that
+     * grant. Signing in (an existing account) is email + code, no
+     * creation steps. The pass and the grant live in this closure's
+     * memory only — never in page storage. */
+    var signup = { grant: null, agePass: null, email: "" };
 
     function authCard(inner) {
       root.innerHTML = '<div class="forum-card">' + inner + '</div>' +
@@ -123,13 +161,13 @@
           '<label>Six-digit code from your email<input id="f-code" inputmode="numeric" autocomplete="one-time-code" required></label>' +
           '<button type="submit">Sign in</button> <button type="button" id="f-back">Start over</button>' +
           '<p class="tiny forum-note" aria-live="polite"></p></form>');
-        document.getElementById("f-back").addEventListener("click", function () { signup = { grant: null, email: "" }; renderSignIn("email"); });
+        document.getElementById("f-back").addEventListener("click", function () { signup = { grant: null, agePass: null, email: "" }; renderSignIn("email"); });
         document.getElementById("f-verify").addEventListener("submit", function (ev) {
           ev.preventDefault();
           call("/forum/auth/verify", { method: "POST", body: {
             email: email, code: document.getElementById("f-code").value.trim()
           } }).then(function (r) {
-            if (r.data && r.data.signed_in) { signup = { grant: null, email: "" }; boot(); }
+            if (r.data && r.data.signed_in) { signup = { grant: null, agePass: null, email: "" }; boot(); }
             else note((r.data && r.data.error) || "That code did not work.");
           }).catch(function () { note("The sign-in service could not be reached."); });
         });
@@ -141,7 +179,7 @@
         '<button type="submit">Email me a sign-in code</button>' +
         '<p class="tiny forum-note" aria-live="polite"></p></form>' +
         '<p class="muted">Handles only — your email is never shown to other members. ' +
-        'New here? <a href="#" id="f-create-link">Create your account</a> — it starts with a handle and your date of birth.</p>');
+        'New here? <a href="#" id="f-create-link">Create your account</a> — it starts with your age group, then a handle and your date of birth.</p>');
       document.getElementById("f-create-link").addEventListener("click", function (ev) { ev.preventDefault(); renderCreate(); });
       document.getElementById("f-request").addEventListener("submit", function (ev) {
         ev.preventDefault();
@@ -156,14 +194,47 @@
       });
     }
 
+    /* Step one of creation stands alone: the age group, and
+     * nothing else — no handle, no birthday, no email is asked
+     * until it is answered. */
     function renderCreate() {
       authCard('<h3>Create your account</h3>' +
-        '<p class="muted">One account for the forum and your saved readings. It starts here — ' +
-        'a handle and your date of birth. Your birthday sets the age rules on the account ' +
-        '(accounts are 13+, private messages 18+) and never changes afterwards; it is never ' +
-        'shown to other members and never used to profile or target you. Birth time and ' +
-        'birthplace are optional — they power your chart features, and you can add or change ' +
-        'them later.</p>' +
+        '<p class="muted">One account for the forum and your saved readings. It starts with ' +
+        'one question — your age group. Nothing else is asked until this is answered, and ' +
+        'an under-13 answer is refused on the spot: nothing is kept from it.</p>' +
+        '<form class="forum-form" id="f-age">' +
+        '<label><input type="radio" name="f-ageband" value="under13"> Under 13</label>' +
+        '<label><input type="radio" name="f-ageband" value="minor"> 13–17</label>' +
+        '<label><input type="radio" name="f-ageband" value="adult"> 18 or older</label>' +
+        '<button type="submit">Continue</button> <button type="button" id="f-have">I already have an account</button>' +
+        '<p class="tiny forum-note" aria-live="polite"></p></form>');
+      document.getElementById("f-have").addEventListener("click", function () { renderSignIn("email"); });
+      document.getElementById("f-age").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var picked = document.querySelector('input[name="f-ageband"]:checked');
+        if (!picked) { note("Choose your age group to continue."); return; }
+        call("/forum/auth/age-step", { method: "POST", body: { age_band: picked.value } }).then(function (r) {
+          if (r.status === 501) { renderNotOpen(); return; }
+          if (r.data && r.data.ok && r.data.age_pass) {
+            signup.agePass = r.data.age_pass;
+            renderCreateProfile();
+          } else note((r.data && r.data.error) || "That step could not be completed.");
+        }).catch(function () { note("The sign-in service could not be reached."); });
+      });
+    }
+
+    /* Step two: the profile — handle and birthday, with the
+     * optional chart details. The birthday is labeled for what it
+     * is: a declaration the account's age rules rely on. */
+    function renderCreateProfile() {
+      authCard('<h3>Create your account</h3>' +
+        '<p class="muted">Now a handle and your date of birth. Your birthday sets the age ' +
+        'rules on the account (accounts are 13+; private messages run inside age groups — ' +
+        '13–17 with 13–17, 18+ with 18+, and never across) and never changes afterwards. ' +
+        'It is a declaration we rely on to set those rules — we do not check it against ' +
+        'ID — and it is never shown to other members and never used to profile or target ' +
+        'you. Birth time and birthplace are optional — they power your chart features, ' +
+        'and you can add or change them later.</p>' +
         '<form class="forum-form" id="f-create">' +
         '<label>Handle<input id="f-handle" maxlength="20" placeholder="e.g. north_reader" required></label>' +
         '<label>Date of birth<input type="date" id="f-dob" required></label>' +
@@ -177,6 +248,7 @@
         var hv = validateHandle(document.getElementById("f-handle").value);
         if (!hv.ok) { note(hv.error); return; }
         var body = {
+          age_pass: signup.agePass,
           handle: hv.handle,
           dob: document.getElementById("f-dob").value,
           birth_time: document.getElementById("f-btime").value || undefined,
@@ -186,6 +258,7 @@
           if (r.status === 501) { renderNotOpen(); return; }
           if (r.data && r.data.ok && r.data.grant) {
             signup.grant = r.data.grant;
+            signup.agePass = null;
             renderSignIn("email");
             note("Now the email your sign-in code should go to.");
           } else note((r.data && r.data.error) || "That step could not be completed.");

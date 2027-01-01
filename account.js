@@ -8,8 +8,11 @@
  * The session rides in the Worker's HttpOnly cookie only — no token
  * is ever stored in page storage — so signing in here signs you in
  * at the forum too: one account, two doors. Creating the account is
- * one flow: handle and date of birth first (the server derives the
- * age status from the birthday), then the email for the code.
+ * one flow: the age group alone first, then handle and date of
+ * birth (the server derives the age status from the birthday),
+ * then the email for the code. On fatedaily.app the calls prefer
+ * the same-site /api door (see apiBase) — the cookie is
+ * first-party there, which is what lets it survive in WebKit.
  * Honesty rule (house standard): if the account service is not
  * configured or its email key is unbound (501), this page says
  * accounts are not open yet and fakes nothing — no reading is ever
@@ -80,15 +83,42 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  /* Which door to the Worker: on fatedaily.app itself, the Worker
+   * also answers same-site under /api (a first-party route), and
+   * that door is preferred — WebKit blocks the cross-site
+   * workers.dev cookie on iPhones, so a session started there
+   * cannot survive there. The probe is the side-effect-free status
+   * check: a JSON answer means the first-party door is live; a 404
+   * (the static host answering instead) or any failure falls back
+   * to the workers.dev origin. Probed once per page load. */
+  var resolvedBase = null;
+  function apiBase() {
+    if (resolvedBase) return resolvedBase;
+    resolvedBase = Promise.resolve(WORKER_URL);
+    try {
+      if (typeof location !== "undefined" && /(^|\.)fatedaily\.app$/.test(location.hostname)) {
+        resolvedBase = fetch("/api/account/auth/status", { method: "GET" })
+          .then(function (r) {
+            var ct = r.headers.get("content-type") || "";
+            return (r.status !== 404 && ct.indexOf("application/json") >= 0) ? "/api" : WORKER_URL;
+          })
+          .catch(function () { return WORKER_URL; });
+      }
+    } catch (e) { resolvedBase = Promise.resolve(WORKER_URL); }
+    return resolvedBase;
+  }
+
   function call(path, opts) {
     opts = opts || {};
     /* The session is the Worker's HttpOnly cookie: credentials ride
      * along, and no token is ever held by this page. */
-    return fetch(WORKER_URL + path, {
-      method: opts.method || "GET",
-      headers: { "content-type": "application/json" },
-      credentials: "include",
-      body: opts.body ? JSON.stringify(opts.body) : undefined
+    return apiBase().then(function (base) {
+      return fetch(base + path, {
+        method: opts.method || "GET",
+        headers: { "content-type": "application/json" },
+        credentials: "include",
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+      });
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
         return { status: res.status, data: data };
@@ -104,8 +134,9 @@
   if (!app) return;
   var readingHost = document.getElementById("account-reading");
   var state = { email: "", member: null, readings: [], profile: null };
-  /* The creation grant lives in memory only — never in page storage. */
-  var signup = { grant: null };
+  /* The age pass and the creation grant live in memory only —
+   * never in page storage. */
+  var signup = { grant: null, agePass: null };
 
   function renderSignedOut(msg) {
     app.innerHTML =
@@ -120,24 +151,57 @@
       '</div>' +
       '<p class="tiny" id="acct-note" aria-live="polite">' + esc(msg || "") + '</p></div>' +
       '<div class="doctrine-box acct-form"><p class="verdict-label">New here? Create your account</p>' +
-      '<p class="muted">Creating an account starts with a handle and your date of birth. ' +
-      'Your birthday sets the age rules on the account (accounts are 13+, and private ' +
-      'messages run inside age groups — 13–17 with 13–17, adults with adults) and never ' +
-      'changes afterwards; it is never shown to other members and never used to profile ' +
-      'or target you. Birth time and birthplace are optional — they power your chart ' +
+      '<div id="acct-age-block">' +
+      '<p class="muted">Creating an account starts with one question — your age group. ' +
+      'Nothing else is asked until this is answered, and an under-13 answer is refused ' +
+      'on the spot: nothing is kept from it.</p>' +
+      '<label><input type="radio" name="acct-ageband" value="under13"> Under 13</label>' +
+      '<label><input type="radio" name="acct-ageband" value="minor"> 13–17</label>' +
+      '<label><input type="radio" name="acct-ageband" value="adult"> 18 or older</label>' +
+      '<p><button type="button" class="btn btn-gold" id="acct-age-continue">Continue</button></p>' +
+      '<p class="tiny" id="acct-age-note" aria-live="polite"></p></div>' +
+      '<div id="acct-profile-block" hidden>' +
+      '<p class="muted">Now a handle and your date of birth. Your birthday sets the age ' +
+      'rules on the account (accounts are 13+, and private messages run inside age ' +
+      'groups — 13–17 with 13–17, adults with adults) and never changes afterwards. ' +
+      'It is a declaration we rely on to set those rules — we do not check it against ' +
+      'ID — and it is never shown to other members and never used to profile or ' +
+      'target you. Birth time and birthplace are optional — they power your chart ' +
       'features, and you can add or change them later.</p>' +
       '<label>Handle <input id="acct-handle" type="text" maxlength="20" placeholder="3–20 letters, numbers or underscores"></label>' +
       '<label>Date of birth <input id="acct-dob" type="date"></label>' +
       '<label>Birth time (optional) <input id="acct-btime" type="time"></label>' +
       '<label>Birthplace (optional) <input id="acct-bplace" type="text" maxlength="80" placeholder="City, region"></label>' +
       '<p><button type="button" class="btn btn-gold" id="acct-create">Continue to email</button></p>' +
-      '<p class="tiny" id="acct-create-note" aria-live="polite"></p></div>';
+      '<p class="tiny" id="acct-create-note" aria-live="polite"></p></div></div>';
+    document.getElementById("acct-age-continue").addEventListener("click", function () {
+      var n = document.getElementById("acct-age-note");
+      var picked = document.querySelector('input[name="acct-ageband"]:checked');
+      if (!picked) { n.textContent = "Choose your age group to continue."; return; }
+      n.textContent = "Checking…";
+      call("/account/auth/age-step", { method: "POST", body: { age_band: picked.value } })
+        .then(function (r) {
+          if (r.status === 501) {
+            n.textContent = "Accounts are not open yet — nothing about you was stored.";
+            return;
+          }
+          if (r.data && r.data.ok && r.data.age_pass) {
+            signup.agePass = r.data.age_pass;
+            document.getElementById("acct-age-block").hidden = true;
+            document.getElementById("acct-profile-block").hidden = false;
+          } else {
+            n.textContent = (r.data && r.data.error) || "That step could not be completed.";
+          }
+        })
+        .catch(function () { n.textContent = "Could not reach the account service just now."; });
+    });
     document.getElementById("acct-create").addEventListener("click", function () {
       var n = document.getElementById("acct-create-note");
       n.textContent = "Checking…";
       call("/account/auth/signup-profile", {
         method: "POST",
         body: {
+          age_pass: signup.agePass,
           handle: val("acct-handle"), dob: val("acct-dob"),
           birth_time: val("acct-btime") || undefined,
           birth_place: val("acct-bplace") || undefined
@@ -149,6 +213,7 @@
         }
         if (r.data && r.data.ok && r.data.grant) {
           signup.grant = r.data.grant;
+          signup.agePass = null;
           n.textContent = "Account started. Now enter your email above and ask for " +
             "the sign-in code — entering the code finishes creating the account.";
           var em = document.getElementById("acct-email");
