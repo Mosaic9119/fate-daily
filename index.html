@@ -28,6 +28,14 @@
     <svg class="logo-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M68 12a38 38 0 1 0 20 52A44 44 0 0 1 68 12z" fill="currentColor"/></svg>
     Fate&nbsp;Daily
   </a>
+  <!-- Account on the surface (Mosaic, Dec 31, 2026, 19:45 CST):
+       signed out, Log in · Sign up; signed in, the member's account
+       door (tabs.js swaps it from the session status). -->
+  <div class="topbar-account" id="topbar-account">
+    <a href="account.html#login">Log in</a>
+    <span class="ta-sep" aria-hidden="true">·</span>
+    <a class="ta-signup" href="account.html#signup">Sign up</a>
+  </div>
 </header>
 
 <main id="top">
@@ -38,6 +46,15 @@
     <div class="hero-inner">
       <h1 class="reveal">One question. Centuries of wisdom.</h1>
       <p class="sub reveal">See how the old masters answer it, and why they differ.</p>
+      <!-- The opening screen's account buttons (Mosaic, Dec 31, 2026,
+           19:45 CST: unmissable on first open, like facebook and
+           instagram). The free Ask flow stays open below them,
+           ungated — the verdict needs no account. Signed in, this
+           spot becomes the member's account door (tabs.js). -->
+      <div class="hero-account reveal" id="hero-account">
+        <a class="btn btn-gold" href="account.html#login">Log in</a>
+        <a class="btn btn-ghost" href="account.html#signup">Create account</a>
+      </div>
       <div id="verdict-app" class="verdict-app reveal" aria-live="polite">
         <noscript>
           <p class="sub">The verdict needs JavaScript. The depth below still works with it off in part:

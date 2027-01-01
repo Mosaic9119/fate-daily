@@ -1087,3 +1087,22 @@ main.panel h1{font-size:clamp(2.1rem,9vw,3rem);line-height:1.1;overflow-wrap:bre
    question buttons carry her gold emblem at the right end. */
 .focus-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
 .focus-btn .focus-art{height:42px;width:auto;flex:none}
+
+/* Account on the surface (Mosaic, Dec 31, 2026, 19:45 CST: Log in and
+   Create account unmissable on the opening screen, "like facebook and
+   instagram" — the one exception to the Dec 29 brand-only top bar; the
+   ONE menu is still the bottom tab bar). The top bar carries a compact
+   account entry on every page (injected by nav.js on the standalone
+   pages, static on the home page); the home hero carries the big
+   buttons — Log in filled gold, Create account navy with a gold
+   border — above the free Ask flow, which stays open and ungated.
+   Signed in, both spots become the member's account door. */
+.topbar-account{display:flex;align-items:center;gap:9px;white-space:nowrap;font-family:"Jost",sans-serif}
+.topbar-account a{color:var(--gold);text-decoration:none;font-weight:600;font-size:.95rem;letter-spacing:.03em}
+.topbar-account a:hover{text-decoration:underline}
+.topbar-account .ta-sep{color:rgba(212,175,103,.45)}
+.topbar-account .ta-signup{border:1px solid rgba(212,175,103,.55);border-radius:999px;padding:5px 13px}
+.topbar-account .ta-signup:hover{background:rgba(212,175,103,.12);text-decoration:none}
+.hero-account{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:24px auto 2px}
+.hero-account .btn{min-width:172px}
+.hero-account-note{margin-top:12px;color:var(--muted);font-size:.95rem}

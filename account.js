@@ -138,9 +138,31 @@
    * never in page storage. */
   var signup = { grant: null, agePass: null };
 
+  /* The surface entries (the top bar's Log in · Sign up, the home
+   * hero's Log in / Create account) route here with the flow named
+   * in the hash — #login opens on the sign-in box, #signup on the
+   * create box — and the named box is scrolled into view with its
+   * first field focused. Signed in, the hashes mean nothing: the
+   * account home is already on screen. */
+  function openFlowFromHash() {
+    var h = location.hash;
+    if (h !== "#login" && h !== "#signup") return;
+    var box = document.getElementById(h === "#login" ? "acct-login-box" : "acct-signup-box");
+    if (!box) return;
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+    var focusEl = h === "#login"
+      ? document.getElementById("acct-email")
+      : document.querySelector('input[name="acct-ageband"]');
+    if (focusEl) {
+      setTimeout(function () {
+        try { focusEl.focus({ preventScroll: true }); } catch (e) { focusEl.focus(); }
+      }, 350);
+    }
+  }
+
   function renderSignedOut(msg) {
     app.innerHTML =
-      '<div class="doctrine-box acct-form"><p class="verdict-label">Sign in</p>' +
+      '<div class="doctrine-box acct-form" id="acct-login-box"><p class="verdict-label">Sign in</p>' +
       '<p class="muted">Sign in with a code we email you — no password, and a handle ' +
       'instead of your real name.</p>' +
       '<label>Email <input id="acct-email" type="email" autocomplete="email" placeholder="you@example.com"></label>' +
@@ -150,7 +172,10 @@
       '<p><button type="button" class="btn btn-gold" id="acct-verify">Sign in</button></p>' +
       '</div>' +
       '<p class="tiny" id="acct-note" aria-live="polite">' + esc(msg || "") + '</p></div>' +
-      '<div class="doctrine-box acct-form"><p class="verdict-label">New here? Create your account</p>' +
+      '<div class="doctrine-box acct-form" id="acct-signup-box"><p class="verdict-label">New here? Create your account</p>' +
+      '<p class="muted">Sign up asks for your birthday: first your age group, then a ' +
+      'handle and your date of birth, then your email — the code we send to it ' +
+      'finishes the account. No account is created without the birthday.</p>' +
       '<div id="acct-age-block">' +
       '<p class="muted">Creating an account starts with one question — your age group. ' +
       'Nothing else is asked until this is answered, and an under-13 answer is refused ' +
@@ -169,7 +194,7 @@
       'target you. Birth time and birthplace are optional — they power your chart ' +
       'features, and you can add or change them later.</p>' +
       '<label>Handle <input id="acct-handle" type="text" maxlength="20" placeholder="3–20 letters, numbers or underscores"></label>' +
-      '<label>Date of birth <input id="acct-dob" type="date"></label>' +
+      '<label>Birthday (date of birth) <input id="acct-dob" type="date"></label>' +
       '<label>Birth time (optional) <input id="acct-btime" type="time"></label>' +
       '<label>Birthplace (optional) <input id="acct-bplace" type="text" maxlength="80" placeholder="City, region"></label>' +
       '<p><button type="button" class="btn btn-gold" id="acct-create">Continue to email</button></p>' +
@@ -263,6 +288,7 @@
         }
       }).catch(function () { n.textContent = "Could not reach the account service just now."; });
     });
+    openFlowFromHash();
   }
 
   function readingCard(item) {
@@ -296,7 +322,7 @@
         : '<p class="muted">No date of birth is on this account yet (it was created before ' +
           'birthdays were collected). You can set it once, below — the age rules run on it, ' +
           'and afterwards it does not change.</p>' +
-          '<label>Date of birth <input id="prof-dob" type="date"></label>') +
+          '<label>Birthday (date of birth) <input id="prof-dob" type="date"></label>') +
       '<label>Birth time (optional) <input id="prof-btime" type="time" value="' + esc(p.birth_time || "") + '"></label>' +
       '<label>Birthplace (optional) <input id="prof-bplace" type="text" maxlength="80" value="' + esc(p.birth_place || "") + '"></label>' +
       '<p><button type="button" id="prof-save">Save profile</button></p>' +
@@ -443,6 +469,10 @@
       readingHost.innerHTML = '<p class="muted">Could not reach the account service just now.</p>';
     });
   }
+
+  /* A surface entry tapped while already on this page changes only
+   * the hash — re-open the named flow without a reload. */
+  window.addEventListener("hashchange", openFlowFromHash);
 
   /* Boot on the side-effect-free status check: it creates nothing,
    * sends nothing — it only asks whether the cookie session is live. */

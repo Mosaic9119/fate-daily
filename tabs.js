@@ -279,3 +279,73 @@
     else build();
   }
 })();
+
+/* The front door's account entries (Mosaic, Dec 31, 2026, 19:45 CST):
+   the top bar's Log in · Sign up and the hero's Log in / Create
+   account buttons are static signed-out markup in index.html; this
+   block swaps both spots to the member's account door when the
+   session is live. It prefers the shared session module when the
+   page loaded it (FateSession), and otherwise runs the same
+   side-effect-free status probe the account doors run — /api first
+   on fatedaily.app, the workers.dev origin as fallback. A guest, or
+   an unreachable account service, leaves the signed-out buttons
+   exactly as they are; nothing here gates the free Ask flow. */
+(function () {
+  "use strict";
+  if (typeof document === "undefined" || typeof fetch === "undefined") return;
+  var SERVICES_URL = "https://fate-daily-services.fatedailyapp.workers.dev";
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function showMember(sess) {
+    if (!sess || !sess.signedIn || !sess.member) return;
+    var handle = sess.member.handle || "";
+    var bar = document.getElementById("topbar-account");
+    if (bar) {
+      bar.innerHTML = '<a href="account.html">Account' +
+        (handle ? " · " + esc(handle) : "") + "</a>";
+    }
+    var hero = document.getElementById("hero-account");
+    if (hero) {
+      hero.innerHTML = '<a class="btn btn-gold" href="account.html">Account' +
+        (handle ? " · " + esc(handle) : "") + "</a>" +
+        '<p class="hero-account-note">Signed in' +
+        (handle ? " as " + esc(handle) : "") +
+        " — your profile, your readings, your forum.</p>";
+    }
+  }
+  function probe() {
+    var base = Promise.resolve(SERVICES_URL);
+    try {
+      if (/(^|\.)fatedaily\.app$/.test(location.hostname)) {
+        base = fetch("/api/account/auth/status", { method: "GET" })
+          .then(function (r) {
+            var ct = r.headers.get("content-type") || "";
+            return (r.status !== 404 && ct.indexOf("application/json") >= 0)
+              ? "/api" : SERVICES_URL;
+          })
+          .catch(function () { return SERVICES_URL; });
+      }
+    } catch (e) { base = Promise.resolve(SERVICES_URL); }
+    return base.then(function (b) {
+      return fetch(b + "/account/auth/status", { credentials: "include" });
+    }).then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (d) {
+        return d && d.signed_in && d.member
+          ? { signedIn: true, member: d.member } : { signedIn: false };
+      })
+      .catch(function () { return { signedIn: false }; });
+  }
+  function run() {
+    if (typeof window !== "undefined" && window.FateSession &&
+        typeof window.FateSession.onReady === "function") {
+      window.FateSession.onReady(showMember);
+    } else {
+      probe().then(showMember).catch(function () {});
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);
+  else run();
+})();

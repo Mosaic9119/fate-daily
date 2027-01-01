@@ -75,3 +75,70 @@
     if (ev.key === "Escape") setOpen(false);
   });
 })();
+
+/* The top bar's account entry on the standalone pages (Mosaic,
+   Dec 31, 2026, 19:45 CST: Log in and Sign up on the surface, like
+   every other app — the one exception to the brand-only top bar;
+   the ONE menu is still the bottom bar this file builds). Signed
+   out it reads Log in · Sign up; signed in it becomes the member's
+   account door. The state comes from the shared session module
+   when the page loaded it, else from the same side-effect-free
+   status probe the account doors run (/api first on
+   fatedaily.app, workers.dev fallback). A guest — or an
+   unreachable account service — keeps the signed-out entry. */
+(function () {
+  "use strict";
+  if (typeof document === "undefined") return;
+  var topbar = document.querySelector(".topbar");
+  if (!topbar || document.getElementById("topbar-account")) return;
+  var entry = document.createElement("div");
+  entry.className = "topbar-account";
+  entry.id = "topbar-account";
+  entry.innerHTML =
+    '<a href="account.html#login">Log in</a>' +
+    '<span class="ta-sep" aria-hidden="true">·</span>' +
+    '<a class="ta-signup" href="account.html#signup">Sign up</a>';
+  topbar.appendChild(entry);
+
+  if (typeof fetch === "undefined") return;
+  var SERVICES_URL = "https://fate-daily-services.fatedailyapp.workers.dev";
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function showMember(sess) {
+    if (!sess || !sess.signedIn || !sess.member) return;
+    var handle = sess.member.handle || "";
+    entry.innerHTML = '<a href="account.html">Account' +
+      (handle ? " · " + esc(handle) : "") + "</a>";
+  }
+  function probe() {
+    var base = Promise.resolve(SERVICES_URL);
+    try {
+      if (/(^|\.)fatedaily\.app$/.test(location.hostname)) {
+        base = fetch("/api/account/auth/status", { method: "GET" })
+          .then(function (r) {
+            var ct = r.headers.get("content-type") || "";
+            return (r.status !== 404 && ct.indexOf("application/json") >= 0)
+              ? "/api" : SERVICES_URL;
+          })
+          .catch(function () { return SERVICES_URL; });
+      }
+    } catch (e) { base = Promise.resolve(SERVICES_URL); }
+    return base.then(function (b) {
+      return fetch(b + "/account/auth/status", { credentials: "include" });
+    }).then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (d) {
+        return d && d.signed_in && d.member
+          ? { signedIn: true, member: d.member } : { signedIn: false };
+      })
+      .catch(function () { return { signedIn: false }; });
+  }
+  if (typeof window !== "undefined" && window.FateSession &&
+      typeof window.FateSession.onReady === "function") {
+    window.FateSession.onReady(showMember);
+  } else {
+    probe().then(showMember).catch(function () {});
+  }
+})();
