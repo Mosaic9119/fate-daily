@@ -13,6 +13,16 @@
  * then the email for the code. On fatedaily.app the calls prefer
  * the same-site /api door (see apiBase) — the cookie is
  * first-party there, which is what lets it survive in WebKit.
+ * This page is also the site's front door: the landing gate
+ * (gate.js, on index.html) sends a signed-out visitor who opens
+ * the link straight here (Mosaic, Dec 31, 2026, 20:16 CST: "They
+ * have a page as soon as you click the link that directs you to
+ * creating a account"), so the signed-out render leads with the
+ * create box, and completing either flow — sign-up or log-in —
+ * lands the member in the app (enterApp), not in this page's
+ * account home. The account home still renders here for a
+ * signed-in member who opens this page directly (the Account
+ * door): one page, both jobs.
  * Honesty rule (house standard): if the account service is not
  * configured or its email key is unbound (501), this page says
  * accounts are not open yet and fakes nothing — no reading is ever
@@ -160,8 +170,24 @@
     }
   }
 
+  /* Completing sign-up or log-in lands the member in the app
+   * (Mosaic, Dec 31, 2026, 20:16 CST — the entry page is a door,
+   * not a room): the front-door home, session live. The one-shot
+   * bypass tells the landing gate this arrival is a fresh sign-in,
+   * so a cookie the status check somehow cannot see cannot bounce
+   * the member straight back here. If the move itself fails, the
+   * account home renders here instead — never a dead page. */
+  function enterApp() {
+    try {
+      try { sessionStorage.setItem("fd_gate_pass", "1"); } catch (e) {}
+      location.replace("index.html");
+    } catch (e) {
+      renderAccount();
+    }
+  }
+
   function renderSignedOut(msg) {
-    app.innerHTML =
+    var loginBox =
       '<div class="doctrine-box acct-form" id="acct-login-box"><p class="verdict-label">Sign in</p>' +
       '<p class="muted">Sign in with a code we email you — no password, and a handle ' +
       'instead of your real name.</p>' +
@@ -171,7 +197,8 @@
       '<label>Sign-in code <input id="acct-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></label>' +
       '<p><button type="button" class="btn btn-gold" id="acct-verify">Sign in</button></p>' +
       '</div>' +
-      '<p class="tiny" id="acct-note" aria-live="polite">' + esc(msg || "") + '</p></div>' +
+      '<p class="tiny" id="acct-note" aria-live="polite">' + esc(msg || "") + '</p></div>';
+    var signupBox =
       '<div class="doctrine-box acct-form" id="acct-signup-box"><p class="verdict-label">New here? Create your account</p>' +
       '<p class="muted">Sign up asks for your birthday: first your age group, then a ' +
       'handle and your date of birth, then your email — the code we send to it ' +
@@ -199,6 +226,11 @@
       '<label>Birthplace (optional) <input id="acct-bplace" type="text" maxlength="80" placeholder="City, region"></label>' +
       '<p><button type="button" class="btn btn-gold" id="acct-create">Continue to email</button></p>' +
       '<p class="tiny" id="acct-create-note" aria-live="polite"></p></div></div>';
+    /* Create leads: this page is where the link lands a new
+     * visitor, and the page directs them to creating an account
+     * (Mosaic, Dec 31, 2026, 20:16 CST). Log in — the returning
+     * member's box — follows. */
+    app.innerHTML = signupBox + loginBox;
     document.getElementById("acct-age-continue").addEventListener("click", function () {
       var n = document.getElementById("acct-age-note");
       var picked = document.querySelector('input[name="acct-ageband"]:checked');
@@ -239,8 +271,8 @@
         if (r.data && r.data.ok && r.data.grant) {
           signup.grant = r.data.grant;
           signup.agePass = null;
-          n.textContent = "Account started. Now enter your email above and ask for " +
-            "the sign-in code — entering the code finishes creating the account.";
+          n.textContent = "Account started. Now enter your email in the sign-in box " +
+            "below and ask for the code — entering the code finishes creating the account.";
           var em = document.getElementById("acct-email");
           if (em) em.focus();
         } else {
@@ -282,7 +314,7 @@
         if (r.data && r.data.signed_in) {
           signup.grant = null;
           state.member = r.data.member;
-          renderAccount();
+          enterApp();
         } else {
           n.textContent = (r.data && r.data.error) || "That code did not sign you in.";
         }

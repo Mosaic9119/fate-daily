@@ -16,6 +16,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0A0614">
 <script src="native.js"></script>
+<!-- The landing gate (Mosaic, Dec 31, 2026, 20:16 CST): opening the
+     link puts a signed-out visitor on the account entry page first,
+     like facebook and instagram; a signed-in member, and any doubt,
+     land here in the app. Runs before the body parses. -->
+<script src="gate.js"></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23140D20'/%3E%3Cpath d='M68 18a34 34 0 1 0 14 46A40 40 0 0 1 68 18z' fill='%23f5c451'/%3E%3C/svg%3E">
 </head>
 <body>
