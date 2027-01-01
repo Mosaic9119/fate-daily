@@ -113,7 +113,7 @@
       main.appendChild(panel);
       panels[g.id] = panel;
     });
-    /* Move sections in group order; anything ungrouped (the disclaimer)
+    /* Move sections in group order; anything ungrouped
        stays with Ask so nothing disappears. */
     GROUPS.forEach(function (g) {
       g.sections.forEach(function (id) {

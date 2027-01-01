@@ -1253,8 +1253,7 @@
         '<span class="tiny" id="rf-journal-saved"></span></p>';
     }
     html += '<p class="tiny">Keep this page bookmarked, link private — it re-verifies your payment, then regenerates here from the details saved on this device. ' +
-      'Questions or a duplicate charge: <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a>. ' +
-      'For entertainment only.</p>';
+      'Questions or a duplicate charge: <a href="mailto:fatedailyapp@gmail.com">fatedailyapp@gmail.com</a>.</p>';
     el.innerHTML = html;
   }
 

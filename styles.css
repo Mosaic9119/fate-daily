@@ -389,7 +389,6 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .plan.featured .price{font-size:3.2rem}
 .price span{font-size:1rem;color:var(--muted)}
 .plan .btn{width:100%}
-.disclaimer p{color:var(--muted);font-size:.94rem}
 footer{text-align:center;padding:28px 16px 44px;color:var(--muted);border-top:1px solid rgba(58,45,110,.7)}
 .footer-logo{font-family:var(--serif);font-size:1.25rem;color:var(--text);margin:0 0 4px}
 
