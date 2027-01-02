@@ -295,22 +295,37 @@
       "</span>";
   }
 
+  /* The streak belongs to the signed-in member alone (streak.js):
+     it counts the consecutive America/Chicago days THIS member has
+     opened the app, from a record keyed to their handle. Guests see
+     no streak and record nothing. The old device-wide counter —
+     which showed a signed-out founder a "Day 5 streak" earned by no
+     member — is removed on sight and never read: a device total is
+     not a person's streak. Deferred to DOMContentLoaded because
+     session.js loads after app.js on this page. */
   (function streak() {
-    try {
-      var key = "fateDailyStreak";
-      var todayKey = today.getFullYear() + "-" + (today.getMonth() + 1) + "-" + today.getDate();
-      var y = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-      var yKey = y.getFullYear() + "-" + (y.getMonth() + 1) + "-" + y.getDate();
-      var data = JSON.parse(localStorage.getItem(key) || "null");
-      if (!data || data.last !== todayKey) {
-        var count = data && data.last === yKey ? (data.count || 1) + 1 : 1;
-        data = { last: todayKey, count: count };
-        localStorage.setItem(key, JSON.stringify(data));
-      }
+    function init() {
+      try { localStorage.removeItem("fateDailyStreak"); } catch (e) {}
       var el = $("streak");
-      el.textContent = data.count > 1 ? "Day " + data.count + " streak" : "Day 1 — streak started";
-      el.hidden = false;
-    } catch (e) { /* localStorage unavailable; streak is optional */ }
+      if (!el || typeof FateStreak === "undefined" || typeof FateSession === "undefined" || !FateSession.onReady) return;
+      FateSession.onReady(function (sess) {
+        try {
+          if (!sess || !sess.signedIn || !sess.member) return;
+          var key = FateStreak.keyFor(sess.member.handle);
+          if (!key) return;
+          var todayKey = FateStreak.dayKey(new Date());
+          var yKey = FateStreak.previousDayKey(todayKey);
+          var data = null;
+          try { data = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { data = null; }
+          var next = FateStreak.advance(data, todayKey, yKey);
+          try { localStorage.setItem(key, JSON.stringify(next)); } catch (e) {}
+          el.textContent = FateStreak.labelFor(next.count);
+          el.hidden = false;
+        } catch (e) { /* the streak is optional; it never breaks Today */ }
+      });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+    else init();
   })();
 
   /* ---------- Pick a pile + share card ---------- */
