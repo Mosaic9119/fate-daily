@@ -1281,11 +1281,23 @@
     var hosts = document.querySelectorAll("[data-checkout-summary]");
     if (!hosts.length) return;
     var pv = checkoutPreview(load(), gatherFromPage(), summaryEdits);
-    var signOpts = '<option value="">Not set</option>' + SIGNS.map(function (s) {
+    /* Fresh-form honesty (Mosaic's phone test, Jan 1, 2027, 19:39
+       CST): the summary's sign select opened on "Not set" and the
+       topic select had NO empty option at all, so its first entry —
+       "The person on my mind" — sat in the box looking chosen, and
+       a saved draft's Aries beside it read as a default. A visitor
+       who has chosen nothing must SEE nothing chosen: both selects
+       open on an empty placeholder, marked selected exactly while
+       the preview carries no value. A real value — the visitor's
+       own pick, a saved draft, a signed-in prefill — still selects
+       its own option as before. */
+    var signOpts = '<option value=""' + (pv.sign ? "" : " selected") +
+      '>Choose your sign</option>' + SIGNS.map(function (s) {
       return '<option value="' + s + '"' + (pv.sign === s ? " selected" : "") + '>' +
         SIGN_META[s].name + '</option>';
     }).join("");
-    var focusOpts = Object.keys(FOCUS_LABEL).map(function (f) {
+    var focusOpts = '<option value=""' + (pv.focus ? "" : " selected") +
+      '>What is this about?</option>' + Object.keys(FOCUS_LABEL).map(function (f) {
       return '<option value="' + f + '"' + (pv.focus === f ? " selected" : "") + '>' +
         FOCUS_LABEL[f] + '</option>';
     }).join("");
@@ -2137,11 +2149,12 @@
   function formHtml(d) {
     d = d || {};
     var Places = placesApi();
-    var signOpts = '<option value="">Pick your sign</option>' + SIGNS.map(function (s) {
+    var signOpts = '<option value="">Choose your sign</option>' + SIGNS.map(function (s) {
       return '<option value="' + s + '"' + (d.sign === s ? " selected" : "") + '>' +
         SIGN_META[s].name + '</option>';
     }).join("");
-    var focusOpts = Object.keys(FOCUS_LABEL).map(function (f) {
+    var focusOpts = '<option value=""' + (d.focus ? "" : " selected") +
+      '>What is this about?</option>' + Object.keys(FOCUS_LABEL).map(function (f) {
       return '<option value="' + f + '"' + (d.focus === f ? " selected" : "") + '>' +
         FOCUS_LABEL[f] + '</option>';
     }).join("");

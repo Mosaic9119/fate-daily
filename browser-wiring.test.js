@@ -290,6 +290,7 @@ FakeEl.prototype.querySelector = function (sel) {
   }
   return null;
 };
+FakeEl.prototype.querySelectorAll = function () { return []; };
 FakeEl.prototype.closest = function () {
   return this.getAttribute("data-checkout-interest") !== null ? this : null;
 };
@@ -309,19 +310,27 @@ function makeCheckoutPage(s, opts) {
     note.textContent = opts.noteText || "";
     host.appendChild(note);
   }
+  let sumHost = null;
+  if (opts.withSummary) {
+    sumHost = new FakeEl("div");
+    sumHost.setAttribute("data-checkout-summary", "");
+  }
   s.document = {
     readyState: "complete",
     addEventListener: (t, fn) => { (docHandlers[t] = docHandlers[t] || []).push(fn); },
     createElement: (tag) => new FakeEl(tag),
     getElementById: () => null,
-    querySelectorAll: (sel) =>
-      sel === "[data-checkout-interest]" ? [btn] : []
+    querySelectorAll: (sel) => {
+      if (sel === "[data-checkout-interest]") return [btn];
+      if (sel === "[data-checkout-summary]") return sumHost ? [sumHost] : [];
+      return [];
+    }
   };
   s.addEventListener = (t, fn) => { (winHandlers[t] = winHandlers[t] || []).push(fn); };
   s.location = { search: opts.search || "", assign: opts.assign || function () {} };
   if (opts.fetchImpl) s.fetch = opts.fetchImpl;
   stubStorage(s);
-  return { docHandlers, winHandlers, host, btn, note };
+  return { docHandlers, winHandlers, host, btn, note, sumHost };
 }
 const STRIPE_URL = "https://checkout.stripe.com/c/pay/cs_test123";
 const okStripeFetch = () => Promise.resolve({
@@ -404,6 +413,84 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.ok(/Nothing to read yet/.test(page.note.textContent) &&
       /not been charged/.test(page.note.textContent),
       "the status line names the block and the no-charge fact");
+  }
+  /* 0b — the FRESH form shows nothing chosen, and its tap is the
+   * empty tap (correction round, Mosaic's phone test, Jan 1, 2027,
+   * 19:39 CST): Behavior 0 modelled a page with no summary at all,
+   * but the real order box renders the checkout summary — whose
+   * sign select opened on "Not set" and whose topic select had no
+   * empty option, so "The person on my mind" sat in the box looking
+   * chosen and the refusal never appeared for him. With the summary
+   * rendered, a fresh form must open BOTH selects on their empty
+   * placeholders (selected, value ""), no sign and no topic marked
+   * chosen — and the tap must still stop at the button. A sign the
+   * visitor actually carries (here the verdict's URL param, the
+   * same road a summary pick takes into the draft) renders chosen
+   * instead of the placeholder, and its tap goes through. */
+  {
+    const s = makeSandbox();
+    let fetchCalls = 0;
+    const assigned = [];
+    const page = makeCheckoutPage(s, {
+      withNote: true, withSummary: true,
+      fetchImpl: () => {
+        fetchCalls++;
+        return Promise.resolve({
+          ok: true, status: 200, json: async () => ({ url: STRIPE_URL })
+        });
+      },
+      assign: (u) => { assigned.push(u); }
+    });
+    load(s, ["paid.js"]);
+    const html = page.sumHost.innerHTML;
+    assert.ok(typeof html === "string" && html.indexOf("checkout-summary") >= 0,
+      "the summary renders beside the button");
+    assert.ok(html.includes('<option value="" selected>Choose your sign</option>'),
+      "a fresh sign select opens on the empty placeholder, marked selected");
+    assert.ok(!/value="(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)" selected/.test(html),
+      "no sign is marked chosen on a fresh form");
+    assert.ok(html.includes('<option value="" selected>What is this about?</option>'),
+      "a fresh topic select opens on its empty placeholder, marked selected");
+    assert.ok(!/value="(person|love|money|career|self)" selected/.test(html),
+      "no topic is marked chosen on a fresh form");
+    page.docHandlers.click.forEach((fn) =>
+      fn({ target: page.btn, preventDefault: function () {} }));
+    await sleep(50);
+    assert.strictEqual(fetchCalls, 0,
+      "the untouched form's tap makes no /checkout call");
+    assert.deepStrictEqual(assigned, [],
+      "the untouched form's tap attempts no navigation");
+    assert.ok(/Nothing to read yet/.test(page.note.textContent) &&
+      /not been charged/.test(page.note.textContent),
+      "the untouched form's tap shows the refusal beside the button");
+  }
+  {
+    const s = makeSandbox();
+    let fetchCalls = 0;
+    const assigned = [];
+    const page = makeCheckoutPage(s, {
+      withNote: true, withSummary: true, search: "?sign=leo",
+      fetchImpl: () => {
+        fetchCalls++;
+        return Promise.resolve({
+          ok: true, status: 200, json: async () => ({ url: STRIPE_URL })
+        });
+      },
+      assign: (u) => { assigned.push(u); }
+    });
+    load(s, ["paid.js"]);
+    const html = page.sumHost.innerHTML;
+    assert.ok(html.includes('<option value="leo" selected>Leo</option>'),
+      "a carried sign renders chosen in the summary");
+    assert.ok(!html.includes('<option value="" selected>Choose your sign</option>'),
+      "the placeholder is not marked selected once a sign is carried");
+    page.docHandlers.click.forEach((fn) =>
+      fn({ target: page.btn, preventDefault: function () {} }));
+    await sleep(60);
+    assert.strictEqual(fetchCalls, 1,
+      "a chosen sign lets the tap reach the /checkout call");
+    assert.deepStrictEqual(assigned, [STRIPE_URL],
+      "a chosen sign lets the tap navigate to checkout");
   }
   /* 1 — assign() is swallowed by the webview: fallback link appears. */
   {
