@@ -480,6 +480,50 @@ input[type="time"]:disabled{opacity:.45}
 .wheel-angle{stroke:var(--gold);stroke-width:2.2}
 .wheel-angle-label{fill:var(--gold);font-size:12px;font-weight:700;text-anchor:middle;font-family:"Jost",sans-serif;letter-spacing:.12em}
 .wheel-center{fill:rgba(212,175,103,.65);font-family:var(--display);font-size:17px;letter-spacing:.3em;text-anchor:middle}
+/* Animated chart wheel (wheel.js, Jan 1, 2027 — Mosaic: "Every time
+   they enter their details... this should animate", and "make it look
+   cool.. like a sky behind it and stars"). The wheel is drawn over a
+   generated night sky: navy gradient, seeded star field, a few stars
+   twinkling, a gold halo at the rim. On calculate it draws itself in
+   sequence (~2.4s): rings, spokes and signs, cusps and angles,
+   planets settling, aspect chords last. Every keyframe only defines
+   the FROM state — the element's natural state is the finished
+   wheel — so with animation off (the .fw-static class wheel.js adds
+   when the visitor prefers reduced motion, or the media query below)
+   the wheel is simply there, complete and still. */
+.fw-svg{display:block;width:min(430px,92vw);height:auto;margin:18px auto}
+.fw-ring{fill:rgba(24,15,38,.55);stroke:rgba(212,175,103,.75);stroke-width:1.4}
+.fw-ring-disc{fill:rgba(10,6,20,.62)}
+.fw-spoke{stroke:rgba(212,175,103,.42);stroke-width:1}
+.fw-tick{stroke:rgba(212,175,103,.35);stroke-width:1}
+.fw-sign{fill:var(--gold);font-size:21px;text-anchor:middle}
+.fw-cusp{stroke:rgba(212,175,103,.5);stroke-width:1.1}
+.fw-house{fill:var(--muted);font-size:10.5px;text-anchor:middle;font-family:"Jost",sans-serif}
+.fw-planet{fill:#F3EAD3;font-size:19px;text-anchor:middle}
+.fw-deg{fill:var(--muted);font-size:8.5px;text-anchor:middle;font-family:"Jost",sans-serif;letter-spacing:.02em}
+.fw-angle{stroke:var(--gold);stroke-width:2.2}
+.fw-angle-label{fill:var(--gold);font-size:12px;font-weight:700;text-anchor:middle;font-family:"Jost",sans-serif;letter-spacing:.12em}
+.fw-center{fill:rgba(212,175,103,.65);font-family:var(--display);font-size:17px;letter-spacing:.3em;text-anchor:middle}
+.fw-asp{stroke-width:1}
+.fw-asp-conj{stroke:#EAD9AE;opacity:.85}
+.fw-asp-tri{stroke:#D4AF67;opacity:.6}
+.fw-asp-sext{stroke:#D4AF67;opacity:.38}
+.fw-asp-sq{stroke:#C97B4A;opacity:.65}
+.fw-asp-opp{stroke:#CD7F32;opacity:.7}
+.fw-sky{animation:fwFade .9s ease both}
+.fw-halo{pointer-events:none}
+.fw-draw{stroke-dasharray:var(--len);stroke-dashoffset:0;animation:fwDraw var(--dur,.6s) ease both;animation-delay:var(--d,0ms)}
+.fw-fade{animation:fwFade .5s ease both;animation-delay:var(--d,0ms)}
+.fw-planet-g{transform-box:fill-box;transform-origin:center;animation:fwSettle .55s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:var(--d,0ms)}
+.fw-tw{animation:fwTw var(--dur,4s) ease-in-out infinite;animation-delay:var(--d,0ms)}
+@keyframes fwDraw{from{stroke-dashoffset:var(--len);opacity:0}}
+@keyframes fwFade{from{opacity:0}}
+@keyframes fwSettle{from{opacity:0;transform:scale(.3) rotate(-16deg)}}
+@keyframes fwTw{0%,100%{opacity:var(--o,.8)}50%{opacity:.12}}
+.fw-static *,.fw-static{animation:none!important}
+@media (prefers-reduced-motion: reduce){
+  .fw-svg *,.fw-svg{animation:none!important}
+}
 .chart-subhead{font-family:var(--display);color:var(--gold2);letter-spacing:.06em;text-transform:uppercase;font-size:1.05rem;margin:24px 0 8px}
 .chart-table-wrap{overflow-x:auto;margin-top:16px;border:1px solid rgba(212,175,103,.34);border-radius:14px}
 .chart-table{width:100%;border-collapse:collapse;font-size:.95rem;min-width:520px}

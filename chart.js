@@ -55,55 +55,14 @@
     $("chart-time").disabled = this.checked;
   });
 
+  /* The wheel is FateWheel's (wheel.js): the same computed chart,
+   * drawn as an animated SVG over a generated night sky. This page
+   * only hands it the chart; the table below stays the checkable
+   * record. If the module ever failed to load, the reading still
+   * renders whole — text, table, aspects — without the picture. */
   function wheelSvg(chart) {
-    var cx = 200, cy = 200, rOut = 188, rSign = 158, rPlanet = 128;
-    // Ascendant on the left (9 o'clock), signs run counter-clockwise.
-    var ascLon = chart.ascendant ? chart.ascendant.lon : 0;
-    function pt(lon, r) {
-      var ang = (180 - (lon - ascLon)) * Math.PI / 180;
-      return [cx + r * Math.cos(ang), cy - r * Math.sin(ang)];
-    }
-    var s = '<svg class="chart-wheel" viewBox="0 0 400 400" role="img" aria-label="Natal chart wheel">';
-    s += '<circle cx="200" cy="200" r="' + rOut + '" class="wheel-ring"/>';
-    s += '<circle cx="200" cy="200" r="140" class="wheel-ring"/>';
-    s += '<circle cx="200" cy="200" r="104" class="wheel-ring faint"/>';
-    for (var i = 0; i < 12; i++) {
-      var lon = i * 30;
-      var p1 = pt(lon, 140), p2 = pt(lon, rOut);
-      s += '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) +
-           '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '" class="wheel-spoke"/>';
-      var g = pt(lon + 15, rSign);
-      s += '<text x="' + g[0].toFixed(1) + '" y="' + (g[1] + 7).toFixed(1) +
-           '" class="wheel-sign">' + A.SIGN_GLYPHS[i] + "</text>";
-      if (chart.ascendant) {
-        var h = pt(chart.ascendant.lon - (chart.ascendant.lon % 30) + i * 30 + 15, 118);
-        s += '<text x="' + h[0].toFixed(1) + '" y="' + (h[1] + 4).toFixed(1) +
-             '" class="wheel-house">' + (i + 1) + "</text>";
-      }
-    }
-    if (chart.ascendant) {
-      var a1 = pt(chart.ascendant.lon, 104), a2 = pt(chart.ascendant.lon, rOut);
-      s += '<line x1="' + a1[0].toFixed(1) + '" y1="' + a1[1].toFixed(1) + '" x2="' +
-           a2[0].toFixed(1) + '" y2="' + a2[1].toFixed(1) + '" class="wheel-angle"/>';
-      s += '<text x="14" y="196" class="wheel-angle-label">ASC</text>';
-      var m1 = pt(chart.midheaven.lon, 104), m2 = pt(chart.midheaven.lon, rOut);
-      s += '<line x1="' + m1[0].toFixed(1) + '" y1="' + m1[1].toFixed(1) + '" x2="' +
-           m2[0].toFixed(1) + '" y2="' + m2[1].toFixed(1) + '" class="wheel-angle"/>';
-      var ml = pt(chart.midheaven.lon, 196);
-      s += '<text x="' + ml[0].toFixed(1) + '" y="' + ml[1].toFixed(1) + '" class="wheel-angle-label">MC</text>';
-    }
-    chart.planets.forEach(function (p) {
-      var pos = pt(p.lon, rPlanet);
-      var tick1 = pt(p.lon, 140), tick2 = pt(p.lon, 148);
-      s += '<line x1="' + tick1[0].toFixed(1) + '" y1="' + tick1[1].toFixed(1) + '" x2="' +
-           tick2[0].toFixed(1) + '" y2="' + tick2[1].toFixed(1) + '" class="wheel-spoke"/>';
-      s += '<text x="' + pos[0].toFixed(1) + '" y="' + (pos[1] + 7).toFixed(1) +
-           '" class="wheel-planet"><title>' + p.name + " " + esc(p.formatted) + "</title>" +
-           p.glyph + "</text>";
-    });
-    s += '<text x="200" y="194" class="wheel-center">FATE</text>';
-    s += '<text x="200" y="216" class="wheel-center">DAILY</text>';
-    return s + "</svg>";
+    if (!window.FateWheel) return "";
+    return window.FateWheel.render(chart, { signGlyphs: A.SIGN_GLYPHS });
   }
 
   function aspectLine(a, prefix) {
