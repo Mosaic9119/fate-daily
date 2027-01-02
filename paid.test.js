@@ -257,17 +257,20 @@ assert.strictEqual(sameDate.sign,"",
     const sowIdx=deck.findIndex(c=>c.name==="Three of Swords");
     const towerIdx2=deck.findIndex(c=>c.name==="The Tower");
     // The quiz draws its theme card and saves it with the quiz's own
-    // birth date; the chart-form checkout then saves a DIFFERENT birth
-    // date over it, carrying no card. The card was drawn in this
-    // visit, so it survives; the quiz's person does not (only the
-    // card is excepted).
+    // birth date; the chart form's CHECKOUT CLICK then saves a
+    // DIFFERENT birth date over it, carrying no card. (The chart
+    // form has no save of its own — its values are gathered only
+    // inside initCheckout's click, which saves with {checkout:true};
+    // this models that entry exactly.) The card was drawn for THIS
+    // draft, so it survives into this draft's checkout; the quiz's
+    // person does not (only the card is excepted).
     let quizSaved=Paid.save(Paid.quizReadingPayload(
       {focus:"money",sign:{name:"Scorpio"},birth:"1990-06-15",name:"Alex"},
       {card:deck[sowIdx],cardIndex:sowIdx,reversed:false}));
     assert.strictEqual(quizSaved.cardName,"Three of Swords");
-    let chartSaved=Paid.save({birthDate:"1991-02-02"});
+    let chartSaved=Paid.save({birthDate:"1991-02-02"},{checkout:true});
     assert.strictEqual(chartSaved.cardName,"Three of Swords",
-      "a card drawn in the same visit survives a birth-date change (quiz-then-chart)");
+      "a card drawn for this draft survives a birth-date change at this draft's checkout (quiz-then-chart)");
     assert.strictEqual(chartSaved.person,"",
       "the person is NOT excepted: a changed birthDate drops it even in the same visit");
     // A new visit (the tab's sessionStorage visit id is gone, so the
@@ -312,10 +315,409 @@ assert.strictEqual(sameDate.sign,"",
       "the stored record itself holds the blanked question");
   } finally { delete global.localStorage; delete global.sessionStorage; }
 })();
+/* Draft identity (Astra 15:32 + Perplexity 16:30, Dec 31, 2026):
+ * the deployed fix (8991469) passed its targeted cases, but three
+ * NEW-ORDER leaks remained, independently reproduced by both
+ * checkers against the live file. Every order now gets its own
+ * draft: a save that finds no current draft — an earlier visit's
+ * record, or a draft already sealed by a checkout — starts fresh
+ * from its own input alone. The stored record is prefill the buyer
+ * can see and edit, never silent inheritance into a new order. */
+(function(){
+  const store={}, vstore={};
+  global.localStorage={
+    getItem:(k)=>(k in store?store[k]:null),
+    setItem:(k,v)=>{store[k]=String(v);},
+    removeItem:(k)=>{delete store[k];}
+  };
+  global.sessionStorage={
+    getItem:(k)=>(k in vstore?vstore[k]:null),
+    setItem:(k,v)=>{vstore[k]=String(v);},
+    removeItem:(k)=>{delete vstore[k];}
+  };
+  const todayStr=new Date().toISOString().slice(0,10);
+  function newVisit(){ delete vstore["fate-daily:visit:v1"]; }
+  try {
+    const towerIdx=deck.findIndex(c=>c.name==="The Tower");
+    const sowIdx=deck.findIndex(c=>c.name==="Three of Swords");
+    const oldOrder={sign:"taurus",focus:"love",focusLabel:"Love",
+      otherSign:"aries",person:"Old Person",question:"Old question?",
+      birthDate:"1980-05-05",birthTime:"14:30",timeKnown:true,
+      placeName:"London",tz:"Europe/London",lat:51.5074,lon:-0.1278,
+      offsetHours:0,cardName:"The Tower",cardId:towerIdx,reversed:true,
+      yearAhead:true,year:2027};
+    // Visit 1 builds the old order and checks it out (sealed).
+    let first=Paid.save(oldOrder);
+    assert.ok(first.draftId,"the first save opens a draft with an identity");
+    let sealed=Paid.save({},{checkout:true});
+    assert.strictEqual(sealed.draftOrdered,true,
+      "a checkout save seals the draft as an order");
+    assert.strictEqual(sealed.draftId,first.draftId,
+      "sealing keeps the draft's identity");
+    assert.strictEqual(sealed.cardName,"The Tower",
+      "the sealed order keeps its own card");
+    // FAIL 1 — later visit, new sign only (Virgo): the old birth
+    // date, time, London place, person, question, card and annual
+    // flags must NOT remain. A sign-only new order is a fresh draft:
+    // the sign set, everything else blank.
+    newVisit();
+    let signOnly=Paid.save({sign:"virgo"});
+    assert.strictEqual(signOnly.sign,"virgo");
+    assert.strictEqual(signOnly.birthDate,"",
+      "FAIL 1: a later visit's sign-only order does not keep the old birth date");
+    assert.strictEqual(signOnly.birthTime,"",
+      "FAIL 1: the old birth time does not remain");
+    assert.strictEqual(signOnly.timeKnown,false);
+    assert.strictEqual(signOnly.placeName,"",
+      "FAIL 1: the old birthplace (London) does not remain");
+    assert.strictEqual(signOnly.person,"",
+      "FAIL 1: the old person does not remain");
+    assert.strictEqual(signOnly.question,"",
+      "FAIL 1: the old question does not remain");
+    assert.strictEqual(signOnly.cardName,"",
+      "FAIL 1: the old card does not remain");
+    assert.strictEqual(signOnly.cardId,null);
+    assert.strictEqual(signOnly.reversed,false);
+    assert.strictEqual(signOnly.focus,"",
+      "FAIL 1: the old focus (Love) does not remain");
+    assert.strictEqual(signOnly.otherSign,"",
+      "FAIL 1: the old partner sign does not remain");
+    assert.strictEqual(signOnly.yearAhead,false,
+      "FAIL 1: the old year-ahead flag does not remain");
+    assert.strictEqual(signOnly.year,null);
+    assert.notStrictEqual(signOnly.draftId,first.draftId,
+      "the new order has its own draft identity");
+    assert.strictEqual(signOnly.date,todayStr,
+      "a fresh order is dated today, never the previous order's date");
+    // FAIL 2 — later visit, the SAME birth date re-entered: it does
+    // not make it the same order. Person, question and card must not
+    // remain; only an explicit resume (the reading page) reopens an
+    // order.
+    newVisit();
+    let sameDob=Paid.save({birthDate:"1980-05-05"});
+    assert.strictEqual(sameDob.birthDate,"1980-05-05");
+    assert.strictEqual(sameDob.person,"",
+      "FAIL 2: re-entering the same birth date does not revive the old person");
+    assert.strictEqual(sameDob.question,"",
+      "FAIL 2: the old question does not remain");
+    assert.strictEqual(sameDob.cardName,"",
+      "FAIL 2: the old card does not remain");
+    assert.strictEqual(sameDob.focus,"",
+      "FAIL 2: the old focus does not remain");
+    assert.strictEqual(sameDob.sign,"",
+      "FAIL 2: the old sign does not remain");
+    // FAIL 3 — second order in the SAME tab. First the legitimate
+    // same-draft flow at its real entry: the quiz opens a draft and
+    // draws its card; the chart form's checkout click (a
+    // {checkout:true} save — the only way the chart form is saved)
+    // seals the SAME draft, card intact.
+    newVisit();
+    let quiz=Paid.save(Paid.quizReadingPayload(
+      {focus:"love",sign:{name:"Leo"},birth:"1990-06-15",name:"Alex"},
+      {card:deck[sowIdx],cardIndex:sowIdx,reversed:true}));
+    assert.strictEqual(quiz.cardName,"Three of Swords");
+    assert.strictEqual(quiz.cardDate,todayStr,
+      "the quiz payload dates its draw as cardDate");
+    let order1=Paid.save({birthDate:"1990-06-15",birthTime:"08:30",
+      timeKnown:true,placeName:"Chicago, IL",tz:"America/Chicago",
+      lat:41.8781,lon:-87.6298,offsetHours:-6},{checkout:true});
+    assert.strictEqual(order1.cardName,"Three of Swords",
+      "quiz-then-chart: the draft's card survives into the draft's own checkout");
+    assert.strictEqual(order1.draftId,quiz.draftId,
+      "the checkout seals the draft the quiz began");
+    assert.strictEqual(order1.draftOrdered,true);
+    // Now the second order, same tab, new birth date: the first
+    // order's card — reversed flag included — must not remain, even
+    // though the visit stamp never changed.
+    let order2=Paid.save({birthDate:"1992-03-03"});
+    assert.strictEqual(order2.cardName,"",
+      "FAIL 3: a second order in the same tab does not inherit the first order's card");
+    assert.strictEqual(order2.cardId,null);
+    assert.strictEqual(order2.reversed,false,
+      "FAIL 3: the old card's reversed flag goes with the old card");
+    assert.strictEqual(order2.focus,"",
+      "FAIL 3: the old focus (Love) does not carry into the second order");
+    assert.strictEqual(order2.yearAhead,false,
+      "FAIL 3: the first order's product flags do not carry over");
+    assert.notStrictEqual(order2.draftId,order1.draftId,
+      "the second order has its own draft identity");
+    // The same leak at the plain-save level: a changed birth date
+    // saved WITHOUT the checkout entry drops the draft's card too —
+    // the exception belongs to the checkout entry, not the visit.
+    let quiz2=Paid.save(Paid.quizReadingPayload(
+      {focus:"money",sign:{name:"Scorpio"},birth:"1990-06-15",name:"Alex"},
+      {card:deck[sowIdx],cardIndex:sowIdx,reversed:false}));
+    assert.strictEqual(quiz2.cardName,"Three of Swords");
+    let plainDob=Paid.save({birthDate:"1991-02-02"});
+    assert.strictEqual(plainDob.cardName,"",
+      "a plain changed-DOB save drops the card — the exception belongs to checkout, not the visit");
+    assert.strictEqual(plainDob.cardDate,"",
+      "the dropped card's draw date goes with it");
+    // Dates: a fresh order never defaults to a previous date, and
+    // the draw date rides separately from the reading date.
+    newVisit();
+    let verdictSave=Paid.save({sign:"aries",focus:"person",
+      cardName:"Nine of Pentacles",reversed:true,date:"2026-12-30"});
+    assert.strictEqual(verdictSave.cardDate,"2026-12-30",
+      "the card keeps the day it was drawn");
+    assert.strictEqual(verdictSave.date,todayStr,
+      "the order is dated today — the draw's older date is not the order's date");
+    let bought=Paid.save({},{checkout:true});
+    assert.strictEqual(bought.date,todayStr,
+      "checkout stamps the purchase date");
+    assert.strictEqual(bought.cardDate,"2026-12-30",
+      "sealing does not move the draw date");
+    assert.strictEqual(bought.draftId,verdictSave.draftId);
+    // Explicit resume: the reading-page form edits THIS order —
+    // its identity and seal are kept (it is not a new draft).
+    let resumed=Paid.save({sign:"aries",focus:"person",question:"",
+      person:"",birthDate:"",birthTime:"",timeKnown:false,
+      placeName:"",tz:"",lat:"",lon:"",offsetHours:""},{formFinal:true});
+    assert.strictEqual(resumed.draftId,bought.draftId,
+      "re-personalizing the purchased order keeps its identity");
+    assert.strictEqual(resumed.draftOrdered,true,
+      "re-personalizing does not unseal the order");
+  } finally { delete global.localStorage; delete global.sessionStorage; }
+})();
+/* Astra's retest of the DEPLOYED draft-identity build (Dec 31,
+ * 2026, 17:32 CST): the plain-save cases passed, but the actual
+ * click — save(gatherFromPage(), {checkout:true}) — still failed
+ * three ways against a SEALED same-visit order, because
+ * draftIsCurrent accepted any sealed draft for a checkout save.
+ * A sealed draft is now current only for an EXPLICIT resume
+ * (opts.resumeOrder, which initCheckout passes solely for a retry
+ * of the same live checkout attempt). Plus her two regressions:
+ * the same-draft checkout losing yearAhead/year across a changed
+ * DOB, and a changed-DOB formFinal erasing the purchased card and
+ * flags. Plus the session→order snapshot binding. */
+(function(){
+  const store={}, vstore={};
+  global.localStorage={
+    getItem:(k)=>(k in store?store[k]:null),
+    setItem:(k,v)=>{store[k]=String(v);},
+    removeItem:(k)=>{delete store[k];}
+  };
+  global.sessionStorage={
+    getItem:(k)=>(k in vstore?vstore[k]:null),
+    setItem:(k,v)=>{vstore[k]=String(v);},
+    removeItem:(k)=>{delete vstore[k];}
+  };
+  try {
+    const towerIdx=deck.findIndex(c=>c.name==="The Tower");
+    const sowIdx=deck.findIndex(c=>c.name==="Three of Swords");
+    const oldOrder={sign:"taurus",focus:"love",focusLabel:"Love",
+      otherSign:"aries",person:"Old Person",question:"Old question?",
+      birthDate:"1980-05-05",birthTime:"14:30",timeKnown:true,
+      placeName:"London",tz:"Europe/London",lat:51.5074,lon:-0.1278,
+      offsetHours:0,cardName:"The Tower",cardId:towerIdx,reversed:true,
+      yearAhead:true,year:2027};
+    let first=Paid.save(oldOrder);
+    let sealed=Paid.save({},{checkout:true});
+    assert.strictEqual(sealed.draftId,first.draftId);
+    // (a) Direct changed-DOB checkout against the sealed order:
+    // fields clear (that already worked) AND the identity is new —
+    // the old draftId must not be reused.
+    let a=Paid.save({birthDate:"1992-03-03"},{checkout:true});
+    assert.notStrictEqual(a.draftId,sealed.draftId,
+      "(a) a direct changed-DOB checkout after a sealed order mints its own draft identity");
+    assert.strictEqual(a.draftOrdered,true,
+      "(a) the new purchase seals its own draft");
+    assert.strictEqual(a.birthDate,"1992-03-03");
+    assert.strictEqual(a.person,"");
+    assert.strictEqual(a.question,"");
+    assert.strictEqual(a.cardName,"");
+    assert.strictEqual(a.focus,"");
+    assert.strictEqual(a.yearAhead,false);
+    // (b) Direct sign-only checkout against the now-sealed (a):
+    // nothing of the old order is inherited.
+    let b=Paid.save({sign:"virgo"},{checkout:true});
+    assert.notStrictEqual(b.draftId,a.draftId,
+      "(b) a direct sign-only checkout mints its own draft identity");
+    assert.strictEqual(b.sign,"virgo");
+    assert.strictEqual(b.birthDate,"",
+      "(b) the old birth date does not carry into a sign-only checkout");
+    assert.strictEqual(b.birthTime,"");
+    assert.strictEqual(b.placeName,"");
+    assert.strictEqual(b.person,"");
+    assert.strictEqual(b.question,"");
+    assert.strictEqual(b.cardName,"");
+    assert.strictEqual(b.yearAhead,false);
+    assert.strictEqual(b.year,null);
+    // (c) Direct same-DOB checkout: build an order carrying a
+    // person, question and card, seal it, then check out again
+    // with only its birth date — none of the three may remain.
+    let c0=Paid.save({birthDate:"1992-03-03",person:"Person C",
+      question:"Question C?",cardName:"The Tower",cardId:towerIdx,
+      reversed:true});
+    let cSealed=Paid.save({},{checkout:true});
+    assert.strictEqual(cSealed.person,"Person C");
+    let c=Paid.save({birthDate:"1992-03-03"},{checkout:true});
+    assert.notStrictEqual(c.draftId,cSealed.draftId,
+      "(c) a direct same-DOB checkout mints its own draft identity");
+    assert.strictEqual(c.person,"",
+      "(c) the old person does not remain");
+    assert.strictEqual(c.question,"",
+      "(c) the old question does not remain");
+    assert.strictEqual(c.cardName,"",
+      "(c) the old card does not remain");
+    assert.strictEqual(c.reversed,false);
+    // The legitimate retry: an EXPLICIT resume merges into the
+    // sealed draft and keeps its identity — that is the same order.
+    let retry=Paid.save({question:"Still my question?"},
+      {checkout:true,resumeOrder:true});
+    assert.strictEqual(retry.draftId,c.draftId,
+      "an explicit resume (the live checkout retry) keeps the order's identity");
+    assert.strictEqual(retry.draftOrdered,true);
+    assert.strictEqual(retry.question,"Still my question?");
+    // Regression 1: quiz → changed-DOB checkout keeps the theme
+    // card AND the draft's year-ahead product flags.
+    delete vstore["fate-daily:visit:v1"];
+    let quiz=Paid.save(Paid.quizReadingPayload(
+      {focus:"love",sign:{name:"Leo"},birth:"1990-06-15",name:"Alex"},
+      {card:deck[sowIdx],cardIndex:sowIdx,reversed:true}));
+    assert.strictEqual(quiz.yearAhead,true);
+    assert.strictEqual(quiz.year,2027);
+    let qc=Paid.save({birthDate:"1991-02-02"},{checkout:true});
+    assert.strictEqual(qc.cardName,"Three of Swords",
+      "regression 1: the draft's card still survives its own changed-DOB checkout");
+    assert.strictEqual(qc.yearAhead,true,
+      "regression 1: the same-draft checkout keeps the draft's year-ahead flag across a changed DOB");
+    assert.strictEqual(qc.year,2027,
+      "regression 1: the same-draft checkout keeps the draft's year");
+    // Regression 2: a changed-DOB formFinal (the buyer
+    // re-personalizing their purchased order) keeps the purchased
+    // card and product flags, and the order's identity.
+    let bought=Paid.save({sign:"taurus",focus:"love",person:"Buyer",
+      question:"Mine?",birthDate:"1980-05-05",
+      cardName:"The Tower",cardId:towerIdx,reversed:true,
+      yearAhead:true,year:2027});
+    let boughtSealed=Paid.save({},{checkout:true});
+    let re=Paid.save({sign:"leo",focus:"money",question:"New?",
+      person:"",birthDate:"1991-02-02",birthTime:"",timeKnown:false,
+      placeName:"",tz:"",lat:"",lon:"",offsetHours:""},{formFinal:true});
+    assert.strictEqual(re.birthDate,"1991-02-02",
+      "regression 2: the form's changed birth date is taken");
+    assert.strictEqual(re.cardName,"The Tower",
+      "regression 2: a changed-DOB formFinal does not erase the purchased card");
+    assert.strictEqual(re.reversed,true);
+    assert.strictEqual(re.yearAhead,true,
+      "regression 2: a changed-DOB formFinal does not erase the year-ahead flag");
+    assert.strictEqual(re.year,2027);
+    assert.strictEqual(re.draftId,boughtSealed.draftId,
+      "regression 2: re-personalizing keeps the purchased order's identity");
+    // Session → order snapshots: bound at checkout, read by the
+    // reading page, immune to later global saves.
+    assert.strictEqual(Paid.sessionIdFromUrl(
+      "https://checkout.stripe.com/c/pay/cs_test_aaa#fidkdWxOYHwn"),
+      "cs_test_aaa","the session id is extracted from the Stripe URL");
+    assert.strictEqual(Paid.sessionIdFromUrl("https://example.com/"),"");
+    Paid.saveOrderSnapshot("cs_test_aaa",
+      {sign:"leo",person:"A Person",cardName:"The Star"});
+    assert.strictEqual(Paid.loadOrderSnapshot("cs_test_aaa").person,
+      "A Person","the snapshot round-trips");
+    assert.strictEqual(Paid.loadOrderSnapshot("cs_test_bbb"),null,
+      "an unknown session has no snapshot");
+    assert.strictEqual(Paid.loadOrderSnapshot("bogus"),null,
+      "a malformed session id has no snapshot");
+    Paid.save({sign:"virgo"});
+    assert.strictEqual(Paid.loadOrderSnapshot("cs_test_aaa").sign,"leo",
+      "a later global save does not touch an order's snapshot");
+    // The reading-page form's exact call: base = the snapshot,
+    // destination = the snapshot's key.
+    let snapEdit=Paid.save({sign:"gemini",focus:"",question:"Edited?",
+      person:"",birthDate:"",birthTime:"",timeKnown:false,
+      placeName:"",tz:"",lat:"",lon:"",offsetHours:""},
+      {formFinal:true,baseRecord:Paid.loadOrderSnapshot("cs_test_aaa"),
+       storageKey:Paid.orderKey("cs_test_aaa")});
+    assert.strictEqual(snapEdit.sign,"gemini");
+    assert.strictEqual(Paid.loadOrderSnapshot("cs_test_aaa").sign,"gemini",
+      "the snapshot-bound save writes the snapshot");
+    assert.strictEqual(Paid.loadOrderSnapshot("cs_test_aaa").cardName,
+      "The Star","the snapshot-bound save keeps the order's own card");
+    assert.strictEqual(Paid.load().sign,"virgo",
+      "the snapshot-bound save never touches the global draft");
+  } finally { delete global.localStorage; delete global.sessionStorage; }
+})();
+/* Residuals at the merge level (Astra, Dec 31, 15:32): a
+ * changed-DOB-only merge must not inherit the old focus (Love),
+ * partner sign, or yearAhead/year flags — while the incoming
+ * record's OWN focus and product flags are kept. */
+let residual=Paid.merge(
+  {sign:"taurus",focus:"love",focusLabel:"Love",otherSign:"aries",
+   yearAhead:true,year:2027,birthDate:"1980-05-05",
+   person:"Old Person",question:"Old question?"},
+  {birthDate:"1991-02-02"});
+assert.strictEqual(residual.focus,"",
+  "residual: a changed-DOB-only merge does not inherit the old focus (Love)");
+assert.strictEqual(residual.focusLabel,"",
+  "residual: the old focus label goes with the old focus");
+assert.strictEqual(residual.otherSign,"",
+  "residual: a changed-DOB-only merge does not inherit the partner sign");
+assert.strictEqual(residual.yearAhead,false,
+  "residual: a changed-DOB-only merge does not inherit the year-ahead flag");
+assert.strictEqual(residual.year,null,
+  "residual: a changed-DOB-only merge does not inherit the year flag");
+let ownFlags=Paid.merge(
+  {focus:"love",otherSign:"aries",yearAhead:true,year:2027,
+   birthDate:"1980-05-05"},
+  {birthDate:"1991-02-02",focus:"money",yearAhead:true,year:2027});
+assert.strictEqual(ownFlags.focus,"money",
+  "the incoming record's own focus is kept on a changed birth date");
+assert.strictEqual(ownFlags.yearAhead,true,
+  "the incoming record's own product flags are kept");
+/* The two dates, labeled (Astra, Dec 31, 16:31): the disclosure
+ * names the draw date from cardDate, and when the reading/purchase
+ * date differs it is labeled too; a same-day pair takes one label;
+ * the tarot masters read a saved card as of its DRAW date. */
+assert.strictEqual(
+  Paid.savedDisclosure({sign:"aries",focus:"person",
+    cardName:"Nine of Pentacles",reversed:true,
+    cardDate:"2026-12-30",date:"2026-12-31"}),
+  "Built from details saved on this device — Aries · The person on my mind · card drawn Dec 30, 2026 · reading dated Dec 31, 2026. Not you, or not now? Change your details below and the masters re-read it.",
+  "draw date and reading date are labeled separately when they differ");
+assert.strictEqual(
+  Paid.savedDisclosure({sign:"aries",focus:"person",
+    cardName:"Nine of Pentacles",cardDate:"2026-12-31",date:"2026-12-31"}),
+  "Built from details saved on this device — Aries · The person on my mind · card drawn Dec 31, 2026. Not you, or not now? Change your details below and the masters re-read it.",
+  "a same-day draw and purchase take the single label");
+let splitDates=Paid.buildReading({sign:"aries",focus:"person",
+  cardName:"Nine of Pentacles",cardDate:"2026-12-30",date:"2026-12-31"},
+  {Astro,Greats,Tarot,deck});
+assert.ok(splitDates.tarot.masters.some(m=>m.reading.includes("on 2026-12-30")),
+  "the tarot masters read the saved card as of its draw date");
+assert.ok(!splitDates.tarot.masters.some(m=>m.reading.includes("on 2026-12-31")),
+  "the purchase date is not dressed up as the card's day");
 // Worker checkout + verification (fake fetch, no network/secrets)
 assert.strictEqual(Paid.sessionIdFromSearch("?session_id=cs_test123"),"cs_test123");
 assert.strictEqual(Paid.sessionIdFromSearch(""),"");
 assert.strictEqual(Paid.sessionIdFromSearch("?session_id=evil"),"");
+/* Saved-details disclosure (Mosaic, Dec 31, 2026): the reading page
+ * regenerated his test purchase's reading from details saved on his
+ * phone the day before, silently. The disclosure names only what the
+ * record itself carries — sign, focus/person or question, and the
+ * card-drawn date when the record holds both a card and its date. */
+assert.strictEqual(
+  Paid.savedDisclosure({sign:"aries",focus:"person",
+    cardName:"Nine of Pentacles",reversed:true,date:"2026-12-30"}),
+  "Built from details saved on this device — Aries · The person on my mind · card drawn Dec 30, 2026. Not you, or not now? Change your details below and the masters re-read it.",
+  "full saved record: sign, focus label and card-drawn date are all named");
+assert.strictEqual(
+  Paid.savedDisclosure({sign:"aries",focus:"person",cardName:"Nine of Pentacles"}),
+  "Built from details saved on this device — Aries · The person on my mind. Not you, or not now? Change your details below and the masters re-read it.",
+  "a saved card with no draw date renders the line without a date");
+assert.ok(!/card drawn/.test(
+  Paid.savedDisclosure({sign:"aries",focus:"person",date:"2026-12-30"})),
+  "a date with no saved card is not dressed up as a card draw");
+assert.ok(/re: Alex/.test(
+  Paid.savedDisclosure({sign:"leo",focus:"person",person:"Alex",date:"2026-12-30",cardName:"The Tower"})),
+  "the person on the record is named");
+assert.ok(/Will they come back\?/.test(
+  Paid.savedDisclosure({sign:"leo",question:"Will they come back?"})),
+  "the question stands in when the record carries no focus label");
+assert.strictEqual(
+  Paid.savedDisclosure({}),
+  "Built from details saved on this device. Not you, or not now? Change your details below and the masters re-read it.",
+  "an empty record still explains itself, inventing no fields");
 (async () => {
   const okFetch = (url, opts) => Promise.resolve(url.endsWith("/checkout")
     ? { ok:true, status:200, json:async()=>({url:"https://checkout.stripe.com/c/pay/cs_test123"}) }
@@ -330,5 +732,152 @@ assert.strictEqual(Paid.sessionIdFromSearch("?session_id=evil"),"");
   await assert.rejects(Paid.verifySession("cs_test123",down),/verify 502/);
   const badUrl = () => Promise.resolve({ok:true,status:200,json:async()=>({url:"https://example.com"})});
   await assert.rejects(Paid.startCheckout(badUrl),/no Stripe URL/);
+  /* Hung /checkout (Dec 31): an in-app browser swallowed the request
+   * and the button sat on "Opening secure checkout…" forever. The
+   * fetch must carry an abort signal and the attempt must reject on
+   * the timeout so the click handler lands in its error path. */
+  assert.strictEqual(Paid.CHECKOUT_TIMEOUT_MS,15000,
+    "the production checkout timeout is 15s");
+  let hungOpts = null;
+  const hung = (url, opts) => { hungOpts = opts; return new Promise(() => {}); };
+  await assert.rejects(Paid.startCheckout(hung, 30),/checkout timed out/);
+  assert.ok(hungOpts && hungOpts.signal &&
+    typeof hungOpts.signal.addEventListener === "function",
+    "the checkout fetch is given an AbortSignal");
+  assert.strictEqual(hungOpts.signal.aborted, true,
+    "the timeout aborts the hung fetch");
+  /* Item 2 (Astra's honesty standard, Dec 31): no significator
+   * claim without a chart, and no silent Capricorn default. */
+  let leoR = Paid.buildReading({ sign: "leo", focus: "person",
+    question: "Will they come back?", date: "2026-12-23" }, { Astro, Greats, Tarot, deck });
+  let leoLilly = leoR.masters.filter(m => m.name === "William Lilly")[0];
+  assert.ok(leoLilly && !/You are signified by/.test(leoLilly.reading),
+    "sign-based Lilly names no significator without a chart");
+  assert.ok(/No chart was cast/.test(leoLilly.reading),
+    "sign-based Lilly states the limit plainly");
+  let bareR = Paid.buildReading({ focus: "person",
+    question: "Will they come back?", date: "2026-12-23" }, { Astro, Greats, Tarot, deck });
+  assert.strictEqual(bareR.signName, "",
+    "a record with no sign is not silently read as Capricorn");
+  assert.ok(bareR.masters.every(m => !/Capricorn/.test(m.reading)),
+    "no-sign masters never borrow Capricorn's reading");
+  assert.ok(bareR.masters.every(m => /No sign and no birth date|neither a sign nor a birth date|no sign|No chart was cast|neither/.test(m.reading)),
+    "no-sign masters state what they are working from");
+  assert.ok(!/Capricorn/.test(bareR.modern),
+    "the modern reading names no Capricorn pattern for a signless record");
+  assert.ok(/No sign and no birth date were given/.test(bareR.modern),
+    "the modern reading states the missing basis plainly");
+
+  /* Item 1 (Dot, Dec 31 21:02): the profile-fill gate on the paid
+   * form — someone else's order gets NOTHING, sign included. */
+  const pvFull = { birthDate: "1990-06-15", birthTime: "08:30",
+    placeName: "Fargo, ND", sign: "gemini" };
+  assert.strictEqual(Paid.profileFillAllowed(
+    { birthDate: "1985-03-03" }, pvFull), false,
+    "another person's birth date on the order: profile fills nothing");
+  assert.strictEqual(Paid.profileFillAllowed(
+    { birthDate: "1990-06-15" }, pvFull), true,
+    "the member's own birthday on the order: profile may fill");
+  assert.strictEqual(Paid.profileFillAllowed(
+    { person: "Alex", sign: "leo" }, pvFull), false,
+    "a reading about a named person: profile fills nothing");
+  assert.strictEqual(Paid.profileFillAllowed(
+    { sign: "gemini", focus: "self" }, pvFull), true,
+    "the member's own fresh order: profile may fill");
+  assert.strictEqual(Paid.profileFillAllowed(
+    { birthDate: "1990-06-15" },
+    { birthDate: "", birthTime: "", placeName: "", sign: "" }), false,
+    "an empty profile fills nothing");
+  assert.strictEqual(Paid.profileFillAllowed(null, null), false);
+
+  /* Item 3 (Astra's ask): the pre-payment summary preview + edits. */
+  let pv3 = Paid.checkoutPreview(
+    { sign: "leo", focus: "person", focusLabel: "The person on my mind",
+      question: "Will they come back?", person: "Alex", cardName: "The Fool",
+      reversed: true, birthDate: "1990-06-15" },
+    { sign: "", question: "" }, null);
+  assert.strictEqual(pv3.signName, "Leo");
+  assert.strictEqual(pv3.cardName, "The Fool");
+  assert.strictEqual(pv3.reversed, true);
+  assert.deepStrictEqual(pv3.missingBirth, ["birth time", "birthplace"],
+    "a date without time or place names exactly those as missing");
+  let pv4 = Paid.checkoutPreview({ sign: "leo" }, {}, null);
+  assert.deepStrictEqual(pv4.missingBirth, ["birth date"],
+    "no birth date names only the date — the reading works from the sign");
+  let edited = Paid.applySummaryEdits(
+    { sign: "leo", question: "Old question", person: "Alex",
+      cardName: "The Fool", cardId: 0, draftId: "d1", draftOrdered: true },
+    { sign: "aries", question: "", person: "", cardName: "The Star" });
+  assert.strictEqual(edited.sign, "aries", "a summary sign edit is what the order carries");
+  assert.strictEqual(edited.question, "", "clearing the question in the summary clears it in the order");
+  assert.strictEqual(edited.person, "", "clearing the person in the summary clears it in the order");
+  assert.strictEqual(edited.cardName, "The Star");
+  assert.strictEqual(edited.cardId, null, "a changed card drops the old deck id for recompute");
+  assert.strictEqual(edited.draftId, "d1", "summary edits preserve the draft identity");
+  let pv5 = Paid.checkoutPreview({ sign: "leo", question: "Q?" }, {},
+    { sign: "pisces" });
+  assert.strictEqual(pv5.signName, "Pisces", "the preview shows the summary's own edits");
+
+  /* Perplexity's phone-test round, Jan 1, 2027:
+   * - Grammar in the generated lines: the article follows the
+   *   element's first sound ("A Fire sign", "An Air sign" — never
+   *   "An Fire"), and the Valens delay line agrees with its
+   *   subject ("you feel", "Alex feels").
+   * - checkoutBlockReason: an order with no sign and no birth
+   *   date stops before Stripe; either input opens it.
+   * - clearLocalReading: sign-out leaves no birth details in the
+   *   device's local storage — draft and order snapshots go,
+   *   unrelated keys stay. */
+  for (const [sign, art] of [["aries", "A Fire"], ["leo", "A Fire"],
+      ["sagittarius", "A Fire"], ["gemini", "An Air"], ["libra", "An Air"],
+      ["aquarius", "An Air"], ["taurus", "An Earth"], ["virgo", "An Earth"],
+      ["capricorn", "An Earth"], ["cancer", "A Water"], ["scorpio", "A Water"],
+      ["pisces", "A Water"]]) {
+    const rr = Paid.buildReading({ sign, focus: "self", date: "2027-01-01" },
+      { Astro, Greats, Tarot, deck });
+    assert.ok(rr.masters[0].reading.includes(art + " sign"),
+      sign + ": Ptolemy reads \"" + art + " sign\"");
+    assert.ok(!/An (Fire|Water) sign/.test(rr.masters[0].reading),
+      sign + ": no wrong article");
+  }
+  const noPerson = Paid.buildReading({ sign: "leo", focus: "self", date: "2027-01-01" },
+    { Astro, Greats, Tarot, deck });
+  assert.ok(noPerson.masters[1].reading.includes("If you feel delayed"),
+    "Valens: the second person takes \"feel\"");
+  const named = Paid.buildReading({ sign: "leo", focus: "person", person: "Alex", date: "2027-01-01" },
+    { Astro, Greats, Tarot, deck });
+  assert.ok(named.masters[1].reading.includes("If Alex feels delayed"),
+    "Valens: a named person takes \"feels\"");
+  assert.ok(Paid.checkoutBlockReason(null) !== "", "no record: checkout blocked");
+  assert.ok(Paid.checkoutBlockReason({}) !== "", "empty record: checkout blocked");
+  assert.ok(Paid.checkoutBlockReason({ question: "Will it change?" }) !== "",
+    "a question alone has no subject to read: checkout blocked");
+  assert.strictEqual(Paid.checkoutBlockReason({ sign: "leo" }), "", "a sign opens checkout");
+  assert.strictEqual(Paid.checkoutBlockReason({ birthDate: "1990-06-15" }), "",
+    "a birth date opens checkout");
+  (function () {
+    const store = {};
+    global.localStorage = {
+      getItem: (k) => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: (k) => { delete store[k]; },
+      key: (i) => Object.keys(store)[i] || null,
+      get length() { return Object.keys(store).length; }
+    };
+    try {
+      Paid.save({ sign: "leo", birthDate: "1990-06-15", birthTime: "08:30", placeName: "Chicago, IL" });
+      Paid.saveOrderSnapshot("cs_test_clear1", { sign: "leo", birthDate: "1990-06-15" });
+      store["fate-daily:unrelated"] = "keep me";
+      assert.ok(Paid.load() && Paid.load().birthDate === "1990-06-15",
+        "the draft is present before clearing");
+      Paid.clearLocalReading();
+      assert.strictEqual(Paid.load(), null, "the draft is gone after sign-out clearing");
+      assert.strictEqual(Paid.loadOrderSnapshot("cs_test_clear1"), null,
+        "the order snapshot is gone after sign-out clearing");
+      assert.strictEqual(store["fate-daily:unrelated"], "keep me",
+        "unrelated keys are untouched");
+    } finally { delete global.localStorage; }
+  })();
+
   console.log("paid.test.js OK");
 })().catch(e=>{console.error(e);process.exit(1)});

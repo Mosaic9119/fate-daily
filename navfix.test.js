@@ -75,7 +75,8 @@ assert.ok(nav.includes('index.html#chart'), 'nav.js Chart links to the chart');
    frame in line with Perplexity's mockup — Mosaic's ruling that his
    mockup, not Otzar's paraphrase, is the reference of record. */
 const funnel = read('funnel.js');
-assert.ok(funnel.includes('Pick a topic. Get a straight answer.'), 'topic subline matches the mockup');
+assert.ok(funnel.includes('Choose a topic. Then pick your sign or draw a tarot card.'),
+  'topic subline is Astra\u2019s settled line (item 15, Dec 31 22:17 — replaces "Get a straight answer", ruled an overclaim)');
 assert.ok(funnel.includes('Free. No account.'), 'free note under the topics');
 assert.ok(css.includes('.focus-grid{display:grid;grid-template-columns:1fr 1fr'), 'topics in the 1+2+2 grid');
 assert.ok(css.includes('.focus-grid .focus-btn:first-child{grid-column:1/-1}'), 'first topic spans full width');
@@ -84,7 +85,8 @@ assert.ok(idx.includes('not live until the paid reading passes its check'), '202
 /* Exact-app round (Dec 29, later): Perplexity's 10-point diff under the
    reconciliation note, relaying Mosaic's "I want this exact app." */
 assert.ok(idx.includes('One question. Centuries of wisdom.'), 'exact-app headline (point 3)');
-assert.ok(idx.includes('See how the old masters answer it, and why they differ.'), 'exact-app sub-line (point 3)');
+assert.ok(idx.includes('Compare two modern readings inspired by different traditions.'),
+  'homepage sub-line is Astra\u2019s settled line (item 15, Dec 31 22:17 — replaces the mockup\u2019s "See how the old masters answer it", ruled an overclaim)');
 assert.ok(!idx.includes('Start with a question.'), 'reconciliation headline retired');
 assert.ok(funnel.includes('What is this about?'), 'question heading in the funnel (point 3)');
 assert.ok(!funnel.includes('Step 1 of 2') && !funnel.includes('Step 2 of 2'), 'no step labels anywhere (point 3)');

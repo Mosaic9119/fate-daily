@@ -514,6 +514,27 @@
       return hasData(d) ? d : null;
     } catch (e) { return null; }
   }
+  /* Sign-out hygiene (Perplexity's phone test, Jan 1, 2027): the
+     order draft and the per-order snapshots hold birth details in
+     this device's local storage. They are the visitor's own while
+     they work, but sign-out must not leave them behind for the
+     next person who picks up the phone — after Perplexity signed
+     out, the home page's order box still showed his birth date,
+     time and city. The account page's sign-out and account
+     deletion call this. Server-side saved readings are untouched:
+     signing back in restores them from the account. */
+  function clearLocalReading() {
+    var s = storage(); if (!s) return;
+    try {
+      var keys = [];
+      for (var i = 0; i < s.length; i++) {
+        var k = s.key(i);
+        if (k === KEY || (k && k.indexOf(ORDER_PREFIX) === 0)) keys.push(k);
+      }
+      keys.forEach(function (k) { try { s.removeItem(k); } catch (e) {} });
+    } catch (e) { /* storage unavailable: nothing persisted to clear */ }
+  }
+
   /* The session id rides inside the Stripe checkout URL the Worker
      returns (https://checkout.stripe.com/c/pay/cs_...), so the
      snapshot can be bound to the session the moment it exists —
@@ -627,6 +648,15 @@
     ];
   }
 
+  /* The article a word takes, by its first SOUND: "An Air sign",
+     "An Earth sign", but "A Fire sign", "A Water sign". The Ptolemy
+     line used to hard-code "An " before the element, which printed
+     "An Fire sign" for every Fire and Water sign (Perplexity's
+     phone test, Jan 1, 2027). */
+  function articleFor(word) {
+    return /^[aeiou]/i.test(String(word || "")) ? "An" : "A";
+  }
+
   function signMasters(d) {
     var m = SIGN_META[d.sign] || null;
     if (!m) return noSignMasters(d);
@@ -637,7 +667,8 @@
     return [
       { name:"Ptolemy", work:"Tetrabiblos, 2nd century", source: SIGN_SOURCE["Ptolemy"],
         method:"Natural causes: temperament, element, benefic and malefic condition",
-        reading:"Ptolemy reads " + m.name + pair + " by nature first. An " + m.element +
+        reading:"Ptolemy reads " + m.name + pair + " by nature first. " +
+          articleFor(m.element) + " " + m.element +
           " sign ruled by " + m.ruler + " does not change its temperament because the week is hard: your gift is " +
           m.gift + ", and on " + q + " that gift is the instrument, not the obstacle. Where the matter resists, he would look for excess of the element — " +
           m.shadow + " — and counsel measure before force. For " + who + ", the natural reading is steady: work with the temperament you were given, correct its excess, and the outcome follows the cause." },
@@ -645,7 +676,9 @@
         method:"Fate and lived cases: lot, profection, time-lords",
         reading:"Valens asks what the year has allotted, not what you wish it had. For " + m.name +
           " on " + q + ", he would weigh the lot before the longing: some doors are timed, and knocking early only bruises the hand. His cases teach the same lesson — " +
-          m.gift + " pays out on the lot's schedule. If " + who + " feels delayed, Valens reads delay as allotment, not refusal, and tells you to keep accounts of what actually arrives rather than what was promised." },
+          m.gift + " pays out on the lot's schedule. If " + who +
+          (who === "you" ? " feel" : " feels") +
+          " delayed, Valens reads delay as allotment, not refusal, and tells you to keep accounts of what actually arrives rather than what was promised." },
       { name:"Dorotheus of Sidon", source: SIGN_SOURCE["Dorotheus of Sidon"], work:"Verse manual, 1st century",
         method:"Houses and elections: choosing the right moment to begin",
         reading:"Dorotheus turns " + q + " into an election: not whether, but when and how you begin. For " + m.name +
@@ -1297,6 +1330,26 @@
     });
   }
 
+  /* Checkout validation (Perplexity's phone test, Jan 1, 2027):
+     signed out with no sign, no question and no birth date, the
+     checkout button still opened the live Stripe page — an empty
+     order, $4.99 for a reading with nothing in it. The reading's
+     inputs, as designed: a sign (the sign-based reading) or a
+     birth date (the chart-based reading); a question rides with
+     either, and birth time/place deepen the chart when given.
+     A draft carrying neither a sign nor a birth date has no
+     subject the masters can read, so checkout stops here, says
+     what is missing, and charges nothing. Returns "" when the
+     order may proceed. */
+  function checkoutBlockReason(d) {
+    if (d && (d.sign || d.birthDate)) return "";
+    return "Nothing to read yet: this order carries no sign and no birth " +
+      "details, and the masters read a person, not a blank. Pick your sign " +
+      "or add your birth date in the chart form above — the summary beside " +
+      "this button shows what the order carries — then tap again. " +
+      "You have not been charged.";
+  }
+
   function initCheckout() {
     if (typeof document === "undefined") return;
     resetStuckCheckoutButtons();
@@ -1372,6 +1425,16 @@
         /* The resumed order's snapshot follows its latest details —
            the buyer may have corrected the form before re-tapping. */
         saveOrderSnapshot(pendingCheckout.sessionId, savedDraft);
+      }
+      /* Validation gate (see checkoutBlockReason): an order with
+         no sign and no birth date never reaches Stripe. The draft
+         save above is harmless here — an empty gather saves
+         nothing at all, and a question-only draft stays on the
+         device as the visitor's own work-in-progress. */
+      var blockReason = checkoutBlockReason(savedDraft);
+      if (blockReason) {
+        checkoutStatus(el, blockReason);
+        return;
       }
       trackStage("paid_offer_click");
       trackStage("checkout_start");
@@ -2447,12 +2510,14 @@
     SIGNS: SIGNS, SIGN_META: SIGN_META, normalize: normalize, merge: merge,
     hasData: hasData, save: save, load: load, signMasters: signMasters,
     saveOrderSnapshot: saveOrderSnapshot, loadOrderSnapshot: loadOrderSnapshot,
+    clearLocalReading: clearLocalReading,
     orderKey: orderKey, sessionIdFromUrl: sessionIdFromUrl,
     cardNameFromSelectValue: cardNameFromSelectValue,
     quizReadingPayload: quizReadingPayload,
     gatherFromPage: gatherFromPage, savedDisclosure: savedDisclosure,
     profileFillAllowed: profileFillAllowed, initAccountSave: initAccountSave,
     checkoutPreview: checkoutPreview, applySummaryEdits: applySummaryEdits,
+    checkoutBlockReason: checkoutBlockReason,
     renderCheckoutSummaries: renderCheckoutSummaries,
     modernReading: modernReading, buildReading: buildReading };
 });

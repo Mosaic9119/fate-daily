@@ -96,8 +96,50 @@
     if (typeof s.normalize === "function") {
       s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
-    return s.toLowerCase().replace(/[.,]/g, " ").replace(/\s+/g, " ").trim();
+    s = s.toLowerCase().replace(/[.,]/g, " ").replace(/\s+/g, " ").trim();
+    /* A full US state name in the region slot is the abbreviation
+     * the tables use: "Chicago, Illinois" is "Chicago, IL"
+     * (Perplexity's phone test, Jan 1, 2027 — only the abbreviated
+     * form resolved, the spelled-out state was rejected). The swap
+     * runs inside the normal form itself, so the typed text and
+     * every table key pass through the same fold and keep agreeing
+     * with each other — gazetteer rows are keyed by this function
+     * at registration. Longest names first, so "north dakota"
+     * folds before any shorter suffix can. */
+    for (var i = 0; i < STATE_NAME_KEYS.length; i++) {
+      var full = STATE_NAME_KEYS[i][0], abbr = STATE_NAME_KEYS[i][1];
+      if (s === full) { s = abbr; break; }
+      if (s.length > full.length && s.slice(s.length - full.length - 1) === " " + full) {
+        s = s.slice(0, s.length - full.length) + abbr;
+        break;
+      }
+    }
+    return s;
   }
+
+  /* Full US state names -> the USPS abbreviations the place
+   * tables are spelled with, in already-normalized form. */
+  var STATE_NAME_KEYS = [
+    ["district of columbia", "dc"], ["north carolina", "nc"],
+    ["south carolina", "sc"], ["north dakota", "nd"],
+    ["south dakota", "sd"], ["new hampshire", "nh"],
+    ["new jersey", "nj"], ["new mexico", "nm"], ["new york", "ny"],
+    ["rhode island", "ri"], ["west virginia", "wv"],
+    ["massachusetts", "ma"], ["pennsylvania", "pa"],
+    ["mississippi", "ms"], ["connecticut", "ct"], ["california", "ca"],
+    ["washington", "wa"], ["louisiana", "la"], ["tennessee", "tn"],
+    ["wisconsin", "wi"], ["minnesota", "mn"], ["virginia", "va"],
+    ["arkansas", "ar"], ["illinois", "il"], ["michigan", "mi"],
+    ["nebraska", "ne"], ["oklahoma", "ok"], ["colorado", "co"],
+    ["delaware", "de"], ["kentucky", "ky"], ["missouri", "mo"],
+    ["montana", "mt"], ["vermont", "vt"], ["wyoming", "wy"],
+    ["alabama", "al"], ["arizona", "az"], ["florida", "fl"],
+    ["georgia", "ga"], ["indiana", "in"], ["maryland", "md"],
+    ["nevada", "nv"], ["oregon", "or"], ["hawaii", "hi"],
+    ["kansas", "ks"], ["maine", "me"], ["texas", "tx"],
+    ["utah", "ut"], ["iowa", "ia"], ["ohio", "oh"], ["idaho", "id"],
+    ["alaska", "ak"]
+  ];
 
   /* Resolve a typed or saved place name to a preset row, or null
    * when it names nothing the table knows. The custom sentinel is

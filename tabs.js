@@ -340,11 +340,18 @@
     }
     var hero = document.getElementById("hero-account");
     if (hero) {
-      hero.innerHTML = '<a class="btn btn-gold" href="account.html">Account' +
+      /* A signed-in member's primary action is the Ask, not the
+       * account door (Perplexity's phone test, Jan 1, 2027: a
+       * member still met guest wording — "Free. No account." —
+       * and the hero's biggest button was Account). The gold
+       * button takes them to the question; their account rides
+       * second, as the ghost. */
+      hero.innerHTML = '<a class="btn btn-gold" href="#verdict">Ask a question</a>' +
+        '<a class="btn btn-ghost" href="account.html">Account' +
         (handle ? " · " + esc(handle) : "") + "</a>" +
         '<p class="hero-account-note">Signed in' +
         (handle ? " as " + esc(handle) : "") +
-        " — your profile, your readings, your forum.</p>";
+        " — the Ask is free, and your profile fills your charts.</p>";
     }
   }
   function probe() {

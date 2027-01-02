@@ -243,6 +243,30 @@
   function clearSignup() { signup.grant = null; signup.agePass = null; signup.email = ""; }
   function clearLogin() { login.email = ""; }
 
+  /* The top bar's account entry, back to its signed-out face, and
+   * the device's local reading state cleared — the two halves of
+   * Perplexity's Jan 1, 2027 phone-test findings on sign-out:
+   * (a) the entry is rendered once at page load from the session
+   * as it was THEN, so a sign-out that only changed this page's
+   * own panel left the member's name standing at the top and no
+   * "Log in" anywhere until a reload;
+   * (b) the order draft in local storage kept the member's birth
+   * date, time and city, and the home page's order box showed
+   * them to whoever picked the phone up next. Called on a
+   * server-confirmed sign-out and on account deletion. */
+  function afterSignedOut() {
+    var bar = document.getElementById("topbar-account");
+    if (bar) {
+      bar.innerHTML =
+        '<a href="account.html#login">Log in</a>' +
+        '<span class="ta-sep" aria-hidden="true">·</span>' +
+        '<a class="ta-signup" href="account.html#signup">Sign up</a>';
+    }
+    if (global.FatePaid && global.FatePaid.clearLocalReading) {
+      try { global.FatePaid.clearLocalReading(); } catch (e) {}
+    }
+  }
+
   /* Which flow is on stage (Astra's recheck leftovers, Dec 31,
    * 2026, 22:04 CST — the state separation above was confirmed
    * fixed; two presentation leftovers remained):
@@ -533,6 +557,23 @@
           document.getElementById("acct-email-block").hidden = false;
           var em = document.getElementById("acct-su-email");
           if (em) em.focus();
+        } else if (r.data && /start with the age step|13 and older/.test(r.data.error || "")) {
+          /* The age pass is spent and cannot be replayed: the
+           * server consumes it on an under-13 refusal (deliberately,
+           * so one pass cannot be tried against birthday after
+           * birthday), and it expires on its own clock too. Either
+           * way the profile step has nothing live to stand on, and
+           * the old page left the visitor here — the age block
+           * hidden, the server saying "start with the age step" —
+           * stuck until a reload (Perplexity's phone test, Jan 1,
+           * 2027: a mistyped birth year did exactly this). Reopen
+           * the age step in place and say why. */
+          signup.agePass = null;
+          document.getElementById("acct-profile-block").hidden = true;
+          document.getElementById("acct-age-block").hidden = false;
+          setNote("acct-age-note", (r.data.error || "") +
+            " The age step is open again — choose your age group, then re-enter your details.");
+          n.textContent = "";
         } else {
           n.textContent = (r.data && r.data.error) || "That step could not be completed.";
         }
@@ -802,6 +843,7 @@
             if (sr.status >= 200 && sr.status < 300 && sr.data && sr.data.signed_out) {
               clearSignup();
               clearLogin();
+              afterSignedOut();
               state.member = null;
               state.profile = null;
               state.readings = [];
@@ -826,6 +868,7 @@
           call("/account/me/delete", { method: "POST", body: { confirm: true } })
             .then(function (dr) {
               if (dr.data && dr.data.deleted) {
+                afterSignedOut();
                 if (readingHost) readingHost.innerHTML = "";
                 renderSignedOut("Your account is deleted — readings, handle and all.");
               } else {

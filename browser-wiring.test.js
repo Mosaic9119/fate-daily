@@ -372,11 +372,45 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Behaviors 1 + 2: the click flow against a swallowed navigation and
  * against a navigation that actually leaves. */
 (async () => {
+  /* 0 — the empty order never reaches Stripe (Perplexity's phone
+   * test, Jan 1, 2027): a page carrying no sign, no question and
+   * no birth details — the state his signed-out tap was in — must
+   * stop at the button: no /checkout call, no navigation, the
+   * button untouched, and the status line saying what is missing
+   * and that nothing was charged. */
+  {
+    const s = makeSandbox();
+    let fetchCalls = 0;
+    const assigned = [];
+    const page = makeCheckoutPage(s, {
+      withNote: true,
+      fetchImpl: () => {
+        fetchCalls++;
+        return Promise.resolve({
+          ok: true, status: 200, json: async () => ({ url: STRIPE_URL })
+        });
+      },
+      assign: (u) => { assigned.push(u); }
+    });
+    load(s, ["paid.js"]);
+    page.docHandlers.click.forEach((fn) =>
+      fn({ target: page.btn, preventDefault: function () {} }));
+    await sleep(50);
+    assert.strictEqual(fetchCalls, 0, "an empty order makes no /checkout call");
+    assert.deepStrictEqual(assigned, [], "an empty order attempts no navigation");
+    assert.strictEqual(page.btn.disabled, false, "the blocked button stays live");
+    assert.strictEqual(page.btn.textContent, "Get the Council of Masters — $4.99",
+      "the blocked button keeps its label");
+    assert.ok(/Nothing to read yet/.test(page.note.textContent) &&
+      /not been charged/.test(page.note.textContent),
+      "the status line names the block and the no-charge fact");
+  }
   /* 1 — assign() is swallowed by the webview: fallback link appears. */
   {
     const s = makeSandbox();
     const assigned = [];
     const page = makeCheckoutPage(s, {
+      search: "?sign=leo",
       fetchImpl: okStripeFetch,
       assign: (u) => { assigned.push(u); }
     });
@@ -409,6 +443,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const s = makeSandbox();
     let page;
     page = makeCheckoutPage(s, {
+      search: "?sign=leo",
       fetchImpl: okStripeFetch,
       assign: () => {
         (page.winHandlers.pagehide || []).forEach((fn) => fn({}));

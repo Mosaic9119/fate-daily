@@ -80,16 +80,21 @@ assert.ok(accountSrc.includes("openFlowFromHash"), "the hash router exists");
 assert.ok(accountSrc.includes('"#login"') && accountSrc.includes('"#signup"'),
   "the router knows both flows");
 
-/* Sign up ASKS FOR THE BIRTHDAY (Mosaic, Dec 31, 2026, 19:46 CST):
- * the create flow names the birthday in its opening copy and carries
- * it as a visible, labeled field in the profile step — the order is
- * age group, then handle + birthday, then email for the code — and
- * the login path's set-once completion asks for it too when a
- * profile has none. */
-assert.ok(accountSrc.includes("Sign up asks for your birthday"),
-  "create box names the birthday ask up front");
-assert.ok(accountSrc.includes("No account is created without the birthday"),
-  "create box states the birthday is required");
+/* Sign up ASKS FOR THE BIRTHDAY (Mosaic, Dec 31, 2026, 19:46 CST),
+ * with the entry copy as amended by item 15 (Perplexity's draft,
+ * adopted Dec 31, 2026, 22:13 CST): the create box OPENS with the
+ * age group ("First, choose your age group. Accounts are for ages
+ * 13 and up."), and the birthday/privacy explanation lives at the
+ * birthday step itself — the profile block — not in the opening
+ * copy. The order is unchanged: age group, then handle + birthday,
+ * then email for the code; the login path's set-once completion
+ * asks for it too when a profile has none. */
+assert.ok(accountSrc.includes("First, choose your age group. Accounts are for ages 13"),
+  "create box opens with the age group (item 15 copy)");
+assert.ok(accountSrc.includes("Your birthday sets the age"),
+  "the birthday explanation stands at the birthday step (item 15 copy)");
+assert.ok(!accountSrc.includes("Sign up asks for your birthday"),
+  "the superseded opening copy is gone (item 15)");
 assert.ok(accountSrc.includes('<label>Birthday (date of birth) <input id="acct-dob" type="date"></label>'),
   "signup carries the visible, labeled birthday field");
 assert.ok(accountSrc.includes('<label>Birthday (date of birth) <input id="prof-dob" type="date"></label>'),
@@ -105,8 +110,9 @@ assert.ok(accountSrc.indexOf('id="acct-dob"') < accountSrc.indexOf('id="acct-cre
  * either flow lands the member in the app — the entry page is a
  * door, not a room. The one-shot bypass it sets is the landing
  * gate's loop-breaker (gate.js). */
-assert.ok(accountSrc.includes("app.innerHTML = signupBox + loginBox + guestLine"),
-  "the signed-out render composes create-first — the create box renders before the sign-in box");
+assert.ok(accountSrc.includes("app.innerHTML = guestLine + signupBox + loginBox"),
+  "the signed-out render composes guest-door-first (item 15: the full-width " +
+  "guest button at the top), then create, then sign-in");
 
 /* The create flow is ONE box (Perplexity's catch, Dec 31, 2026:
  * the flow used to hand the new person off to the separate
@@ -150,5 +156,25 @@ assert.ok(accountSrc.includes('location.replace("index.html")'),
   "completing a flow lands the member in the app");
 assert.ok(accountSrc.includes('sessionStorage.setItem("fd_gate_pass", "1")'),
   "the fresh sign-in sets the gate's one-shot bypass");
+
+/* The two flows keep separate state (Astra's successor check,
+ * Dec 31, 2026, 21:02 CST): signup and login each carry their own
+ * email, a login never attaches a creation grant, and switching
+ * flows clears the competing flow's state. The behavior itself is
+ * driven end to end in account-flow.test.js; these are the source
+ * guards for the shape of the fix. */
+assert.ok(accountSrc.includes("var signup = { grant: null, agePass: null, email: \"\" }") &&
+          accountSrc.includes("var login = { email: \"\" }"),
+  "signup and login state are separate objects, each with its own email");
+assert.ok(accountSrc.includes("function clearSignup()") && accountSrc.includes("function clearLogin()"),
+  "each flow has a clear for the switch");
+assert.ok(!accountSrc.includes("if (signup.grant) body.signup_grant"),
+  "the sign-in request never attaches a pending creation grant");
+assert.ok(!accountSrc.includes("email: state.email"),
+  "no verify call reads a shared flow email");
+assert.ok(accountSrc.includes("body: { email: signup.email, code: val(\"acct-su-code\") }"),
+  "the create verify uses the signup flow's own email");
+assert.ok(accountSrc.includes("body: { email: login.email, code: val(\"acct-code\") }"),
+  "the login verify uses the login flow's own email");
 
 console.log("account.test.js OK");

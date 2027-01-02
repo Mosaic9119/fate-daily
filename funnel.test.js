@@ -8,7 +8,13 @@ for (const sign of F.SIGNS) {
     const b = F.verdictFor({ sign: sign.id, focus: focus.id, date: "2026-12-22" });
     assert.deepStrictEqual(a, b, sign.id + "/" + focus.id + " must reproduce from a shared link");
     assert.ok(a.old.verdict && a.new.verdict && a.old.verdict !== a.new.verdict);
-    assert.ok(a.old.body.length > 80 && a.new.body.length > 80);
+    /* Body length floor lowered 80 -> 40 (Dec 31, 2026): Astra's
+     * settled funnel lines (reel thread, TS 1798775326746229) are
+     * deliberately short on the chart-limit pairs — "Separate
+     * confirmed income from hoped-for income." is the whole body,
+     * by her word. The floor still catches a stub or an empty
+     * template; it no longer punishes her brevity. */
+    assert.ok(a.old.body.length > 40 && a.new.body.length > 40);
     assert.ok(!/\{(\w+)\}/.test(a.old.body + a.new.body), "unfilled template in " + sign.id + "/" + focus.id);
     assert.ok(a.archetype && a.archetype.label, "archetype label present");
     const six = Object.keys(F.ASTRO_MASTERS);
@@ -25,7 +31,11 @@ for (const sign of F.SIGNS) {
 
 // Card entry works without a sign.
 const card = F.verdictFor({ cardName: "The Moon", reversed: true, focus: "person", date: "2026-12-22" });
-assert.ok(card.headline.includes("The Moon"));
+/* The headline is Astra's settled form (Dec 31, 2026): "Two ways
+ * to consider your question — [masters], compared." The card's
+ * name rides in the subject label, not the headline. */
+assert.ok(card.subjectLabel.includes("The Moon"));
+assert.ok(card.headline.includes("Two ways to consider your question"));
 assert.ok(Object.keys(F.TAROT_MASTERS).includes(card.old.master));
 assert.ok(Object.keys(F.TAROT_MASTERS).includes(card.new.master));
 assert.notStrictEqual(card.old.master, card.new.master);

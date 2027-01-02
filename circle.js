@@ -345,6 +345,17 @@
             signup.agePass = null;
             renderSignIn("email");
             note("Now the email your sign-in code should go to.");
+          } else if (r.data && /start with the age step|13 and older/.test(r.data.error || "")) {
+            /* The age pass is spent (consumed by the server on an
+               under-13 refusal, or expired) and the profile step
+               cannot stand without a fresh one. The old page left
+               the visitor on this form with the server saying
+               "start with the age step" and no way back to it but
+               a reload (Perplexity's phone test, Jan 1, 2027).
+               Return to the age step in place and say why. */
+            signup.agePass = null;
+            renderCreate();
+            note((r.data.error || "") + " The age step is open again — choose your age group, then re-enter your details.");
           } else note((r.data && r.data.error) || "That step could not be completed.");
         }).catch(function () { note("The sign-in service could not be reached."); });
       });
@@ -609,22 +620,31 @@
             '<p class="muted">Private messages run inside age groups — members 13–17 message ' +
             'each other, adults message adults, and no messages cross between the groups. Your ' +
             'account has no date of birth on it yet, so your group can\'t be verified. Set it ' +
-            'once on <a href="account.html">your account page</a>, then enable messages here. ' + rules + '</p></div>';
+            'once on <a href="account.html">your account page</a>. ' + rules + '</p>' +
+            '<p class="muted">Messages themselves are not open yet: they open when the ' +
+            'messages rollout passes its checks.</p></div>';
           return;
         }
+        /* The messages ROLLOUT IS HELD (the standing hold on
+           invitations and private messages until the rollout's
+           checks pass — a real sign-in test on a phone among
+           them). The old card offered an "Enable messages" button
+           that really enabled them, while the page above said
+           messages were not open yet (Perplexity's phone test,
+           Jan 1, 2027). The button now enables nothing — it is
+           shown disabled with the true state — and the server
+           refuses the enable call itself while the hold stands
+           (forum.js, PM_ROLLOUT_HELD), so no client can switch
+           messages on early. */
         main.innerHTML = '<div class="forum-card"><h3>' +
           (band === "adult" ? "Messages — adults with adults" : "Messages — your age group") + '</h3>' +
           '<p class="muted">Private messages run inside age groups: members 13–17 message each ' +
           'other, adults (18+) message adults, and no messages cross between the groups. ' +
           'Your account\'s birthday puts you in the ' + (band === "adult" ? "adult" : "13–17") +
           ' group. ' + rules + '</p>' +
-          '<button type="button" id="f-attest">Enable messages</button><p class="tiny forum-note" aria-live="polite"></p></div>';
-        document.getElementById("f-attest").addEventListener("click", function () {
-          call("/forum/pm/enable", { method: "POST", body: { enable: true } }).then(function (r) {
-            if (r.data && r.data.pm_enabled) { me.pm_enabled = true; renderMessages(); }
-            else note((r.data && r.data.error) || "Messages could not be enabled.");
-          });
-        });
+          '<p class="muted">Messages open when the rollout passes its checks — they are ' +
+          'not open yet, so there is nothing to enable today.</p>' +
+          '<button type="button" disabled aria-disabled="true">Messages — not open yet</button></div>';
         return;
       }
       Promise.all([call("/forum/pm/requests"), call("/forum/pm/threads")]).then(function (rs) {

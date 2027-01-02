@@ -334,15 +334,25 @@
     prefillChart(sess);
   }
 
-  /* The chart form prefills from the profile, labeled — under the
+  /* The birth forms prefill from the profile, labeled — under the
    * boundaries chartPrefillPlan decides (see its note): the
    * member's own chart only, empty fields only, a chosen city
-   * never replaced. The chart is always cast from what the form
-   * says. */
-  var chartFilled = null; /* { time, cityIdx, lat, lon, offset } — what WE filled */
-  var gazetteerRetried = false;
+   * never replaced. The reading is always cast from what the form
+   * says. Two forms carry a birth profile on the home page — the
+   * chart form and the six masters form — and the prefill serves
+   * both: the masters form used to ignore the profile entirely
+   * and sit blank on its opening city (Perplexity's phone test,
+   * Jan 1, 2027). Per-form state keeps each form's filled values
+   * (and its take-back watcher) separate. */
+  var prefillStates = {}; /* prefix -> { filled, retried } */
   function prefillChart(sess) {
-    var form = document.getElementById("chart-form");
+    prefillForm(sess, "chart");
+    prefillForm(sess, "greats");
+  }
+  function prefillForm(sess, prefix) {
+    var st = prefillStates[prefix] ||
+      (prefillStates[prefix] = { filled: null, retried: false });
+    var form = document.getElementById(prefix + "-form");
     if (!form || !sess.profile) return;
     var vals = profileFormValues(sess.profile, pagePlaces(),
       sess.sign ? sess.sign.id : "");
@@ -354,15 +364,15 @@
     if (!vals.placeName && !vals.place && sess.profile.birth_place &&
         Pl0 && typeof Pl0.ensureGazetteer === "function" &&
         typeof Pl0.gazetteerCount === "function" && Pl0.gazetteerCount() === 0 &&
-        !gazetteerRetried) {
-      gazetteerRetried = true;
+        !st.retried) {
+      st.retried = true;
       Pl0.ensureGazetteer().then(function (ok) {
-        if (ok) { chartFilled = null; prefillChart(sess); }
+        if (ok) { st.filled = null; prefillForm(sess, prefix); }
       }).catch(function () {});
     }
-    var dateEl = document.getElementById("chart-date");
-    var timeEl = document.getElementById("chart-time");
-    var cityEl = document.getElementById("chart-city");
+    var dateEl = document.getElementById(prefix + "-date");
+    var timeEl = document.getElementById(prefix + "-time");
+    var cityEl = document.getElementById(prefix + "-city");
     if (!dateEl) return;
     var plan = chartPrefillPlan(vals, {
       dateValue: dateEl.value || "",
@@ -375,7 +385,8 @@
       dateEl.value = plan.birthDate;
       filled.push("birth date");
     }
-    chartFilled = { time: "", cityIdx: "", lat: "", lon: "", offset: "" };
+    st.filled = { time: "", cityIdx: "", lat: "", lon: "", offset: "" };
+    var chartFilled = st.filled;
     if (plan.birthTime && timeEl) {
       timeEl.value = plan.birthTime;
       chartFilled.time = plan.birthTime;
@@ -386,7 +397,7 @@
       if (idx >= 0) {
         cityEl.value = String(idx);
         chartFilled.cityIdx = String(idx);
-        /* The change event matters: chart.js treats a fired change
+        /* The change event matters: the form treats a fired change
          * as the visitor's own pick (it marks the select touched
          * and syncs the custom-place block), so the stored place
          * behaves exactly like a chosen one — never a silent
@@ -405,7 +416,7 @@
        * exactly as a visitor's own pick would) and the place's
        * real coordinates fill in, with the UTC offset its timezone
        * had on the birth date. The member sees every value; the
-       * chart is cast from what the form says. */
+       * reading is cast from what the form says. */
       var Pl = pagePlaces();
       cityEl.value = String(Pl.CUSTOM_INDEX);
       chartFilled.cityIdx = String(Pl.CUSTOM_INDEX);
@@ -414,9 +425,9 @@
           cityEl.dispatchEvent(new Event("change"));
         }
       } catch (e) { /* the value is set either way */ }
-      var latEl = document.getElementById("chart-lat");
-      var lonEl = document.getElementById("chart-lon");
-      var offEl = document.getElementById("chart-offset");
+      var latEl = document.getElementById(prefix + "-lat");
+      var lonEl = document.getElementById(prefix + "-lon");
+      var offEl = document.getElementById(prefix + "-offset");
       if (latEl) { latEl.value = String(plan.place.lat); chartFilled.lat = latEl.value; }
       if (lonEl) { lonEl.value = String(plan.place.lon); chartFilled.lon = lonEl.value; }
       if (offEl && plan.place.tz && typeof Pl.tzOffsetMs === "function") {
@@ -431,11 +442,23 @@
       filled.push("birthplace");
     }
     if (filled.length) {
-      var note = document.getElementById("chart-profile-note");
+      var note = document.getElementById(prefix + "-profile-note");
       if (note) {
         note.textContent = "From your account: " + filled.join(", ") +
-          " — change anything; the chart is cast from what the form says.";
+          " — change anything; the reading is cast from what the form says.";
         note.hidden = false;
+      }
+    } else if (sess.profile && sess.profile.dob && !sess.profile.birth_place) {
+      /* A member whose account carries no birthplace: say so on
+       * the form, so the city list's opening entry is never
+       * mistaken for their place — the list opens on Fargo, ND
+       * only as a starting point, and an untouched list is not a
+       * choice (the submit guard enforces the same rule). */
+      var n0 = document.getElementById(prefix + "-profile-note");
+      if (n0 && dateEl.value && dateEl.value === vals.birthDate) {
+        n0.textContent = "Your account has no birthplace yet — pick yours " +
+          "in the list; the list's opening entry is not your place until you choose it.";
+        n0.hidden = false;
       }
     }
     /* The mix can also arrive the other way round: the member's
@@ -449,15 +472,16 @@
         dateEl.getAttribute("data-acct-watch") !== "1") {
       dateEl.setAttribute("data-acct-watch", "1");
       dateEl.addEventListener("change", function () {
-        if (!chartFilled) return;
+        if (!st.filled) return;
+        var mine = st.filled;
         if (dateEl.value === vals.birthDate) return;
         var took = [];
-        if (chartFilled.time && timeEl && timeEl.value === chartFilled.time) {
+        if (mine.time && timeEl && timeEl.value === mine.time) {
           timeEl.value = "";
           took.push("birth time");
         }
-        if (chartFilled.cityIdx && cityEl &&
-            cityEl.value === chartFilled.cityIdx) {
+        if (mine.cityIdx && cityEl &&
+            cityEl.value === mine.cityIdx) {
           cityEl.value = "0";
           try {
             if (cityEl.dispatchEvent && typeof Event === "function") {
@@ -468,18 +492,18 @@
           /* A gazetteer place rode in through the coordinate
            * inputs: take those back too, while they still hold
            * exactly what the prefill put there. */
-          [["chart-lat", "lat"], ["chart-lon", "lon"], ["chart-offset", "offset"]]
+          [[prefix + "-lat", "lat"], [prefix + "-lon", "lon"], [prefix + "-offset", "offset"]]
             .forEach(function (pair) {
               var el = document.getElementById(pair[0]);
-              if (el && chartFilled[pair[1]] && el.value === chartFilled[pair[1]]) {
+              if (el && mine[pair[1]] && el.value === mine[pair[1]]) {
                 el.value = "";
               }
             });
           took.push("birthplace");
         }
-        chartFilled = { time: "", cityIdx: "", lat: "", lon: "", offset: "" };
+        st.filled = { time: "", cityIdx: "", lat: "", lon: "", offset: "" };
         if (took.length) {
-          var n2 = document.getElementById("chart-profile-note");
+          var n2 = document.getElementById(prefix + "-profile-note");
           if (n2) {
             n2.textContent = "That date is not your account's birthday, so " +
               "your account's " + took.join(" and ") + " came back out — " +

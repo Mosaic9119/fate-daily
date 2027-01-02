@@ -845,7 +845,13 @@
           return '<button type="button" class="focus-btn" data-action="focus" data-focus="' + f.id +
             '" data-event="verdict_focus_picked"><strong>' + esc(f.label) + '</strong><img class="focus-art" src="assets/topics/topic-' + (f.id === "self" ? "myself" : f.id) + '.webp" alt="" aria-hidden="true"></button>';
         }).join("") + "</div>" +
-        '<p class="free-note">Free. No account.</p>';
+        /* Guest wording for guests, member wording for members
+           (Perplexity's phone test, Jan 1, 2027: signed in, the
+           Ask still announced "Free. No account."). The guest
+           string stays verbatim for the signed-out surface. */
+        (memberSessionNow() && memberSessionNow().signedIn
+          ? '<p class="free-note">Free — the Ask is free for members too.</p>'
+          : '<p class="free-note">Free. No account.</p>');
     } else {
       var focus = focusById(state.focus);
       var mine = memberSignOf(memberSessionNow());
@@ -864,7 +870,9 @@
         '<div class="verdict-actions">' +
         '<button type="button" class="btn btn-ghost" data-action="pull-card" data-event="verdict_card_pulled">I don\'t know my sign — pull a card</button>' +
         '<button type="button" class="link-btn" data-action="back" data-event="verdict_back">Back</button></div>' +
-        '<p class="tiny">No birth date, no birth time, no account. Those are optional depth, after the verdict.</p>';
+        ((memberSessionNow() && memberSessionNow().signedIn)
+          ? '<p class="tiny">No birth date or birth time needed for the verdict. Your account can supply them for the depth below — optional, after the verdict.</p>'
+          : '<p class="tiny">No birth date, no birth time, no account. Those are optional depth, after the verdict.</p>');
     }
     bindVerdictActions(app);
   }

@@ -40,6 +40,9 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
     vals.placeName === "Fargo, ND" && vals.sign === "gemini");
   check("a place the table does not know is not offered",
     S.profileFormValues({ dob: "1990-06-15", birth_place: "Nowhere Real" }, Places, "").placeName === "");
+  check("a loosely typed real place is offered in the table's spelling (no re-entry)",
+    S.profileFormValues({ dob: "1990-06-15", birth_place: "San Antonio, Tx" }, Places, "").placeName === "San Antonio, TX" &&
+    S.profileFormValues({ dob: "1990-06-15", birth_place: "san antonio tx" }, Places, "").placeName === "San Antonio, TX");
   check("no profile → empty values",
     S.profileFormValues(null, Places, "").birthDate === "");
 
@@ -150,6 +153,34 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
   check("no Today line", outPage.els["today-member"].hidden === true);
   check("chart form untouched", outPage.els["chart-date"].value === "" &&
     outPage.els["chart-profile-note"].hidden === true);
+
+  console.log("session — chartPrefillPlan: the mixing boundaries (Dot, Dec 31 21:02)");
+  const pVals = { birthDate: "1990-06-15", birthTime: "08:30", placeName: "Fargo, ND", sign: "gemini" };
+  const emptyForm = { dateValue: "", timeValue: "", cityTouched: false };
+  check("empty form: the member's own set fills whole",
+    JSON.stringify(S.chartPrefillPlan(pVals, emptyForm)) ===
+    JSON.stringify({ birthDate: "1990-06-15", birthTime: "08:30", placeName: "Fargo, ND", place: null }));
+  check("someone else's birth date in the form: NOTHING fills (no time, no city)",
+    JSON.stringify(S.chartPrefillPlan(pVals,
+      { dateValue: "1985-03-03", timeValue: "", cityTouched: false })) ===
+    JSON.stringify({ birthDate: "", birthTime: "", placeName: "", place: null }));
+  check("the member's own date in the form: empty time and city may fill",
+    JSON.stringify(S.chartPrefillPlan(pVals,
+      { dateValue: "1990-06-15", timeValue: "", cityTouched: false })) ===
+    JSON.stringify({ birthDate: "", birthTime: "08:30", placeName: "Fargo, ND", place: null }));
+  check("a city the visitor chose is never replaced",
+    S.chartPrefillPlan(pVals,
+      { dateValue: "", timeValue: "", cityTouched: true }).placeName === "");
+  check("a time the visitor typed is never overwritten",
+    S.chartPrefillPlan(pVals,
+      { dateValue: "", timeValue: "22:15", cityTouched: false }).birthTime === "");
+  check("no birthday on the account: nothing fills at all",
+    JSON.stringify(S.chartPrefillPlan(
+      { birthDate: "", birthTime: "08:30", placeName: "Fargo, ND" }, emptyForm)) ===
+    JSON.stringify({ birthDate: "", birthTime: "", placeName: "", place: null }));
+  check("no profile values: nothing fills",
+    JSON.stringify(S.chartPrefillPlan(null, emptyForm)) ===
+    JSON.stringify({ birthDate: "", birthTime: "", placeName: "", place: null }));
 
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
