@@ -187,7 +187,7 @@ assert.ok(!read('paid.js').includes('For entertainment only'), 'the reading page
    session module, and the gate sends only a definitive signed-out
    answer on the bare landing to the account entry page — signed
    in, failure, timeout or doubt all stay on the app. */
-assert.ok(idx.includes('<script src="gate.js"></script>'), 'home loads the landing gate');
+assert.ok(idx.includes('<script src="gate.js?v='), 'home loads the landing gate'); // deploy-stamped (version-stamp.test.js owns the exact stamp)
 assert.ok(idx.indexOf('gate.js') < idx.indexOf('</head>'), 'the gate runs from the head, before the body');
 assert.ok(idx.indexOf('gate.js') < idx.indexOf('session.js'), 'the gate runs before the session module');
 const gate = read('gate.js');

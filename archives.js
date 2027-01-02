@@ -10,6 +10,13 @@
 (function (global) {
   "use strict";
 
+  /* The deploy stamp for the on-demand data files: dataFile stays a
+   * bare filename (the catalog is data, and archives.test.js reads
+   * the files by that name), and the loader appends this stamp so a
+   * browser cannot serve a stale cached copy after a deploy.
+   * scripts/stamp-version.js owns the value — do not hand-edit. */
+  var DATA_STAMP = "?v=202701020242";
+
   var WORKS = [
     {
       id: "tetrabiblos",
@@ -306,7 +313,7 @@
       };
       if ((global.ARCHIVE_TEXTS || {})[id]) { render(); return; }
       var script = document.createElement("script");
-      script.src = w.dataFile;
+      script.src = w.dataFile + DATA_STAMP;
       script.onload = render;
       script.onerror = render;
       document.head.appendChild(script);
