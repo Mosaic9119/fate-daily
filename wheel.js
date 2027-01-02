@@ -65,13 +65,21 @@
   function r1(x) { return Math.round(x * 10) / 10; }
   function norm360(x) { x = x % 360; return x < 0 ? x + 360 : x; }
 
-  /* Wheel position for an ecliptic longitude: the Ascendant sits at
-   * the left (9 o'clock) and longitudes run counter-clockwise, the
-   * way the existing chart wheel and every printed wheel read. With
-   * no Ascendant the wheel is unrotated (0° Aries at the left). */
+  /* Wheel position for an ecliptic longitude, stated in the
+   * chart's own terms: the Ascendant sits at the left (9 o'clock);
+   * a longitude 90° ahead of the Ascendant sits at the BOTTOM (the
+   * IC direction), 180° ahead at the right (the Descendant), 270°
+   * ahead at the TOP (the Midheaven direction); longitudes advance
+   * counter-clockwise around the wheel, the way every printed wheel
+   * reads. With no Ascendant the wheel is unrotated (0° Aries at
+   * the left). In screen coordinates (y down) that is
+   * x = C − r·cos θ, y = C + r·sin θ for θ = lon − ascLon.
+   * (First cut had y = C − r·sin and so flipped the wheel
+   * vertically — ASC+90° plotted at the top and the Midheaven
+   * below center. Astra's correction, Jan 1 2027.) */
   function point(lon, r, ascLon) {
     var ang = (180 - (lon - ascLon)) * Math.PI / 180;
-    return { x: r1(C + r * Math.cos(ang)), y: r1(C - r * Math.sin(ang)) };
+    return { x: r1(C + r * Math.cos(ang)), y: r1(C + r * Math.sin(ang)) };
   }
   function lineLen(x1, y1, x2, y2) {
     var dx = x2 - x1, dy = y2 - y1;

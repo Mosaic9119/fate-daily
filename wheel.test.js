@@ -1,6 +1,7 @@
 /* FateWheel (wheel.js) — geometry, honesty and animation-wiring
  * checks against the frozen ask-rebuild chart (2027-01-01 04:39 UTC,
- * Fargo, ND — ask-rebuild/facts.json). Run: node wheel.test.js */
+ * Fargo, ND — ask-rebuild/facts.json) and Astra's orientation
+ * fixture (2027-01-02 06:00 CST, Fargo). Run: node wheel.test.js */
 "use strict";
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
@@ -13,14 +14,33 @@ function check(label, ok, detail) {
   if (!ok) failures++;
   console.log((ok ? "PASS" : "FAIL") + " " + label + (detail ? " — " + detail : ""));
 }
-/* The wheel's projection, written out independently of wheel.js:
- * Ascendant at the left, longitudes counter-clockwise. */
+/* The wheel's projection, stated from the CHART's meaning — not
+ * restated from wheel.js: the Ascendant stands at the left (9
+ * o'clock); a longitude 90° ahead of the Ascendant stands at the
+ * BOTTOM (the IC direction), 180° ahead at the right (the
+ * Descendant), 270° ahead at the TOP (the Midheaven direction);
+ * longitudes advance counter-clockwise. In screen coordinates
+ * (y down) that is x = C − r·cos θ, y = C + r·sin θ with
+ * θ = lon − ascLon. (The first cut of this suite copied the
+ * module's own formula into expectPoint and so passed a vertically
+ * flipped wheel — Astra's catch, Jan 1 2027. These expectations
+ * are derived from the chart, and the cardinal/fixture checks
+ * below assert the meaning directly.) */
 function expectPoint(lon, r, ascLon) {
-  const ang = (180 - (lon - ascLon)) * Math.PI / 180;
+  const th = (lon - ascLon) * Math.PI / 180;
   return {
-    x: Math.round((200 + r * Math.cos(ang)) * 10) / 10,
-    y: Math.round((200 - r * Math.sin(ang)) * 10) / 10
+    x: Math.round((200 - r * Math.cos(th)) * 10) / 10,
+    y: Math.round((200 + r * Math.sin(th)) * 10) / 10
   };
+}
+/* Read a plotted position back as a wheel offset from the
+ * Ascendant: 0° at the ASC (left), increasing counter-clockwise —
+ * 90° at the bottom, 180° at the right, 270° at the top. Recovered
+ * from the coordinates alone, so the check speaks about where the
+ * ink actually landed, not about the inputs. */
+function wheelOffsetOf(x, y) {
+  const t = Math.atan2(y - 200, -(x - 200)) * 180 / Math.PI;
+  return ((t % 360) + 360) % 360;
 }
 
 /* --- The frozen chart, from the site's own engine --- */
@@ -42,6 +62,18 @@ const ascOuter = { x: G.angles.asc.x2, y: G.angles.asc.y2 };
 check("ASC line ends at the left rim (9 o'clock)",
   ascOuter.x === 200 - W.RADII.out && ascOuter.y === 200,
   "(" + ascOuter.x + "," + ascOuter.y + ")");
+
+/* --- The cardinal points, in the chart's own terms (Astra) --- */
+const RC = W.RADII.planet, ASC0 = facts.ascendant.lon;
+const cardAt = (off) => W.point(ASC0 + off, RC, ASC0);
+check("ASC plots at the left", (() => { const p = cardAt(0); return p.x === 200 - RC && p.y === 200; })(),
+  JSON.stringify(cardAt(0)));
+check("ASC+90° plots at the BOTTOM (IC direction)", (() => { const p = cardAt(90); return p.x === 200 && p.y === 200 + RC; })(),
+  JSON.stringify(cardAt(90)));
+check("ASC+180° plots at the right (Descendant)", (() => { const p = cardAt(180); return p.x === 200 + RC && p.y === 200; })(),
+  JSON.stringify(cardAt(180)));
+check("ASC+270° plots at the TOP (Midheaven direction)", (() => { const p = cardAt(270); return p.x === 200 && p.y === 200 - RC; })(),
+  JSON.stringify(cardAt(270)));
 const gMerc = G.planets.find((p) => p.name === "Mercury");
 const wantMerc = expectPoint(mercFact.lon, W.RADII.planet, facts.ascendant.lon);
 check("Mercury glyph sits at its computed longitude",
@@ -95,6 +127,47 @@ check("house 1 number sits in the Ascendant's sign (Virgo)",
       W.RADII.house, facts.ascendant.lon);
     return h1.n === 1 && h1.x === want.x && h1.y === want.y;
   })());
+
+/* --- Houses advance counter-clockwise around the wheel ---
+ * Each house number's plotted position, read back as a wheel
+ * offset, must stand 30° further round than the one before,
+ * starting at the middle of the Ascendant's sign. */
+function housesAdvanceCCW(GG, ascLon) {
+  const start = ((Math.floor(ascLon / 30) * 30 + 15 - ascLon) % 360 + 360) % 360;
+  return GG.houseNumbers.every((h, i) => {
+    const want = (start + 30 * i) % 360;
+    let d = Math.abs(wheelOffsetOf(h.x, h.y) - want);
+    if (d > 180) d = 360 - d;
+    return d < 0.6;
+  });
+}
+check("frozen chart: houses advance counter-clockwise, 30° a house",
+  housesAdvanceCCW(G, facts.ascendant.lon));
+
+/* --- Astra's fixture: Jan 2 2027, 06:00 CST, Fargo ---
+ * The demonstration she ran against the public engine: ASC
+ * 251.00089° (left, as intended) but MC 185.56757° plotted BELOW
+ * center at (121, 372.8) — wrong for the Midheaven — and house 2
+ * in the upper-left. Values pinned from astro.js itself; they
+ * match her figures to the digit. */
+const fxChart = A.natalChart(new Date("2027-01-02T12:00:00Z"),
+  facts.place.lat, facts.place.lon, true); // 06:00 CST
+check("fixture Ascendant pinned (Astra's figure)",
+  Math.abs(fxChart.ascendant.lon - 251.00089) < 0.01, fxChart.ascendant.formatted);
+check("fixture Midheaven pinned (Astra's figure)",
+  Math.abs(fxChart.midheaven.lon - 185.56757) < 0.01, fxChart.midheaven.formatted);
+const GF = W.geometry(fxChart, A.SIGN_GLYPHS, { seed: 42 });
+check("fixture MC plots ABOVE the horizon (both ends of its line)",
+  GF.angles.mc.y1 < 200 && GF.angles.mc.y2 < 200,
+  "(" + GF.angles.mc.x2 + "," + GF.angles.mc.y2 + ")");
+check("fixture MC outer point is (121, 27.2) — the reflection of the flipped (121, 372.8)",
+  GF.angles.mc.x2 === 121 && GF.angles.mc.y2 === 27.2,
+  "(" + GF.angles.mc.x2 + "," + GF.angles.mc.y2 + ")");
+check("fixture house 2 sits lower-left (below the horizon, ahead of the ASC)",
+  GF.houseNumbers[1].x < 200 && GF.houseNumbers[1].y > 200,
+  "(" + GF.houseNumbers[1].x + "," + GF.houseNumbers[1].y + ")");
+check("fixture: houses advance counter-clockwise, 30° a house",
+  housesAdvanceCCW(GF, fxChart.ascendant.lon));
 
 /* --- The sky: generated, modest, deterministic --- */
 check("star field is modest (50–100 stars)", G.stars.length >= 50 && G.stars.length <= 100,
