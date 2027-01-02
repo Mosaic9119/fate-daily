@@ -603,6 +603,218 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.strictEqual(s.FatePaid.load(), null,
       "sign-out clearing removes the boxed birth date with the draft");
   }
+  /* 0d — the order box's birthplace SPEAKS BACK (Mosaic's
+   * recording, Jan 1, 2027, 23:01 CST): he typed "San", then
+   * "Bis", in the summary's Birthplace box and got silence — no
+   * suggestions, and the birth line never acknowledged a place.
+   * The dropdown and resolution note lived only in wireBirthplace,
+   * wired by id to the static account/profile/forum forms; the
+   * summary's field is rendered fresh by data-sum and was never
+   * wired. Now it carries the same behavior: suggestions as the
+   * buyer types, selection by mousedown AND by click (tap /
+   * keyboard), a resolution note under the field, the birth line
+   * refreshed in place per keystroke, and a resolved place
+   * acknowledged even while the birth date is still missing. */
+  function enhanceSummaryHost(host) {
+    host._line = { textContent: "" };
+    host._note = { textContent: "" };
+    host._box = {
+      hidden: true, innerHTML: "", _btnHtml: null, _btns: null,
+      querySelectorAll: function (sel) {
+        if (sel !== "[data-place]") return [];
+        if (this._btns && this._btnHtml === this.innerHTML) return this._btns;
+        const found = [];
+        const re = /<button type="button" data-place="(\d+)">[^<]*<\/button>/g;
+        let m;
+        while ((m = re.exec(this.innerHTML || ""))) {
+          const idx = m[1];
+          found.push({
+            _h: {},
+            getAttribute: (k) => (k === "data-place" ? idx : null),
+            addEventListener: function (t, fn) {
+              (this._h[t] = this._h[t] || []).push(fn);
+            }
+          });
+        }
+        this._btnHtml = this.innerHTML;
+        this._btns = found;
+        return found;
+      }
+    };
+    host.querySelector = function (sel) {
+      if (sel === "[data-sum-birth-line]") return host._line;
+      if (sel === "[data-sum-place-note]") return host._note;
+      if (sel === "[data-sum-place-box]") return host._box;
+      return null;
+    };
+    host._cacheHtml = null;
+    host._cache = null;
+    host.querySelectorAll = function (sel) {
+      if (sel !== "[data-sum]") return [];
+      if (host._cache && host._cacheHtml === host.innerHTML) return host._cache;
+      const found = [];
+      const re = /<(input|select)\b[^>]*?data-sum="([a-zA-Z]+)"[^>]*?>/g;
+      let m;
+      while ((m = re.exec(host.innerHTML || ""))) {
+        const tagText = m[0], key = m[2];
+        const valM = /value="([^"]*)"/.exec(tagText);
+        const typeM = /type="([a-z]+)"/.exec(tagText);
+        const el = {
+          value: valM ? valM[1] : "",
+          type: typeM ? typeM[1] : (m[1] === "select" ? "select-one" : "text"),
+          checked: / checked/.test(tagText),
+          _h: {},
+          getAttribute: (k) => (k === "data-sum" ? key : null),
+          addEventListener: function (t, fn) {
+            (this._h[t] = this._h[t] || []).push(fn);
+          },
+          closest: () => host
+        };
+        if (m[1] === "select") {
+          const rest = (host.innerHTML || "").slice(m.index);
+          const selM = /<option value="([^"]*)" selected/.exec(rest);
+          el.value = selM ? selM[1] : "";
+        }
+        found.push(el);
+      }
+      host._cacheHtml = host.innerHTML;
+      host._cache = found;
+      return found;
+    };
+    return host;
+  }
+  function sumInput(host, key) {
+    return host.querySelectorAll("[data-sum]")
+      .filter((i) => i.getAttribute("data-sum") === key)[0];
+  }
+  {
+    const s = makeSandbox();
+    let fetchCalls = 0;
+    const assigned = [];
+    const page = makeCheckoutPage(s, {
+      withNote: true, withSummary: true,
+      fetchImpl: () => {
+        fetchCalls++;
+        return Promise.resolve({
+          ok: true, status: 200, json: async () => ({ url: STRIPE_URL })
+        });
+      },
+      assign: (u) => { assigned.push(u); }
+    });
+    const host = enhanceSummaryHost(page.sumHost);
+    load(s, ["paid.js", "places.js"]);
+    s.FatePlaces.registerGazetteer({
+      text: "Bismarck, ND\t46.808\t-100.784\t0",
+      tz: ["America/Chicago"]
+    });
+    assert.ok(host.innerHTML.includes("data-sum-place-box") &&
+      host.innerHTML.includes("data-sum-place-note"),
+      "the summary renders the birthplace suggestion box and note");
+    const placeInput = sumInput(host, "placeName");
+    assert.ok(placeInput, "the birthplace box is present");
+    placeInput.value = "Bis";
+    (placeInput._h.input || []).forEach((fn) => fn({ target: placeInput }));
+    await sleep(220);
+    assert.strictEqual(host._box.hidden, false,
+      "typing \"Bis\" opens the suggestion box");
+    assert.ok(host._box.innerHTML.includes("Bismarck, ND"),
+      "typing \"Bis\" surfaces the Bismarck suggestion");
+    assert.ok(/Not a place on the list/.test(host._note.textContent),
+      "mid-typing, the note says the text is not a resolved place yet");
+    assert.ok(/not a place on the list/.test(host._line.textContent) &&
+      /Missing: birth date/.test(host._line.textContent),
+      "mid-typing, the birth line acknowledges the text and still names the missing date");
+    const btns = host._box.querySelectorAll("[data-place]");
+    assert.strictEqual(btns.length, 1, "one suggestion is offered");
+    (btns[0]._h.mousedown || []).forEach((fn) =>
+      fn({ preventDefault: function () {} }));
+    assert.strictEqual(placeInput.value, "Bismarck, ND",
+      "mousedown on the suggestion puts the resolved place in the box");
+    assert.ok(/Chart place: Bismarck, ND/.test(host._note.textContent),
+      "the note names the resolved place");
+    assert.ok(/place Bismarck, ND given/.test(host._line.textContent) &&
+      /missing: birth date/.test(host._line.textContent),
+      "the line acknowledges the resolved place while the date is still missing");
+    assert.strictEqual(host._box.hidden, true,
+      "the suggestion box closes after the pick");
+    const dateInput = sumInput(host, "birthDate");
+    dateInput.value = "1990-06-15";
+    (dateInput._h.change || []).forEach((fn) => fn({ target: dateInput }));
+    assert.ok(/date 1990-06-15/.test(host._line.textContent) &&
+      /Bismarck, ND/.test(host._line.textContent),
+      "with the date added, the line carries date and resolved place together");
+    page.docHandlers.click.forEach((fn) =>
+      fn({ target: page.btn, preventDefault: function () {} }));
+    await sleep(60);
+    assert.strictEqual(fetchCalls, 1, "the tap reaches the /checkout call");
+    assert.deepStrictEqual(assigned, [STRIPE_URL]);
+    const saved = s.FatePaid.load();
+    assert.ok(saved && saved.birthDate === "1990-06-15",
+      "the sealed order carries the boxed birth date");
+    assert.strictEqual(saved.lat, 46.808,
+      "the picked place stores its real latitude on the draft");
+    assert.strictEqual(saved.lon, -100.784,
+      "the picked place stores its real longitude on the draft");
+  }
+  {
+    /* The click route (tap / keyboard) selects too, and text that
+     * matches nothing stays honest: no suggestions, the note and
+     * line say the reading will ask rather than guess, and the
+     * sealed order keeps the buyer's words with NO coordinates. */
+    const s = makeSandbox();
+    let fetchCalls = 0;
+    const page = makeCheckoutPage(s, {
+      withNote: true, withSummary: true,
+      fetchImpl: () => {
+        fetchCalls++;
+        return Promise.resolve({
+          ok: true, status: 200, json: async () => ({ url: STRIPE_URL })
+        });
+      },
+      assign: () => {}
+    });
+    const host = enhanceSummaryHost(page.sumHost);
+    load(s, ["paid.js", "places.js"]);
+    s.FatePlaces.registerGazetteer({
+      text: "Bismarck, ND\t46.808\t-100.784\t0",
+      tz: ["America/Chicago"]
+    });
+    const placeInput = sumInput(host, "placeName");
+    placeInput.value = "Bis";
+    (placeInput._h.input || []).forEach((fn) => fn({ target: placeInput }));
+    await sleep(220);
+    const btns = host._box.querySelectorAll("[data-place]");
+    assert.strictEqual(btns.length, 1);
+    (btns[0]._h.click || []).forEach((fn) =>
+      fn({ preventDefault: function () {} }));
+    assert.strictEqual(placeInput.value, "Bismarck, ND",
+      "click (tap / keyboard) on the suggestion selects it too");
+    placeInput.value = "Zxqvville";
+    (placeInput._h.input || []).forEach((fn) => fn({ target: placeInput }));
+    await sleep(220);
+    assert.strictEqual(host._box.hidden, true,
+      "text matching nothing opens no suggestion box");
+    assert.ok(/Not a place on the list/.test(host._note.textContent),
+      "the note states the unresolved state");
+    assert.ok(/ask rather than guess/.test(host._line.textContent) &&
+      /Missing: birth date/.test(host._line.textContent),
+      "the line says the reading will ask rather than guess, date still missing");
+    const signInput = sumInput(host, "sign");
+    signInput.value = "leo";
+    (signInput._h.change || []).forEach((fn) => fn({ target: signInput }));
+    page.docHandlers.click.forEach((fn) =>
+      fn({ target: page.btn, preventDefault: function () {} }));
+    await sleep(60);
+    assert.strictEqual(fetchCalls, 1, "a sign lets the tap reach checkout");
+    const saved = s.FatePaid.load();
+    assert.ok(saved, "the order sealed");
+    assert.strictEqual(saved.placeName, "Zxqvville",
+      "the sealed order keeps the buyer's own words for an unresolved place");
+    assert.strictEqual(saved.lat, null,
+      "an unresolved place stores NO coordinates — nothing is invented");
+    assert.strictEqual(saved.tz, "",
+      "an unresolved place stores no zone");
+  }
   /* 1 — assign() is swallowed by the webview: fallback link appears. */
   {
     const s = makeSandbox();

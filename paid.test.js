@@ -916,6 +916,73 @@ assert.strictEqual(
   assert.strictEqual(Paid.checkoutBlockReason({ sign: "leo" }), "", "a sign opens checkout");
   assert.strictEqual(Paid.checkoutBlockReason({ birthDate: "1990-06-15" }), "",
     "a birth date opens checkout");
+  // Astra residual (Jan 1, 2027, 19:32): invalid calendar dates and
+  // clock times must normalize away, not pass checkoutBlockReason.
+  assert.strictEqual(Paid.normalize({ birthDate: "1990-02-31" }).birthDate, "",
+    "Feb 31 is not a real date");
+  assert.strictEqual(Paid.normalize({ birthDate: "2027-02-29" }).birthDate, "",
+    "Feb 29 in a non-leap year is not a real date");
+  assert.strictEqual(Paid.normalize({ birthDate: "2028-02-29" }).birthDate, "2028-02-29",
+    "Feb 29 in a leap year is a real date");
+  assert.strictEqual(Paid.normalize({ birthDate: "1990-13-01" }).birthDate, "",
+    "month 13 is not a real date");
+  assert.strictEqual(Paid.normalize({ birthDate: "1990-04-31" }).birthDate, "",
+    "Apr 31 is not a real date");
+  assert.strictEqual(Paid.normalize({ birthTime: "99:99" }).birthTime, "",
+    "99:99 is not a real time");
+  assert.strictEqual(Paid.normalize({ birthTime: "24:00" }).birthTime, "",
+    "24:00 is not a real time of day");
+  assert.strictEqual(Paid.normalize({ birthTime: "23:59" }).birthTime, "23:59",
+    "23:59 is a real time");
+  assert.strictEqual(Paid.normalize({ birthDate: "1990-02-31", birthTime: "99:99" }).timeKnown, false,
+    "an invalid time is not a known time");
+  assert.ok(Paid.checkoutBlockReason({ birthDate: "1990-02-31" }) !== "",
+    "an invalid birth date alone does not open checkout");
+  assert.strictEqual(Paid.normalize({ date: "2027-02-29" }).date, "",
+    "the reading date is calendar-validated too");
+  assert.strictEqual(Paid.normalize({ cardDate: "2027-01-01" }).cardDate, "2027-01-01",
+    "a real card draw date survives");
+  /* The order-box birthplace SPEAKS BACK (Mosaic's recording,
+   * Jan 1, 2027, 23:01 CST): typing "Bis" in the summary's
+   * birthplace box produced no suggestions and the birth line
+   * never acknowledged a place — "the locations weren't updated."
+   * The preview now carries what the field's feedback is built
+   * from: placeDisplay (the human name — a gazetteer pick shows
+   * "Bismarck, ND", never the record's "Custom place" sentinel)
+   * and placeResolved, and the missing list still names the
+   * birth date alongside a resolved place. */
+  require("./places.js").registerGazetteer({
+    text: "Bismarck, ND\t46.808\t-100.784\t0\n" +
+          "Springfield, IL\t39.7817\t-89.6501\t0",
+    tz: ["America/Chicago"]
+  });
+  let pvPlace = Paid.checkoutPreview({}, {},
+    { birthDate: "", birthTime: "", placeName: "Bismarck, ND" });
+  assert.strictEqual(pvPlace.placeDisplay, "Bismarck, ND",
+    "a gazetteer place picked in the order box displays by its own name");
+  assert.strictEqual(pvPlace.placeResolved, true,
+    "a gazetteer place picked in the order box counts as resolved");
+  assert.deepStrictEqual(pvPlace.missingBirth, ["birth date"],
+    "the birth date is still named missing alongside a resolved place");
+  let pvPreset = Paid.checkoutPreview({}, {},
+    { birthDate: "", birthTime: "", placeName: "Chicago, IL" });
+  assert.strictEqual(pvPreset.placeDisplay, "Chicago, IL");
+  assert.strictEqual(pvPreset.placeResolved, true,
+    "a preset place counts as resolved");
+  let pvSavedCustom = Paid.checkoutPreview(
+    { placeName: "Custom place", lat: 46.808, lon: -100.784,
+      tz: "", offsetHours: -6 }, {}, null);
+  assert.strictEqual(pvSavedCustom.placeResolved, true,
+    "a saved custom place with coordinates counts as resolved");
+  let pvUnresolved = Paid.checkoutPreview({}, {},
+    { birthDate: "", birthTime: "", placeName: "Nowhereville, ZZ" });
+  assert.strictEqual(pvUnresolved.placeDisplay, "Nowhereville, ZZ",
+    "unresolved text displays in the buyer's own words");
+  assert.strictEqual(pvUnresolved.placeResolved, false,
+    "unresolved text does not count as a resolved place");
+  let pvNoPlace = Paid.checkoutPreview({}, {}, null);
+  assert.strictEqual(pvNoPlace.placeDisplay, "");
+  assert.strictEqual(pvNoPlace.placeResolved, false);
   (function () {
     const store = {};
     global.localStorage = {

@@ -15,7 +15,7 @@
    * the files by that name), and the loader appends this stamp so a
    * browser cannot serve a stale cached copy after a deploy.
    * scripts/stamp-version.js owns the value — do not hand-edit. */
-  var DATA_STAMP = "?v=202701020307";
+  var DATA_STAMP = "?v=202701020509";
 
   var WORKS = [
     {

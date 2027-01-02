@@ -121,12 +121,20 @@
       }).join("") + '<p class="tiny place-credit">Place data \u00a9 GeoNames (CC BY 4.0)</p>';
       box.hidden = false;
       Array.prototype.forEach.call(box.querySelectorAll("[data-place]"), function (b) {
-        b.addEventListener("mousedown", function (ev) {
+        /* Selection fires on mousedown AND on click (Astra's
+         * mousedown-only residual, Jan 1, 2027): mousedown wins the
+         * race against the field's blur, but a tap that lands as a
+         * click — and the keyboard, where Enter/Space on a focused
+         * suggestion button fires click, never mousedown — must
+         * select too. choose() is idempotent when both fire. */
+        function choose(ev) {
           if (ev && ev.preventDefault) ev.preventDefault();
           var p = current[Number(b.getAttribute("data-place"))];
           if (p) { input.value = p.name; update(); }
           hide();
-        });
+        }
+        b.addEventListener("mousedown", choose);
+        b.addEventListener("click", choose);
       });
     }
     var timer = null;
@@ -151,10 +159,28 @@
     if (SIGNS.indexOf(sign) < 0) sign = "";
     var focus = clean(input.focus, 20).toLowerCase();
     if (!FOCUS_LABEL[focus]) focus = focus ? "" : "";
-    var birthDate = clean(input.birthDate, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) birthDate = "";
-    var birthTime = clean(input.birthTime, 5);
-    if (!/^\d{2}:\d{2}$/.test(birthTime)) birthTime = "";
+    /* Real calendar/clock validation (Astra residual, Jan 1, 2027,
+       19:32 CST): the shape regex alone accepted 1990-02-31 and
+       99:99, and checkoutBlockReason then passed an invalid date.
+       A date must exist on the calendar (leap years included) and a
+       time must be a real time of day, or it normalizes to empty —
+       the same treatment as a malformed string. */
+    function realDate(s) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || "");
+      if (!m) return "";
+      var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return "";
+      var dt = new Date(Date.UTC(y, mo - 1, d));
+      return (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 &&
+        dt.getUTCDate() === d) ? s : "";
+    }
+    function realTime(s) {
+      var m = /^(\d{2}):(\d{2})$/.exec(s || "");
+      if (!m) return "";
+      return (Number(m[1]) <= 23 && Number(m[2]) <= 59) ? s : "";
+    }
+    var birthDate = realDate(clean(input.birthDate, 10));
+    var birthTime = realTime(clean(input.birthTime, 5));
     /* Place coherence: a custom place is defined by its fixed offset, so
        any IANA zone carried over from an earlier preset record must not
        survive on it (buildReading prefers tz when the record has one). */
@@ -182,14 +208,14 @@
       tz: /^[A-Za-z_]+\/[A-Za-z_]+$/.test(clean(input.tz, 60)) ? clean(input.tz, 60) : "",
       lat: num(input.lat), lon: num(input.lon),
       offsetHours: num(input.offsetHours),
-      date: /^\d{4}-\d{2}-\d{2}$/.test(clean(input.date,10)) ? clean(input.date,10) : "",
+      date: realDate(clean(input.date, 10)),
       /* The card's DRAW date — a separate fact from `date`, the
          reading/purchase date (Astra, Dec 31, 2026, 16:31: "Separate
          saved card's draw date from immutable purchase/reading date;
          label each if they differ"). Records saved before the split
          carry only `date`, which their draw stamped; consumers fall
          back to it for the draw date (see savedDisclosure). */
-      cardDate: /^\d{4}-\d{2}-\d{2}$/.test(clean(input.cardDate,10)) ? clean(input.cardDate,10) : "",
+      cardDate: realDate(clean(input.cardDate, 10)),
       /* Draft identity (Astra 15:32 + Perplexity 16:30, Dec 31,
          2026): every ORDER gets its own draft — see save(). These
          fields are device-side bookkeeping only; the account
@@ -1204,6 +1230,25 @@
       eff[k] = (g !== "" && g != null && g !== false)
         ? g : (draft ? draft[k] : undefined);
     });
+    /* The order's coordinates ride along for display only (the
+       summary's birthplace feedback, below): whether the shown
+       place is a RESOLVED place — one with real coordinates — and
+       what it is called in human words. A gazetteer pick lands on
+       the record as the "Custom place" sentinel with its real
+       coordinates; the buyer is shown the place's own name, never
+       the sentinel. */
+    ["tz", "lat", "lon", "offsetHours"].forEach(function (k) {
+      var g = gathered ? gathered[k] : undefined;
+      eff[k] = (g !== "" && g != null) ? g : (draft ? draft[k] : undefined);
+    });
+    /* The place text as the buyer wrote/chose it, before
+       applySummaryEdits folds a gazetteer pick into the record's
+       "Custom place" sentinel — the display name is resolved
+       from this text. The summary's own edit wins, as it does
+       in the record itself. */
+    var rawPlace = (edits &&
+      Object.prototype.hasOwnProperty.call(edits, "placeName"))
+      ? (edits.placeName || "") : (eff.placeName || "");
     eff = applySummaryEdits(eff, edits);
     var missing = [];
     if (!eff.birthDate) missing.push("birth date");
@@ -1211,6 +1256,20 @@
       if (!eff.birthTime) missing.push("birth time");
       if (!eff.placeName) missing.push("birthplace");
     }
+    var Pl = placesApi();
+    var typedPlace = (eff.placeName === "Custom place" && rawPlace &&
+      rawPlace !== "Custom place" && Pl &&
+      typeof Pl.resolveTypedPlace === "function")
+      ? Pl.resolveTypedPlace(rawPlace) : null;
+    var placeDisplay = !eff.placeName ? ""
+      : (eff.placeName === "Custom place"
+        ? (typedPlace ? typedPlace.name
+          : (rawPlace && rawPlace !== "Custom place" ? rawPlace : "Custom place"))
+        : eff.placeName);
+    var placeResolved = !!eff.placeName &&
+      ((eff.lat != null && eff.lon != null) || !!typedPlace ||
+        !!(Pl && typeof Pl.resolveTypedPlace === "function" &&
+          Pl.resolveTypedPlace(eff.placeName)));
     return {
       sign: eff.sign || "", signName: eff.sign && SIGN_META[eff.sign]
         ? SIGN_META[eff.sign].name : "",
@@ -1218,7 +1277,8 @@
       question: eff.question || "", person: eff.person || "",
       cardName: eff.cardName || "", reversed: !!eff.reversed,
       birthDate: eff.birthDate || "", birthTime: eff.birthTime || "",
-      placeName: eff.placeName || "", missingBirth: missing
+      placeName: eff.placeName || "", placeDisplay: placeDisplay,
+      placeResolved: placeResolved, missingBirth: missing
     };
   }
 
@@ -1338,17 +1398,122 @@
      re-rendered under the buyer's hand, but the line must keep
      its promise and update. */
   function birthLineText(pv) {
-    return pv.birthDate
-      ? "Birth details: date " + pv.birthDate +
+    var place = pv.placeDisplay || pv.placeName || "";
+    if (pv.birthDate) {
+      return "Birth details: date " + pv.birthDate +
         (pv.birthTime ? " · time " + pv.birthTime : "") +
-        (pv.placeName ? " · " + pv.placeName : "") +
+        (place ? " · " + place : "") +
         (pv.missingBirth.length
           ? " — missing: " + pv.missingBirth.join(", ") + "."
-          : " — all given.")
-      : "Birth details: none given — missing: birth date. Without it the " +
-        "reading works from your sign alone; add your birth date in the " +
-        "box just above for a computed chart — birth time and birthplace " +
-        "deepen it, and this line updates as you fill them in.";
+          : " — all given.");
+    }
+    /* No birth date yet — but a place already given is a fact the
+       line must carry, not erase (Mosaic's recording, Jan 1, 2027,
+       23:01 CST: he typed a place and the line went on saying
+       "none given"). A RESOLVED place is acknowledged as given,
+       with the date still named missing; text that resolves to
+       nothing is acknowledged as written, with the honesty that
+       the reading will ask rather than guess from it. */
+    if (place && pv.placeResolved) {
+      return "Birth details: place " + place + " given — missing: birth date. " +
+        "Without it the reading works from your sign alone; add your birth " +
+        "date in the box just above for a computed chart, and this line " +
+        "updates as you fill it in.";
+    }
+    if (place) {
+      return "Birth details: " + place + " written in — but that is not a " +
+        "place on the list, so the reading will ask rather than guess a " +
+        "place from it. Missing: birth date — add it in the box just above " +
+        "for a computed chart, and this line updates as you fill it in.";
+    }
+    return "Birth details: none given — missing: birth date. Without it the " +
+      "reading works from your sign alone; add your birth date in the " +
+      "box just above for a computed chart — birth time and birthplace " +
+      "deepen it, and this line updates as you fill them in.";
+  }
+  /* The summary birthplace field's own resolution note — the same
+     speaking-back the birth forms give (wireBirthplace), in the
+     order box's terms: a resolved place is named as the place the
+     reading will use; unmatched text is told plainly that it is
+     not on the list and the reading will ask rather than guess. */
+  function placeNoteText(pv) {
+    var place = pv.placeDisplay || pv.placeName || "";
+    if (!place) return "";
+    return pv.placeResolved
+      ? "Chart place: " + place + " — the reading will use this place."
+      : "Not a place on the list — your words stay on the order, but the " +
+        "reading will ask rather than guess a place from them. If yours " +
+        "appears in the suggestions as you type, pick it there.";
+  }
+  /* The order summary's birthplace field, wired like the birth
+   * forms' (Mosaic's recording, Jan 1, 2027, 23:01 CST: he typed
+   * "San", then "Bis", in the summary's Birthplace box and got
+   * silence — no suggestions, no acknowledgement; "the locations
+   * weren't updated"). wireBirthplace could not serve here: it
+   * finds its field by id in static markup, while the summary is
+   * re-rendered from innerHTML and its fields are found by
+   * data-sum — and a page can hold more than one summary. So the
+   * same behavior is wired per element: the gazetteer's
+   * suggestions as the buyer types, a resolution note under the
+   * field, and the birth set recorded + the birth line refreshed
+   * on every keystroke, not only on blur. Selection fires on
+   * mousedown AND click (tap; keyboard Enter/Space on a focused
+   * suggestion fires click) — pick() is idempotent when both
+   * land. */
+  function wireSummaryBirthplace(host, input, recordBirthEdits) {
+    var box = typeof host.querySelector === "function"
+      ? host.querySelector("[data-sum-place-box]") : null;
+    var noteEl = typeof host.querySelector === "function"
+      ? host.querySelector("[data-sum-place-note]") : null;
+    function refreshNote() {
+      if (!noteEl) return;
+      noteEl.textContent = placeNoteText(
+        checkoutPreview(load(), gatherFromPage(), summaryEdits));
+    }
+    var current = [];
+    function hide() { if (box) box.hidden = true; }
+    function pick(p) {
+      if (!p) return;
+      input.value = p.name;
+      if (recordBirthEdits) recordBirthEdits();
+      refreshNote();
+      hide();
+    }
+    function render() {
+      if (!box) return;
+      var P = placesApi();
+      var v = String(input.value || "").trim();
+      if (!v || !P || typeof P.searchPlaces !== "function") { hide(); return; }
+      current = P.searchPlaces(v, 8);
+      if (!current.length) { hide(); return; }
+      box.innerHTML = current.map(function (p, i) {
+        return '<button type="button" data-place="' + i + '">' + esc(p.name) + "</button>";
+      }).join("") + '<p class="tiny place-credit">Place data © GeoNames (CC BY 4.0)</p>';
+      box.hidden = false;
+      Array.prototype.forEach.call(box.querySelectorAll("[data-place]"), function (b) {
+        function choose(ev) {
+          if (ev && ev.preventDefault) ev.preventDefault();
+          pick(current[Number(b.getAttribute("data-place"))]);
+        }
+        b.addEventListener("mousedown", choose);
+        b.addEventListener("click", choose);
+      });
+    }
+    var timer = null;
+    input.addEventListener("input", function () {
+      if (recordBirthEdits) recordBirthEdits();
+      refreshNote();
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(render, 120);
+    });
+    input.addEventListener("focus", function () {
+      var P = placesApi();
+      if (P && typeof P.ensureGazetteer === "function") {
+        P.ensureGazetteer().then(function () { refreshNote(); render(); });
+      }
+      render();
+    });
+    input.addEventListener("blur", function () { setTimeout(hide, 150); });
   }
   function renderCheckoutSummaries(exceptHost) {
     if (typeof document === "undefined" || !document.querySelectorAll) return;
@@ -1412,40 +1577,49 @@
       '<label>Birth time (optional) <input type="time" data-sum="birthTime" value="' +
         esc(pv.birthTime) + '"></label>' +
       '<label>Birthplace (optional) <input type="text" data-sum="placeName" maxlength="80" value="' +
-        esc(pv.placeName) + '" placeholder="City, region — e.g. Chicago, IL"></label>' +
+        esc(pv.placeDisplay || pv.placeName) + '" placeholder="City, region — e.g. Chicago, IL"></label>' +
+      '<div class="place-suggest" data-sum-place-box hidden></div>' +
+      '<p class="tiny" data-sum-place-note>' + esc(placeNoteText(pv)) + '</p>' +
       '<p class="tiny" data-sum-birth-line>' + esc(birthLine) + '</p>' +
       '<p class="tiny">Edits here are what the reading is built from — check them before the button.</p></div>';
     Array.prototype.forEach.call(hosts, function (host) {
       if (host === exceptHost) return;
       host.innerHTML = html;
-      host.querySelectorAll("[data-sum]").forEach(function (input) {
+      var inputs = host.querySelectorAll("[data-sum]");
+      /* A birth profile is ONE set — the draft merge's own atomic
+         rule — so an edit to any birth box records all three as
+         they stand together in THIS summary: what the buyer sees
+         together is what the order carries together, never a date
+         from here wearing a time or place silently inherited from
+         elsewhere. This box's birth line is refreshed in place
+         (its inputs are never re-rendered mid-typing); the OTHER
+         boxes re-render as usual. Shared by the change handler
+         and the birthplace field's live wiring below. */
+      function recordBirthEdits() {
+        Array.prototype.forEach.call(inputs, function (el2) {
+          var k2 = el2.getAttribute("data-sum");
+          if (k2 === "birthDate" || k2 === "birthTime" ||
+              k2 === "placeName") summaryEdits[k2] = el2.value;
+        });
+        var line = host.querySelector("[data-sum-birth-line]");
+        if (line) {
+          line.textContent = birthLineText(
+            checkoutPreview(load(), gatherFromPage(), summaryEdits));
+        }
+      }
+      Array.prototype.forEach.call(inputs, function (input) {
         input.addEventListener("change", function () {
           var k = input.getAttribute("data-sum");
           if (k === "birthDate" || k === "birthTime" || k === "placeName") {
-            /* A birth profile is ONE set — the draft merge's own
-               atomic rule — so an edit to any birth box records
-               all three as they stand together in THIS summary:
-               what the buyer sees together is what the order
-               carries together, never a date from here wearing a
-               time or place silently inherited from elsewhere.
-               This box's birth line is refreshed in place (its
-               inputs are never re-rendered mid-typing); the OTHER
-               boxes re-render as usual. */
-            host.querySelectorAll("[data-sum]").forEach(function (el2) {
-              var k2 = el2.getAttribute("data-sum");
-              if (k2 === "birthDate" || k2 === "birthTime" ||
-                  k2 === "placeName") summaryEdits[k2] = el2.value;
-            });
-            var line = host.querySelector("[data-sum-birth-line]");
-            if (line) {
-              line.textContent = birthLineText(
-                checkoutPreview(load(), gatherFromPage(), summaryEdits));
-            }
+            recordBirthEdits();
           } else {
             summaryEdits[k] = input.type === "checkbox" ? !!input.checked : input.value;
           }
           renderCheckoutSummaries(host);
         });
+        if (input.getAttribute("data-sum") === "placeName") {
+          wireSummaryBirthplace(host, input, recordBirthEdits);
+        }
       });
     });
   }
@@ -1462,7 +1636,10 @@
      what is missing, and charges nothing. Returns "" when the
      order may proceed. */
   function checkoutBlockReason(d) {
-    if (d && (d.sign || d.birthDate)) return "";
+    /* Judge the NORMALIZED record, never the raw input: a raw
+       "1990-02-31" is not a birth date (Astra residual, Jan 1). */
+    var n = d ? normalize(d) : null;
+    if (n && (n.sign || n.birthDate)) return "";
     return "Nothing to read yet: this order carries no sign and no birth " +
       "details, and the masters read a person, not a blank. Pick your sign " +
       "or add your birth date in the summary beside this button — it " +
