@@ -46,7 +46,12 @@ function stubStorage(sandbox) {
   sandbox.localStorage = {
     getItem: (k) => (k in store ? store[k] : null),
     setItem: (k, v) => { store[k] = String(v); },
-    removeItem: (k) => { delete store[k]; }
+    removeItem: (k) => { delete store[k]; },
+    /* Real Storage also enumerates (length / key) — clearLocalReading
+       walks the keys, and a stub without them silently cleared
+       nothing (Behavior 0c's sign-out assertion caught it). */
+    get length() { return Object.keys(store).length; },
+    key: (i) => Object.keys(store)[i] || null
   };
 }
 
@@ -491,6 +496,112 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       "a chosen sign lets the tap reach the /checkout call");
     assert.deepStrictEqual(assigned, [STRIPE_URL],
       "a chosen sign lets the tap navigate to checkout");
+  }
+  /* 0c — the order box carries its OWN birth boxes (Mosaic's phone
+   * catch, Jan 1, 2027, 20:27 CST): "There's no birthday input to
+   * calculate either." The refusal and the summary both pointed at
+   * "the chart form above" — a different feature's form — while the
+   * order box itself held no birth input, and the summary's edits
+   * could not carry birth fields at all. Worse, traced while fixing:
+   * for an order-box-only visitor (no prior draft, empty gather) the
+   * click handler dropped the summary's edits entirely, because
+   * save(gather) returned null and the edits were applied only over
+   * a draft. Now: a fresh guest sees the summary's own date, time
+   * and birthplace boxes — date and time empty, birthplace empty
+   * with its placeholder (no preset place, never Fargo); typing a
+   * birth date there refreshes the summary's birth line in place,
+   * the tap goes through, and the sealed order carries the date
+   * typed in the box. Sign-out clearing (clearLocalReading, the
+   * account page's sign-out call) removes it like any draft. */
+  {
+    const s = makeSandbox();
+    let fetchCalls = 0;
+    const assigned = [];
+    const page = makeCheckoutPage(s, {
+      withNote: true, withSummary: true,
+      fetchImpl: () => {
+        fetchCalls++;
+        return Promise.resolve({
+          ok: true, status: 200, json: async () => ({ url: STRIPE_URL })
+        });
+      },
+      assign: (u) => { assigned.push(u); }
+    });
+    /* The stub summary host parses its own rendered HTML for the
+     * summary inputs — stable objects per render, the way live DOM
+     * elements hold a typed value — so the test can type into them
+     * the way a visitor does. */
+    const host = page.sumHost;
+    host._line = { textContent: "" };
+    host._cacheHtml = null;
+    host._cache = null;
+    host.querySelector = function (sel) {
+      return sel === "[data-sum-birth-line]" ? host._line : null;
+    };
+    host.querySelectorAll = function (sel) {
+      if (sel !== "[data-sum]") return [];
+      if (host._cache && host._cacheHtml === host.innerHTML) return host._cache;
+      const found = [];
+      const re = /<(input|select)\b[^>]*?data-sum="([a-zA-Z]+)"[^>]*?>/g;
+      let m;
+      while ((m = re.exec(host.innerHTML || ""))) {
+        const tagText = m[0], key = m[2];
+        const valM = /value="([^"]*)"/.exec(tagText);
+        const typeM = /type="([a-z]+)"/.exec(tagText);
+        const el = {
+          value: valM ? valM[1] : "",
+          type: typeM ? typeM[1] : (m[1] === "select" ? "select-one" : "text"),
+          checked: / checked/.test(tagText),
+          _h: {},
+          getAttribute: (k) => (k === "data-sum" ? key : null),
+          addEventListener: function (t, fn) {
+            (this._h[t] = this._h[t] || []).push(fn);
+          },
+          closest: () => host
+        };
+        if (m[1] === "select") {
+          const rest = (host.innerHTML || "").slice(m.index);
+          const selM = /<option value="([^"]*)" selected/.exec(rest);
+          el.value = selM ? selM[1] : "";
+        }
+        found.push(el);
+      }
+      host._cacheHtml = host.innerHTML;
+      host._cache = found;
+      return found;
+    };
+    load(s, ["paid.js"]);
+    const html = host.innerHTML;
+    assert.ok(/<input type="date" data-sum="birthDate" value="">/.test(html),
+      "the order box renders its own birth-date box, empty for a fresh guest");
+    assert.ok(/<input type="time" data-sum="birthTime" value="">/.test(html),
+      "the order box renders its own birth-time box, empty");
+    assert.ok(/<input type="text" data-sum="placeName"[^>]*?value=""[^>]*?placeholder="City, region/.test(html),
+      "the order box renders its own birthplace box, empty with a placeholder");
+    assert.ok(html.indexOf("Fargo") < 0,
+      "no place is pre-filled in the order box — never a silent Fargo");
+    assert.ok(/add your birth date in the box just above/.test(html),
+      "the summary's no-details line points at the box in this summary, not another form");
+    const inputs = host.querySelectorAll("[data-sum]");
+    const dateInput = inputs.filter((i) => i.getAttribute("data-sum") === "birthDate")[0];
+    assert.ok(dateInput, "the birth-date box is wired");
+    dateInput.value = "1990-06-15";
+    (dateInput._h.change || []).forEach((fn) => fn({ target: dateInput }));
+    assert.ok(/date 1990-06-15/.test(host._line.textContent),
+      "typing the date refreshes the summary's birth line in place");
+    page.docHandlers.click.forEach((fn) =>
+      fn({ target: page.btn, preventDefault: function () {} }));
+    await sleep(60);
+    assert.strictEqual(fetchCalls, 1,
+      "a birth date typed in the order box lets the tap reach the /checkout call");
+    assert.deepStrictEqual(assigned, [STRIPE_URL],
+      "the tap navigates to checkout on the strength of the boxed birth date");
+    const saved = s.FatePaid.load();
+    assert.ok(saved && saved.birthDate === "1990-06-15",
+      "the sealed order carries the birth date typed in the order box");
+    s.FatePaid.clearLocalReading();
+    assert.strictEqual(s.FatePaid.load(), null,
+      "sign-out clearing removes the boxed birth date with the draft");
   }
   /* 1 — assign() is swallowed by the webview: fallback link appears. */
   {

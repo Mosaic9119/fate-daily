@@ -818,6 +818,67 @@ assert.strictEqual(
     { sign: "pisces" });
   assert.strictEqual(pv5.signName, "Pisces", "the preview shows the summary's own edits");
 
+  /* The order box's OWN birth boxes (Mosaic's phone catch, Jan 1,
+   * 2027, 20:27 CST): the refusal told the buyer to "add your birth
+   * date in the chart form above," but the order box held no birth
+   * input of its own — the summary read birth details only from
+   * the page's other tools, and its edits could not carry birth
+   * fields at all. Now the summary's birth boxes feed the same
+   * draft: a birth edit lands as one set, opens checkout exactly
+   * as a sign does, and a retyped birthplace is resolved on its
+   * own terms or left coordinateless — never silently kept on the
+   * old place's coordinates. */
+  let birthOnly = Paid.applySummaryEdits({},
+    { birthDate: "1990-06-15", birthTime: "", placeName: "" });
+  assert.strictEqual(birthOnly.birthDate, "1990-06-15",
+    "a birth date typed in the order box is what the order carries");
+  assert.strictEqual(Paid.checkoutBlockReason(birthOnly), "",
+    "a birth date from the order box opens checkout, exactly as a sign does");
+  let pvBirth = Paid.checkoutPreview({}, {},
+    { birthDate: "1990-06-15", birthTime: "08:30", placeName: "" });
+  assert.strictEqual(pvBirth.birthDate, "1990-06-15",
+    "the summary preview shows the order box's own birth edit");
+  assert.ok(!pvBirth.missingBirth.includes("birth date"),
+    "the summary's missing list drops the birth date once it is given in the box");
+  let oldProfileRec = { birthDate: "1980-05-05", birthTime: "14:30",
+    timeKnown: true, placeName: "Chicago, IL", tz: "America/Chicago",
+    lat: 41.8781, lon: -87.6298, offsetHours: null };
+  let samePlace = Paid.applySummaryEdits(oldProfileRec,
+    { birthDate: "1990-06-15", birthTime: "08:30", placeName: "Chicago, IL" });
+  assert.strictEqual(samePlace.birthDate, "1990-06-15",
+    "the birth set lands together: the new date with the shown time and place");
+  assert.strictEqual(samePlace.birthTime, "08:30");
+  assert.strictEqual(samePlace.tz, "America/Chicago",
+    "an unchanged birthplace keeps its resolved zone");
+  assert.strictEqual(samePlace.lat, 41.8781,
+    "an unchanged birthplace keeps its coordinates");
+  let newPlace = Paid.applySummaryEdits(oldProfileRec,
+    { birthDate: "1980-05-05", birthTime: "14:30", placeName: "New York, NY" });
+  assert.strictEqual(newPlace.placeName, "New York, NY");
+  assert.strictEqual(newPlace.tz, "America/New_York",
+    "a retyped birthplace resolves to its own zone");
+  assert.strictEqual(newPlace.lat, 40.7128,
+    "a retyped birthplace takes its own coordinates, not the old place's");
+  let noPlace = Paid.applySummaryEdits(oldProfileRec,
+    { birthDate: "1980-05-05", birthTime: "14:30", placeName: "Nowhereville, ZZ" });
+  assert.strictEqual(noPlace.placeName, "Nowhereville, ZZ",
+    "an unresolved birthplace keeps the buyer's own words");
+  assert.strictEqual(noPlace.tz, "", "an unresolved birthplace carries no zone");
+  assert.strictEqual(noPlace.lat, null,
+    "an unresolved birthplace carries no coordinates — no place is invented");
+  let clearedBirth = Paid.applySummaryEdits(oldProfileRec,
+    { birthDate: "", birthTime: "", placeName: "" });
+  assert.strictEqual(clearedBirth.birthDate, "",
+    "clearing the birth date in the summary clears it in the order");
+  assert.strictEqual(clearedBirth.lat, null,
+    "clearing the birthplace clears its coordinates with it");
+  assert.ok(Paid.checkoutBlockReason(clearedBirth) !== "",
+    "an order whose birth fields were cleared in the box is blocked again (no sign either)");
+  assert.ok(/in the summary beside this button/.test(Paid.checkoutBlockReason({})),
+    "the refusal names the summary beside the button — a field on this page");
+  assert.ok(!/chart form/.test(Paid.checkoutBlockReason({})),
+    "the refusal no longer points at another form");
+
   /* Perplexity's phone-test round, Jan 1, 2027:
    * - Grammar in the generated lines: the article follows the
    *   element's first sound ("A Fire sign", "An Air sign" — never

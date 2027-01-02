@@ -1140,6 +1140,61 @@
       out.cardId = null;
       out.cardDate = todayStr();
     }
+    /* The summary's birth boxes are the order's own birth profile,
+       edited as one set: a birth edit records all three fields as
+       they stood together in the summary, and they land together —
+       a changed date never silently keeps a stale time or place
+       from the record the way the old cross-form gather once mixed
+       profiles. The place is the buyer's own text: text UNCHANGED
+       from the record's keeps the record's resolved coordinates;
+       NEW text is resolved against the place table (a preset in
+       its own spelling, with its zone and coordinates; a gazetteer
+       place carried as a custom place with its real coordinates
+       and the offset its zone had on the birth date — the reading
+       form's own route for such places); text that resolves to
+       nothing keeps the buyer's words with NO coordinates, so the
+       reading withholds the angles and asks rather than inventing
+       a place. A time typed here is a known time; a cleared time
+       is an unknown one. */
+    var birthEdited = ["birthDate", "birthTime", "placeName"].some(
+      function (k) { return Object.prototype.hasOwnProperty.call(edits, k); });
+    if (birthEdited) {
+      out.birthDate = edits.birthDate || "";
+      out.birthTime = edits.birthTime || "";
+      out.timeKnown = !!out.birthTime;
+      var newPlace = edits.placeName || "";
+      var oldPlace = (record && record.placeName) || "";
+      out.placeName = newPlace;
+      if (newPlace && newPlace !== oldPlace) {
+        out.tz = ""; out.lat = null; out.lon = null; out.offsetHours = null;
+        var Pl = placesApi();
+        if (Pl) {
+          var preset = typeof Pl.resolveByName === "function"
+            ? Pl.resolveByName(newPlace) : null;
+          if (preset) {
+            out.placeName = preset.name;
+            out.tz = preset.tz || "";
+            out.lat = preset.lat; out.lon = preset.lon;
+          } else if (typeof Pl.resolveTypedPlace === "function") {
+            var typed = Pl.resolveTypedPlace(newPlace);
+            if (typed) {
+              out.placeName = "Custom place";
+              out.lat = typed.lat; out.lon = typed.lon;
+              var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(out.birthDate || "");
+              if (typed.tz && dm && typeof Pl.tzOffsetMs === "function") {
+                try {
+                  out.offsetHours = Math.round(Pl.tzOffsetMs(typed.tz,
+                    new Date(Date.UTC(Number(dm[1]), Number(dm[2]) - 1,
+                      Number(dm[3]), 12, 0))) / 36000) / 100;
+                } catch (e) { out.offsetHours = null; }
+              }
+            }
+          }
+        }
+      } else if (!newPlace) {
+        out.tz = ""; out.lat = null; out.lon = null; out.offsetHours = null;
+      }
+    }
     return normalize(out);
   }
   function checkoutPreview(draft, gathered, edits) {
@@ -1276,6 +1331,25 @@
         .filter(function (n) { return !!n; });
     } catch (e) { return []; }
   }
+  /* The summary's birth-details line, from the same preview the
+     summary renders. Factored out because the line is also
+     refreshed in place when the buyer types in the summary's own
+     birth boxes (below) — the inputs being typed in are never
+     re-rendered under the buyer's hand, but the line must keep
+     its promise and update. */
+  function birthLineText(pv) {
+    return pv.birthDate
+      ? "Birth details: date " + pv.birthDate +
+        (pv.birthTime ? " · time " + pv.birthTime : "") +
+        (pv.placeName ? " · " + pv.placeName : "") +
+        (pv.missingBirth.length
+          ? " — missing: " + pv.missingBirth.join(", ") + "."
+          : " — all given.")
+      : "Birth details: none given — missing: birth date. Without it the " +
+        "reading works from your sign alone; add your birth date in the " +
+        "box just above for a computed chart — birth time and birthplace " +
+        "deepen it, and this line updates as you fill them in.";
+  }
   function renderCheckoutSummaries(exceptHost) {
     if (typeof document === "undefined" || !document.querySelectorAll) return;
     var hosts = document.querySelectorAll("[data-checkout-summary]");
@@ -1306,16 +1380,22 @@
         return '<option value="' + esc(n) + '"' +
           (pv.cardName === n ? " selected" : "") + '>' + esc(n) + '</option>';
       }).join("");
-    var birthLine = pv.birthDate
-      ? "Birth details: date " + pv.birthDate +
-        (pv.birthTime ? " · time " + pv.birthTime : "") +
-        (pv.placeName ? " · " + pv.placeName : "") +
-        (pv.missingBirth.length
-          ? " — missing: " + pv.missingBirth.join(", ") + "."
-          : " — all given.")
-      : "Birth details: none given — missing: birth date. Without it the " +
-        "reading works from your sign alone; add your birth details in the " +
-        "chart form on this page for a computed chart, and this summary updates.";
+    var birthLine = birthLineText(pv);
+    /* The order box's OWN birth boxes (Mosaic's phone catch,
+       Jan 1, 2027, 20:27 CST): the refusal and this summary used
+       to direct the buyer to "the chart form above" — a different
+       feature's form — while the order box itself held no birth
+       input at all, so a visitor standing at the button (the
+       #pricing path) had no birthday input to calculate with.
+       The summary now carries the fields itself, wired into the
+       same per-order draft the summary already reads: the date
+       is a real date input but optional to give, time and place
+       optional, and the place box starts EMPTY with a placeholder
+       whenever the order carries none — never a preset city,
+       never Fargo. Values the preview already carries (the
+       buyer's own typing, a saved draft, the page gather, a
+       signed-in member's own details by way of the forms) show
+       here as the order's own, changeable in place. */
     var html =
       '<div class="checkout-summary"><p class="verdict-label">Before you pay — what this order carries</p>' +
       '<label>Your sign <select data-sum="sign">' + signOpts + '</select></label>' +
@@ -1327,7 +1407,13 @@
       '<label>Your card <select data-sum="cardName">' + cardOpts + '</select></label>' +
       '<label><input type="checkbox" data-sum="reversed"' + (pv.reversed ? " checked" : "") +
         (pv.cardName ? "" : " disabled") + '> Card reversed</label>' +
-      '<p class="tiny">' + esc(birthLine) + '</p>' +
+      '<label>Your birth date (optional — for your computed chart) <input type="date" data-sum="birthDate" value="' +
+        esc(pv.birthDate) + '"></label>' +
+      '<label>Birth time (optional) <input type="time" data-sum="birthTime" value="' +
+        esc(pv.birthTime) + '"></label>' +
+      '<label>Birthplace (optional) <input type="text" data-sum="placeName" maxlength="80" value="' +
+        esc(pv.placeName) + '" placeholder="City, region — e.g. Chicago, IL"></label>' +
+      '<p class="tiny" data-sum-birth-line>' + esc(birthLine) + '</p>' +
       '<p class="tiny">Edits here are what the reading is built from — check them before the button.</p></div>';
     Array.prototype.forEach.call(hosts, function (host) {
       if (host === exceptHost) return;
@@ -1335,7 +1421,29 @@
       host.querySelectorAll("[data-sum]").forEach(function (input) {
         input.addEventListener("change", function () {
           var k = input.getAttribute("data-sum");
-          summaryEdits[k] = input.type === "checkbox" ? !!input.checked : input.value;
+          if (k === "birthDate" || k === "birthTime" || k === "placeName") {
+            /* A birth profile is ONE set — the draft merge's own
+               atomic rule — so an edit to any birth box records
+               all three as they stand together in THIS summary:
+               what the buyer sees together is what the order
+               carries together, never a date from here wearing a
+               time or place silently inherited from elsewhere.
+               This box's birth line is refreshed in place (its
+               inputs are never re-rendered mid-typing); the OTHER
+               boxes re-render as usual. */
+            host.querySelectorAll("[data-sum]").forEach(function (el2) {
+              var k2 = el2.getAttribute("data-sum");
+              if (k2 === "birthDate" || k2 === "birthTime" ||
+                  k2 === "placeName") summaryEdits[k2] = el2.value;
+            });
+            var line = host.querySelector("[data-sum-birth-line]");
+            if (line) {
+              line.textContent = birthLineText(
+                checkoutPreview(load(), gatherFromPage(), summaryEdits));
+            }
+          } else {
+            summaryEdits[k] = input.type === "checkbox" ? !!input.checked : input.value;
+          }
           renderCheckoutSummaries(host);
         });
       });
@@ -1357,8 +1465,8 @@
     if (d && (d.sign || d.birthDate)) return "";
     return "Nothing to read yet: this order carries no sign and no birth " +
       "details, and the masters read a person, not a blank. Pick your sign " +
-      "or add your birth date in the chart form above — the summary beside " +
-      "this button shows what the order carries — then tap again. " +
+      "or add your birth date in the summary beside this button — it " +
+      "shows what the order carries — then tap again. " +
       "You have not been charged.";
   }
 
@@ -1427,6 +1535,21 @@
         var sBack = storage();
         if (sBack) {
           try { sBack.setItem(KEY, JSON.stringify(savedDraft)); } catch (e) {}
+        }
+      } else if (!savedDraft && Object.keys(summaryEdits).length) {
+        /* The order box ALONE (Mosaic's path to #pricing, Jan 1,
+           2027): the page gather carried nothing and no draft was
+           open, so the save above had nothing to seal and returned
+           null — and until now the summary's edits were dropped
+           with it, so even a sign picked in the summary itself met
+           the "Nothing to read yet" refusal while the buyer was
+           looking at their own pick. The summary's edits ARE an
+           order: when they carry data, seal them as this order's
+           own draft through save() itself, so the draft identity
+           is born the same way as every other order's. */
+        var editedOnly = applySummaryEdits({}, summaryEdits);
+        if (hasData(editedOnly)) {
+          savedDraft = save(editedOnly, { checkout: true });
         }
       }
       if (!retryAttempt) {
